@@ -18,6 +18,8 @@ P32 Earnings Dashboard consumes the shared P16/P17 event ledger and P19 time sem
 
 P33 adds an asynchronous, provider-neutral reference enrichment service, with C# owning permitted network/cache operations and Rust owning pure identity/statistics. Reference records join observed events by edition-scoped item identity, never mutate measured totals, and do not block capture/OCR. See [Reference Data](REFERENCE_DATA.md).
 
+P34 adds a C# launcher and character-session coordinator shared with P12 recovery. C++ supplies window discovery/capture, Rust supplies calibrated state/identity recognition, and C# owns local profiles, lifecycle and dashboard controls. Verified active character gates live session attachment; no credentials in configuration or telemetry. See [Login & Character Selection](LOGIN_AND_CHARACTER.md).
+
 ## Data flow
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
@@ -45,5 +47,5 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P33 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P34 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

@@ -38,6 +38,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P32 | TODO — unified OCR EXP, gold and individual drops/hour dashboard |
 | P33 | TODO — external reference database, rarity/drop rates and contextual tips |
+| P34 | TODO — Battle.net launcher, character login and same-character recovery |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -55,6 +56,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 2026-12-14: added P33 and docs/REFERENCE_DATA.md, with Wowhead-first edition-specific references, permitted data integration, identity resolution, source-specific drop rates, rarity, contextual tips and offline caching. Public database and tooltip documentation verified; unrestricted structured API/access rights not verified. Implementation and permitted integration validation pending. Billing exception preserved.
 
 2026-12-14: owner clarified P33 is targeted on-demand enrichment only, driven by OCR-observed item identities, not a bulk database collection project. Updated lookup triggers, cache/coalescing and acceptance tests; bulk dataset availability is not a development prerequisite. Actual item-level access and returned fields remain to be verified; no implementation claimed.
+
+2026-12-14: added P34 and docs/LOGIN_AND_CHARACTER.md, specifying the launcher-to-designated-character workflow, dashboard character profiles, identity verification and P12 recovery integration. Documentation only; actual supported launcher and character entry capabilities remain unverified. Billing exception preserved.
 
 ## Next task
 

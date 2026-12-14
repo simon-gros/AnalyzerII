@@ -14,7 +14,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | --- | --- |
 | P00.01 | WAIVED — hosted CI billing investigation, by owner instruction |
 | P00.02 | DONE on Windows; Linux NOT RUN (no local Linux environment; hosted CI not run, billing) |
-| P00.03-P00.04 | TODO - one-command build/test entry points, artifact and test-report conventions |
+| P00.03 | DONE on Windows (scripts/check.ps1); scripts/check.sh written but NOT RUN (no Linux or bash available) |
+| P00.04 | TODO - release/debug artifact convention and CI test-report convention |
 | P01–P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -65,10 +66,18 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P00.03: add documented one-command build/test entry points (Windows and Linux) and record exact toolchain versions, without arbitrary dependency upgrades; then P00.04 artifact/test-report conventions. Linux verification for P00.02 remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. After P00, begin P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P00.04: introduce a release/debug artifact convention and a CI test-report convention; no model downloads in mandatory unit-test jobs. Linux verification for P00.02/P00.03 (including a first run of scripts/check.sh) remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. After P00, begin P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 ## Handoff log
 
-- Date / task ID / branch or commit: 2026-12-14 / P00.02 / main (toolchain commits 5d356a4, f041ae0; contract fix in the P00.02 commit following 1babbb0)
+- Date / task ID / branch or commit: 2026-12-14 / P00.03 / main
+- State: DONE on Windows; Linux script NOT RUN.
+- Changes and paths: scripts/check.ps1 (Windows PowerShell 5.1+; native/Rust/managed/desktop, -Only and -Clean, automatic VS developer shell via vswhere, caller environment restored, redirected stderr printed as plain text, PASS/FAIL summary, exit 1 on any failure); scripts/check.sh (Linux equivalent without WPF, --clean and step selection). docs/DEVELOPMENT.md documents both plus pinned and last-verified toolchain versions. .gitattributes pins *.sh to LF and *.ps1 to CRLF. No dependency or toolchain upgrades.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> 8/8 steps PASS, exit 0; caller PATH and working directory unchanged afterwards and cl.exe not left on PATH. Redirected run contains no NativeCommandError records and keeps step output in order. Failure path: with a fake cargo returning 3 on PATH, .\scripts\check.ps1 -Only rust,managed -> 3 FAIL + 1 PASS, exit 1.
+- Acceptance criteria evidence: one documented command builds and tests every Windows component and records exact tool versions.
+- Risks / skipped tests / blockers: scripts/check.sh has not been executed or syntax-checked (no Linux environment and no bash on this host); hosted CI not run (billing). CI workflow intentionally unchanged.
+- Next unblocked task: P00.04.
+
+- Date / task ID / branch or commit: 2026-12-14 / P00.02 / main (toolchain commits 5d356a4, f041ae0; contract fix 23dbbc6)
 - State: DONE on Windows; Linux NOT RUN.
 - Changes and paths: owner moved the managed baseline to .NET 11 (global.json SDK 11.0.101, all projects net11.0 / net11.0-windows, CI setup-dotnet reads global.json). Found and fixed a cross-language measurement parsing divergence: C++ rejected a leading '+' ("+5", "+.5") and treated underflow ("1e-400") as unknown, whereas Rust and .NET accept the sign and round underflow to signed zero. src/native/snapshot.cpp now matches. Added tests/fixtures/measurement_contract.tsv (47 cases, bit-exact including -0), consumed by tests/native/snapshot_tests.cpp (path passed by CTest), rust/analyzer-core/src/lib.rs (include_str!) and tests/managed/Program.cs (copied to output). *.tsv pinned to LF.
 - Commands and observed results (Windows 11 x64, VS 18 Community developer shell): cmake --preset default / cmake --build --preset default / ctest --preset default -> 1/1 passed, 47 contract cases, 0 failures; cargo fmt --all -- --check -> clean; cargo clippy --workspace --all-targets --locked -- -D warnings -> clean; cargo test --workspace --locked -> 2 passed; dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release -> passed (47 contract cases); dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release -> 0 warnings, 0 errors. Regression check: the previous C++ parser fails the new native test with 5 mismatches.

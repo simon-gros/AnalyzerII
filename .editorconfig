@@ -13,3 +13,8 @@ indent_size = 2
 
 [*.md]
 trim_trailing_whitespace = false
+
+# Fixtures are byte-exact test data; leading and trailing whitespace can be part of a case.
+[tests/fixtures/**]
+trim_trailing_whitespace = false
+insert_final_newline = unset

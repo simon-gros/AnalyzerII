@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a reproducible defect
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and reproduction steps (redact private data)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, build and toolchain

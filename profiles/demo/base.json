@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "demo",
+  "description": "Synthetic offline fixture profile; no live client configured.",
+  "source": "replay",
+  "pollIntervalMs": 500,
+  "regions": [],
+  "rules": []
+}

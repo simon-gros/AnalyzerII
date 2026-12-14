@@ -1,0 +1,3 @@
+[workspace]
+members = ["rust/analyzer-core"]
+resolver = "3"

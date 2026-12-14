@@ -1,0 +1,32 @@
+# Development
+
+Windows 11 x64 is the primary desktop target. Portable C++ and Rust components and the managed core are also checked on Linux.
+
+## Prerequisites
+
+Visual Studio 2022 or newer with Desktop development with C++, Windows SDK, CMake 3.25+, Ninja, Rust via rustup (stable with rustfmt and Clippy), and .NET 10 SDK. On Linux use GCC or Clang with C++23 support.
+
+Run from repository root in a developer terminal:
+
+```sh
+cmake --preset default
+cmake --build --preset default
+ctest --preset default
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release
+```
+
+On Windows:
+
+```powershell
+dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+```
+
+The desktop shell is idle and does not attach to any external application. No OCR models or runtime third-party packages are required for this initial scaffold.
+
+## Workflow
+
+Use feature branches and focused pull requests. Run the same checks locally as CI. Keep reproducible synthetic fixtures and regression tests alongside changes. Treat the initial toolchain choices as minimums; pin toolchain and action revisions more tightly before release packaging.

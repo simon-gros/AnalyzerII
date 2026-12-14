@@ -1,0 +1,22 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /desktop/AnalyzerII.Core
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /desktop/AnalyzerII.Desktop
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /tests/managed
+    schedule:
+      interval: weekly

@@ -1,14 +1,15 @@
 //! Health evidence v1. One guarded frame in, no retained identity or OCR text.
 use crate::{
     events::is_id,
-    frame::{FrameDescriptor, Region},
+    frame::FrameDescriptor,
     ocr::{
         Provider,
-        region::{Number, NumberFormat, Settings, analyze},
+        region::{Number, NumberFormat, Settings},
     },
-    pixels::{Anchor, Color, Template, Visible},
+    pixels::{Color, Template, Visible},
 };
 
+pub use crate::ocr::field::{Field, Observed};
 pub mod dashboard;
 pub mod reconcile;
 
@@ -24,11 +25,6 @@ pub enum Role {
 pub struct Identity<'a> {
     pub id: &'a str,
     pub pattern: Template<'a>,
-}
-#[derive(Clone, Copy)]
-pub struct Field<'a> {
-    pub region: Region,
-    pub anchors: &'a [Anchor],
 }
 #[derive(Clone, Copy)]
 pub enum Format<'a> {
@@ -60,12 +56,6 @@ pub struct Layout<'a> {
 pub enum Amount {
     Exact(u64),
     Abbreviated(u64),
-}
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Observed<T> {
-    pub value: T,
-    pub confidence: Option<f32>,
-    pub provider: &'static str,
 }
 #[derive(Debug, PartialEq)]
 pub struct Evidence<'a> {
@@ -220,32 +210,7 @@ impl<'a> Layout<'a> {
             bar_counts: self.bar.as_ref().and_then(|b| bar_counts(f, pixels, b)),
         };
         let mut text = |field: Field<'_>| {
-            Visible::check(f, pixels, field.anchors).ok()?;
-            let mut a = analyze(
-                provider,
-                &f,
-                pixels,
-                field.region,
-                Settings {
-                    keep_text: true,
-                    ..self.settings
-                },
-            )
-            .ok()?;
-            let [row] = a.rows.as_mut_slice() else {
-                return None;
-            };
-            let [part] = row.as_mut_slice() else {
-                return None;
-            };
-            if part.confidence.unwrap_or(0.) * 10000. < f32::from(self.confidence_floor_bp) {
-                return None;
-            }
-            Some(Observed {
-                value: part.text.take()?,
-                confidence: part.confidence,
-                provider: a.provider,
-            })
+            field.text(f, pixels, provider, self.settings, self.confidence_floor_bp)
         };
         let fmt = self.settings.numbers;
         let parse = |s: &Observed<String>, body: &str| {

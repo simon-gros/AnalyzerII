@@ -1,6 +1,7 @@
 //! Versioned, synchronous OCR boundary. No capture, logging or model loading here.
 use crate::frame::{FrameDescriptor, FrameError, Region, RegionError, RegionView};
 
+pub mod field;
 pub mod region;
 pub mod service;
 

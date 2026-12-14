@@ -3,6 +3,7 @@ use crate::{
     frame::PIXEL_FORMAT_BGRA8,
     ocr::{Image, Line, OcrError, region::DecimalMark},
 };
+use crate::{frame::Region, pixels::Anchor};
 use Amount::*;
 const F: FrameDescriptor = FrameDescriptor {
     width: 9,

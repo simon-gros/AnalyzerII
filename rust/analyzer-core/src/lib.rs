@@ -8,6 +8,7 @@ pub mod ocr;
 pub mod pixels;
 pub mod profile;
 pub mod session;
+pub mod threat;
 
 /// Parse a finite numeric observation; absent or invalid input is unknown.
 pub fn parse_measurement(input: &str) -> Option<f64> {

@@ -31,7 +31,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P03.02 | DONE - per-region OCR, grouped client boxes and exact numeric normalization |
 | P03.03 | DONE - offline model readiness, CPU recovery and Release device comparison |
 | P03.04 | DONE - guarded pixel measurements, icon search and percentage cross-checks |
-| P03.05 | Synthetic v1 complete; representative v1 measured on one local session (holdout 90/90, draft labels pending owner review); acceptance open |
+| P03.05 | Synthetic v1 complete; representative v1 measured on one local session (holdout 90/90, agent labels, unreviewed by owner decision); acceptance open: needs label consistency checks and same-resolution held-out overlay/displaced cases |
 | P04.01 | DONE - profile v2 schema and Rust validation |
 | P04.02 | DONE - attachment-relative placement, declared scaling modes, layered inheritance and digest-pinned local overrides (Rust) |
 | P04.03 | DONE (recordings) - profile ABI, recording reader, draft model, WPF editor, out-of-process OCR value/confidence preview, saved-override auto-load; live capture source deferred to P08 session wiring |
@@ -66,6 +66,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
+
+2026-12-14: owner decision - the owner will not review OCR labels and will not record at another resolution or UI scale; more recordings at the current client setup are available on request. P03 gate in docs/MASTER_ROADMAP.md updated: representative fixtures are single-resolution, resolution/UI-scale variation comes from the synthetic corpus, and unreviewed agent labels must pass automated consistency checks and be reported as unreviewed. Do not ask the owner for label review or other-resolution sessions again.
 
 2026-12-14: roadmap extended with P11 Windows native notifications and tray integration, P12 predecessor-style internet cutoff monitoring and relog recovery, and P13 OCR fishing catch recognition and dashboard analytics. Documentation only; implementation and tests are pending. Existing task identifiers and immediate P00 priority retained.
 

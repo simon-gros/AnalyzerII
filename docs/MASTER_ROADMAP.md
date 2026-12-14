@@ -39,11 +39,11 @@ Each work item is independently reviewable; IDs are stable. Status legend: TODO 
 
 ### P00 — Stabilize baseline (first task)
 
-- P00.01 Verify current main, inspect CI job availability and diagnose the initial failed run; retry only after identifying actionable evidence or runner availability.
+- P00.01 Verify current main and record hosted CI availability. Owner has identified the current GitHub Actions failures as billing-related; treat billing-related nonexecution as an infrastructure exception, not a coding defect. Do not spend development time investigating, rerunning or attempting to resolve billing failures. Proceed directly to P00.02.
 - P00.02 Build C++ on Windows and Linux; run CTest. Verify Rust formatting, Clippy and locked tests. Build managed core and WPF shell; run smoke tests.
 - P00.03 Resolve toolchain incompatibilities without arbitrary dependency upgrades. Add documented one-command build/test entry points and record exact toolchain versions.
 - P00.04 Introduce a release/debug artifact convention and a CI test-report convention. No model downloads in mandatory unit-test jobs.
-- Gate: six CI jobs green or independently reproduced with explicit documented infrastructure blocker; no application functionality claimed until build evidence exists.
+- Gate: applicable local builds and tests pass, with exact commands and observed results recorded. Hosted GitHub Actions success is not a blocking requirement while billing prevents execution; mark those checks not run (billing), never passed. Record any unavailable platform verification separately. Genuine compilation and test failures remain blocking for the affected task.
 
 ### P01 — Data contracts and deterministic replay
 
@@ -164,7 +164,7 @@ P10 final acceptance depends on P00–P09 and P11–P13; phase IDs are stable an
 
 - P10.01 Instrument acquisition, preprocessing, inference, event transport and UI latency. Initial engineering targets on documented Windows x64 reference hardware: <=16 ms median full-frame capture at 4K when supported, <=250 ms p95 selected-region recognition on accelerated provider, <=500 ms p95 observation-to-dashboard latency at default cadence. Tune based on measured hardware and workload, not predecessor claims.
 - P10.02 Bounded queues, latest-frame strategy, dropped-frame counters, backpressure, stale-value expiry, explicit resource cleanup, memory/CPU/GPU diagnostics and cancellation. Run 2-hour soak, restart/recovery and repeated start/stop tests.
-- P10.03 CI: native Windows/Linux, Rust Windows/Linux, managed tests Windows/Linux and WPF Windows; integration/replay checks and Windows packaging smoke; OCR GPU benchmark optional, separately labeled.
+- P10.03 CI configuration: native Windows/Linux, Rust Windows/Linux, managed tests Windows/Linux and WPF Windows; integration/replay checks and Windows packaging smoke; OCR GPU benchmark optional, separately labeled. Run equivalent checks locally while hosted CI is unavailable due to billing; do not make a hosted green status a release gate under this exception.
 - P10.04 Package x64 Windows release with versioned components, runtime dependencies, model manifest and license notices. Install/uninstall and portable distribution tests; keep user config separate from program files.
 - P10.05 Publish release notes, user guide, supported layouts, known limitations, privacy details, troubleshooting, hashes and reproducible build instructions.
 - Gate: all mandatory tests pass; no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notification delivery, connectivity interruption/re-entry workflow and fishing catch analytics pass their respective gates.
@@ -201,4 +201,4 @@ Cross-cutting definition of done: correct behavior on supported input; explicit 
 
 ## 7. Immediate queue
 
-P00.01 → P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Complete P11–P13 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.
+P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Complete P11–P13 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.

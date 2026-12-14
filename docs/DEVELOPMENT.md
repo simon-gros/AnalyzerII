@@ -30,3 +30,7 @@ The desktop shell is idle and does not attach to any external application. No OC
 ## Workflow
 
 Use feature branches and focused pull requests. Run the same checks locally as CI. Keep reproducible synthetic fixtures and regression tests alongside changes. Treat the initial toolchain choices as minimums; pin toolchain and action revisions more tightly before release packaging.
+
+## Hosted CI billing exception
+
+Per owner instruction, GitHub Actions failures caused by billing are nonblocking. Do not troubleshoot billing, repeatedly rerun jobs, or alter workflows merely to suppress those failures. Run the equivalent checks locally, record actual exit statuses, and report hosted checks as not run (billing). Actual build/test failures must still be addressed; unavailable platforms must be reported as unverified. Keep CI configured for future use.

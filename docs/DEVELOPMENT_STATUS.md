@@ -6,13 +6,14 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 - Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 10 and a minimal WPF shell.
 - Initial scaffold commit: 761e3a51da764d8d96a02e3d348dd5983b7e0b18.
-- CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Root cause and compilation remain unverified.
+- CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Owner subsequently identified billing as the cause and instructed agents to ignore billing-related failures. Hosted checks remain unexecuted/unverified; compilation remains unverified.
 - No production capture, OCR, profile processing, dashboard integration or action executor implemented. The current demo profile is provisional.
 - Master roadmap and agent instructions added; no feature implementation is claimed by this documentation change.
 
 | Phase | Status |
 | --- | --- |
-| P00 | TODO — CI diagnosis and build verification |
+| P00.01 | WAIVED — hosted CI billing investigation, by owner instruction |
+| P00.02–P00.04 | TODO — local build verification and tooling |
 | P01–P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -25,7 +26,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P00.01: inspect latest CI runs, determine whether jobs actually executed, capture available diagnostic evidence, and record a reproducible blocker or correction. P00.02: run toolchain builds and tests. Do not claim CI success from workflow registration.
+P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 
 ## Handoff log template
 

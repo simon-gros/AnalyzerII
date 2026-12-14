@@ -33,6 +33,8 @@ void exercise(const fs::path& temp) {
     auto run = [&](std::initializer_list<std::wstring_view> args, const wchar_t* name) {
         return cli::capture({args.begin(), args.size()}, temp / name);
     };
+    for (auto pid : {L"0", L"", L"-1", L"1x", L"4294967297"})
+        check(run({L"monitor-v1", pid}, L"bad") == 2, "invalid monitor PID");
     check(run({L"shot"}, L"bad") == 2, "no implicit target");
     check(run({L"record", L"0", L"gdi", L"x", L"y"}, L"bad") == 2, "zero count");
     check(run({L"record", L"10001", L"gdi", L"x", L"y"}, L"bad") == 2, "limit");

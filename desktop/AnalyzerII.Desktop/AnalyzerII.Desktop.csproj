@@ -7,10 +7,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Profile resolution comes from the native build (cargo cdylib); run the native step first. -->
     <AnalyzerNativeSuffix Condition="'$(Configuration)' == 'Debug'">-debug</AnalyzerNativeSuffix>
+    <CaptureTool>../../build/native$(AnalyzerNativeSuffix)/analyzer-capture.exe</CaptureTool>
     <AnalyzerFfiDll>../../build/native$(AnalyzerNativeSuffix)/cargo/$(Configuration.ToLowerInvariant())/analyzer_ffi.dll</AnalyzerFfiDll>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AnalyzerII.Core/AnalyzerII.Core.csproj" />
+    <None Include="$(CaptureTool)" Condition="Exists('$(CaptureTool)')" Link="analyzer-capture.exe" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="$(AnalyzerFfiDll)" Condition="Exists('$(AnalyzerFfiDll)')" Link="analyzer_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../tests/fixtures/abilities/demo.json" Link="ability-demo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../tests/fixtures/health/demo.json" Link="health-demo.json" CopyToOutputDirectory="PreserveNewest" />

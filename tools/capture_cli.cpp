@@ -8,6 +8,7 @@
 #include <shlobj.h>
 #include <algorithm>
 #include <fstream>
+#include <limits>
 #include <thread>
 
 namespace analyzer::cli {
@@ -17,6 +18,7 @@ using namespace std::chrono_literals;
 using Clock = CaptureSession::Clock;
 constexpr auto usage =
     "analyzer-capture windows | backends | info | replay DIRECTORY\n"
+    "analyzer-capture monitor-v1 PID (one WGC status per p on stdin; EOF stops)\n"
     "analyzer-capture shot SOURCE EXE CLASS [TITLE]\n"
     "analyzer-capture record|bench COUNT SOURCE EXE CLASS [TITLE]\n"
     "analyzer-capture record --every-ms MS COUNT SOURCE EXE CLASS [TITLE]\n"
@@ -107,10 +109,51 @@ unsigned bounded(std::wstring_view text, unsigned max) {
     if (text.empty()) return 0;
     for (auto c : text) {
         if (c < L'0' || c > L'9') return 0;
-        value = value * 10 + static_cast<unsigned>(c - L'0');
-        if (value > max) return 0;
+        const auto digit = static_cast<unsigned>(c - L'0');
+        if (value > max / 10 || (value == max / 10 && digit > max % 10)) return 0;
+        value = value * 10 + digit;
     }
     return value;
+}
+
+// Private pipe protocol. The parent requests each sample; EOF never starts another grab.
+int monitor(unsigned pid) {
+    if (!pid) return 2;
+    if (std::cin.get() != 'p') return 0;
+    auto fail = [](std::string_view code) { std::cout << "v1 " << code << std::endl; return 1; };
+    std::optional<WindowInfo> target;
+    for (const auto& w : list_windows()) {
+        if (w.process_id != pid) continue;
+        if (target) return fail("ambiguous");
+        target = w;
+    }
+    if (!target) return fail("missing");
+    const auto handle = target->handle;
+    auto check = [&]() -> std::string_view {
+        const auto current = describe_window(handle);
+        if (!current || current->process_id != pid || current->class_name != target->class_name)
+            return "lost";
+        if (current->minimized) return "minimized";
+        if (!is_selectable_window(handle) || !current->client_width || !current->client_height) return "hidden";
+        return {};
+    };
+    if (auto error = check(); !error.empty()) return fail(error);
+    auto backend = WgcCaptureBackend::open(handle);
+    if (!backend) return fail("unavailable");
+    std::uint64_t last = 0;
+    do {
+        if (auto error = check(); !error.empty()) return fail(error);
+        auto size = (*backend)->client_size();
+        if (!size) return fail("unavailable");
+        // Request a single client pixel to verify delivery. No image leaves this process.
+        auto frame = (*backend)->grab({0, 0, 1, 1});
+        if (auto error = check(); !error.empty()) return fail(error);
+        if (!frame) return fail("unavailable");
+        auto id = frame->descriptor.frame_id;
+        std::cout << (id == last ? "v1 unchanged " : "v1 frame ") << size->width << ' ' << size->height << std::endl;
+        last = id;
+    } while (std::cin.get() == 'p');
+    return 0;
 }
 
 int live(std::span<const std::wstring_view> args, const fs::path& root) {
@@ -192,6 +235,8 @@ int capture(std::span<const std::wstring_view> args, const fs::path& root) try {
         return 0;
     }
     if (!enable_per_monitor_dpi_awareness()) throw std::runtime_error("per-monitor DPI v2 unavailable");
+    if (args.size() == 2 && args[0] == L"monitor-v1")
+        return monitor(bounded(args[1], std::numeric_limits<unsigned>::max()));
     if (args.size() == 1 && args[0] == L"windows") {
         std::cout << "pid\texe\tclass\twidth\theight\tdpi\tminimized\ttitle\n";
         for (const auto& w : list_windows())

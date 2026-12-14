@@ -44,6 +44,22 @@ internal static class ShellTests
         }
     }
 
+    private sealed class Monitor : IWindowMonitor
+    {
+        public uint Pid;
+        public CancellationToken Stop;
+        public Action<WindowStatus> Report = null!;
+        public TaskCompletionSource Done = null!;
+        public Task RunAsync(uint pid, Action<WindowStatus> report, CancellationToken stop)
+        {
+            Pid = pid;
+            Stop = stop;
+            Report = report;
+            Done = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            return Done.Task;
+        }
+    }
+
     public static int Run(List<string> failures)
     {
         var count = 0;
@@ -186,6 +202,40 @@ internal static class ShellTests
         Check(player.Phase == ReplayPhase.Idle && player.CanSample && player.Overview == Overview.Empty, "stop while paused");
         Start(); player.Dispose(); provider.Request.SetResult(replay); ui.Take()();
         Check(provider.Token.IsCancellationRequested && player.Phase == ReplayPhase.Idle && !player.StartSession.CanExecute(null), "shutdown ignores late frame");
+        var monitor = new Monitor();
+        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), null, monitor);
+        foreach (var bad in new[] { "0", "-1", "4294967296", " 23", "2x" })
+        {
+            live.TargetPid = bad;
+            Check(!live.StartMonitor.CanExecute(null), "reject PID " + bad);
+        }
+        foreach (var line in new[] { "v1 frame 0 1", "v1 frame 3 16385", "v2 frame 1 1", "private-path", "v1 unchanged 1 1 extra" })
+            Check(WindowStatus.Parse(line) is { Receiving: false } status && !status.Detail.Contains("private"), "reject malformed monitor status");
+        live.ShowSample = true;
+        live.TargetPid = "4321";
+        live.StartMonitor.Execute(null);
+        live.TargetPid = "1234";
+        Check(monitor.Pid == 4321 && live.TargetPid == "4321" && live.Phase == ReplayPhase.Connecting, "pinned PID");
+        Check(!live.ShowSample && !live.CanSample && !live.CanExport && !live.StartSession.CanExecute(null) && !live.StartMonitor.CanExecute(null), "isolate monitor");
+        monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
+        Check(live.Phase == ReplayPhase.Monitoring && live.SessionDetail.Contains("800 x 600"), "delivery established");
+        Check(live.Overview.Tiles.All(t => t.Value == null), "no fabricated game metrics");
+        monitor.Report(WindowStatus.Parse("v1 unchanged 800 600")); ui.Take()();
+        Check(live.SessionDetail.Contains("unchanged"), "duplicate frame not new");
+        monitor.Report(WindowStatus.Parse("v1 lost")); monitor.Done.SetResult(); ui.Take()();
+        Check(live.Phase == ReplayPhase.Disconnected && live.SessionDetail.Contains("closed") && live.StartMonitor.CanExecute(null), "explicit restart after loss");
+        live.StartMonitor.Execute(null);
+        monitor.Report(WindowStatus.Parse("v1 frame 800 600"));
+        live.StopSession.Execute(null);
+        var previous = monitor.Done;
+        Check(monitor.Stop.IsCancellationRequested && live.Phase == ReplayPhase.Idle, "stop cancels monitor");
+        live.StartMonitor.Execute(null); previous.SetResult(); ui.Take()(); ui.Take()();
+        Check(live.Phase == ReplayPhase.Connecting, "late frame and exit ignored");
+        monitor.Report(WindowStatus.Parse("v1 ambiguous")); monitor.Done.SetResult(); ui.Take()();
+        Check(live.SessionDetail.Contains("Multiple"), "ambiguous selection rejected");
+        live.StartMonitor.Execute(null); live.Dispose();
+        Check(monitor.Stop.IsCancellationRequested && !live.StartMonitor.CanExecute(null), "shutdown cancels monitor");
+        monitor.Done.SetCanceled(monitor.Stop);
         return count;
     }
 }

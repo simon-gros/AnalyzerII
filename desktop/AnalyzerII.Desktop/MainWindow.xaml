@@ -133,6 +133,16 @@
                         <TextBlock Text="Pause or finish the demo to save played frames as JSON or CSV." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,4,0,4"/>
                     </WrapPanel>
                     <TextBlock x:Name="ExportNotice" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Ui.Accent}"/>
+                    <Expander Header="Live window status (WGC)" Margin="0,6,0,8" Foreground="{DynamicResource Ui.Ink}">
+                        <StackPanel Margin="8,6">
+                            <TextBlock Text="Enter the process ID of an authorized app with one visible window. This checks frame delivery only. No recording. Use Stop in the session bar to disconnect." TextWrapping="Wrap"/>
+                            <WrapPanel Margin="0,6,0,0">
+                                <TextBlock Text="Process ID" VerticalAlignment="Center"/>
+                                <TextBox Style="{StaticResource Ui.Input}" Width="120" MaxLength="10" Margin="8,0" IsEnabled="{Binding CanChooseWindow}" Text="{Binding TargetPid, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capture process ID"/>
+                                <Button Content="Check live window" Command="{Binding StartMonitor}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Expander>
                     <!-- Data-source banner: always visible, warning-coloured while sample data is shown. -->
                     <Border CornerRadius="8" BorderThickness="1" Padding="14,10" Margin="0,6,0,14">
                         <Border.Style>

@@ -109,3 +109,11 @@ Open recording selects a local v1 replay.tsv (up to 4 MiB). Previous/Next decode
 Every frame starts hidden. Show region takes whole physical pixel X/Y from the top left and a positive width/height. Only that rectangle is copied into an opaque black buffer before WPF scaling. Selecting the entire frame or choosing Show full frame reveals all pixels. This is a display mask, not a redacted export: the source recording and calibration views are unchanged.
 
 Decode and rendering run off the UI thread. Editing, hiding or switching frames clears the image; invalid bounds and read failures leave it hidden. Close or leave Diagnostics to release the recording. The dispatcher discards obsolete results so a late completion cannot restore hidden pixels.
+
+## Overview: live window status (P08.06)
+
+Stop any demo, expand Live window status (WGC), enter the current process ID of an authorized app with one selectable window and choose Check live window. The PID is not persisted. Check the PID before each start; Windows can reuse IDs. The shell reports delivery and physical client dimensions, not game connectivity, OCR accuracy or character identity. An unchanged frame is not a new observation. Stop disconnects; no automatic reconnect or fallback.
+
+The managed worker runs the adjacent analyzer-capture.exe monitor-v1 PID without a shell. Each ASCII p on stdin requests one status. Native selection rejects missing or ambiguous matches and pins HWND, PID and class. Revalidate before and after each WGC grab. The Windows capture indicator is retained. Only a 1 x 1 client region is requested for CPU readback. No pixels, names or titles are sent to WPF or written to disk.
+
+Each stdout line is v1 frame WIDTH HEIGHT or v1 unchanged WIDTH HEIGHT, or v1 followed by missing, ambiguous, lost, minimized, hidden or unavailable (terminal). The worker waits 500 ms between samples, bounds each reply to six seconds and treats malformed replies as failure. Stop closes stdin; the worker allows 2.5 seconds for exit before terminating its own helper. Dispatcher callbacks from obsolete sessions are ignored. Replay, samples and export are disabled during monitoring.

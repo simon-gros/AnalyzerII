@@ -7,7 +7,7 @@ public interface IHealthDemoSource
     Task<HealthCard[][]> ReadHealthAsync(CancellationToken cancellation);
 }
 
-public enum ReplayPhase { Idle, Loading, Playing, Paused, Complete, Failed }
+public enum ReplayPhase { Idle, Loading, Playing, Paused, Complete, Failed, Connecting, Monitoring, Disconnected }
 
 /// The dispatcher owns playback. One pulse consumes one frame, never skipped wall-clock time.
 public sealed partial class ShellViewModel
@@ -22,6 +22,9 @@ public sealed partial class ShellViewModel
     public string PauseLabel => Phase == ReplayPhase.Paused ? "Resume" : "Pause";
     public string SessionState => Phase switch
     {
+        ReplayPhase.Connecting => "Opening window",
+        ReplayPhase.Monitoring => "WGC active",
+        ReplayPhase.Disconnected => "Capture stopped",
         ReplayPhase.Loading => "Loading demo",
         ReplayPhase.Playing => "Demo playing",
         ReplayPhase.Paused => "Demo paused",
@@ -31,6 +34,7 @@ public sealed partial class ShellViewModel
     };
     public string SessionDetail => Phase switch
     {
+        ReplayPhase.Connecting or ReplayPhase.Monitoring or ReplayPhase.Disconnected => windowDetail,
         ReplayPhase.Failed => "Check demo files and native library.",
         ReplayPhase.Idle => "Offline - no capture",
         ReplayPhase.Loading => "Synthetic health replay",
@@ -49,6 +53,8 @@ public sealed partial class ShellViewModel
         Raise(nameof(PauseLabel));
         Raise(nameof(CanSample));
         Raise(nameof(CanExport));
+        Raise(nameof(CanChooseWindow));
+        StartMonitor.Refresh();
         StartSession.Refresh();
         PauseSession.Refresh();
         StopSession.Refresh();
@@ -115,6 +121,10 @@ public sealed partial class ShellViewModel
 
     private void EndDemo()
     {
+        var watch = monitoring;
+        monitoring = null;
+        watch?.Cancel();
+        watch?.Dispose();
         var job = loading;
         loading = null;
         job?.Cancel();

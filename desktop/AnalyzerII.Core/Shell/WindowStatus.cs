@@ -1,0 +1,90 @@
+using System.Globalization;
+
+namespace AnalyzerII.Core.Shell;
+
+public interface IWindowMonitor
+{
+    Task RunAsync(uint pid, Action<WindowStatus> report, CancellationToken stop);
+}
+
+public sealed record WindowStatus(bool Receiving, string Detail)
+{
+    public static WindowStatus Parse(string? line)
+    {
+        static bool Dimension(string s, out int n) => int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out n)
+            && n is > 0 and <= 16384;
+        if (line?.Split(' ') is ["v1", "frame" or "unchanged", var w, var h] parts
+            && Dimension(w, out var width) && Dimension(h, out var height))
+            return new(true, $"{width} x {height} px - {(parts[1] == "frame" ? "new frame" : "unchanged")}");
+        return new(false, line switch
+        {
+            "v1 ambiguous" => "Multiple windows for this PID",
+            "v1 missing" => "No selectable window",
+            "v1 minimized" => "Restore window and retry",
+            "v1 hidden" => "Window hidden or empty",
+            "v1 lost" => "Selected window closed",
+            _ => "WGC unavailable or timed out"
+        });
+    }
+}
+
+public sealed partial class ShellViewModel
+{
+    private readonly IWindowMonitor? monitor;
+    private CancellationTokenSource? monitoring;
+    private string targetPid = "";
+    private string windowDetail = "";
+    public string TargetPid
+    {
+        get => targetPid;
+        set { if (CanChooseWindow && Set(ref targetPid, value)) StartMonitor.Refresh(); }
+    }
+    private uint ProcessId => uint.TryParse(targetPid, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
+    public bool CanChooseWindow => !closed && Phase is ReplayPhase.Idle or ReplayPhase.Failed or ReplayPhase.Disconnected;
+    public ShellCommand StartMonitor { get; }
+
+    private void StartWindow()
+    {
+        ShowSample = false;
+        var pid = ProcessId;
+        var job = monitoring = new CancellationTokenSource();
+        var token = job.Token;
+        windowDetail = "Waiting for WGC";
+        Overview = Shell.Overview.Empty with { Banner = "WGC status only. No recording, OCR, game connectivity checks or actions." };
+        Transition(ReplayPhase.Connecting);
+        _ = ObserveAsync();
+
+        async Task ObserveAsync()
+        {
+            WindowStatus? failure = null;
+            try
+            {
+                await monitor!.RunAsync(pid, status =>
+                {
+                    if (!status.Receiving) { failure = status; return; }
+                    ui.Post(() =>
+                    {
+                        if (closed || monitoring != job || windowDetail == status.Detail) return;
+                        windowDetail = status.Detail;
+                        if (Phase == ReplayPhase.Connecting) Transition(ReplayPhase.Monitoring);
+                        else Raise(nameof(SessionDetail));
+                    });
+                }, token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                System.Diagnostics.Trace.TraceError("Window monitor stopped: {0}", ex.GetType().Name);
+            }
+            ui.Post(() =>
+            {
+                if (closed || monitoring != job) return;
+                monitoring = null;
+                job.Dispose();
+                windowDetail = (failure ?? WindowStatus.Parse(null)).Detail;
+                Overview = Shell.Overview.Empty with { Banner = "Capture stopped. Check the target window and start again." };
+                Transition(ReplayPhase.Disconnected);
+            });
+        }
+    }
+}

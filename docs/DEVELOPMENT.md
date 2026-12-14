@@ -4,7 +4,7 @@ Windows 11 x64 is the primary desktop target. Portable C++ and Rust components a
 
 ## Prerequisites
 
-Visual Studio 2022 or newer with Desktop development with C++, Windows SDK, CMake 3.25+, Ninja, Rust via rustup (stable with rustfmt and Clippy), and .NET 10 SDK. On Linux use GCC or Clang with C++23 support.
+Visual Studio 2022 or newer with Desktop development with C++, Windows SDK, CMake 3.25+, Ninja, Rust via rustup (stable with rustfmt and Clippy), and .NET SDK 11.0.101 or a later 11.0 feature band (pinned in `global.json`; projects target `net10.0` and need the .NET 10 runtime). On Linux use GCC or Clang with C++23 support.
 
 Run from repository root in a developer terminal:
 

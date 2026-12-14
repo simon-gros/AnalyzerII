@@ -64,3 +64,7 @@ Replay and demo use deterministic synthetic fixtures with networking disabled. T
 ## 6. Live acceptance
 
 Start with a genuine OCR-observed item in an authorized running game; show automatic lookup, matched canonical identity, populated sheet and subsequent cache hit. Repeat for an observed NPC and spell/ability where edition support permits; extend to quests, recipes and objects as evidence becomes available. Validate provider access and returned fields on the actual edition. Capture sanitized local diagnostic evidence and measure lookup and UI latency separately from OCR. Test name collisions, wrong entity kind, rank/variant mismatches, edition mismatch, unavailable fields, offline and cancellation. Synthetic fixtures remain regression evidence; a real lookup must not be claimed when only a mock or direct browser link works.
+
+## Ontology mapping and edition coverage
+
+The designated edition has a publicly accessible, separately scoped Wowhead database and tools (see S12 in GAME_ONTOLOGY.md). That establishes reference categories, not a supported programmatic API. Extend typed definitions as needed for trainer ranks, weapon skills, talents/perks, factions/reputation requirements, currencies, supply contracts, travel nodes, collection eligibility and event periods. Use only permitted, on-demand lookup for observed or user-selected context; preserve source/date and build compatibility. Never treat a reference record as observed ownership, unlocked travel, current NPC availability, actual currency or a completed objective.

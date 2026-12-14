@@ -9,6 +9,14 @@ AnalyzerII is a Windows-only C++23, Rust 2024 and C#/.NET 11 application for rea
 
 Final product priorities: reliable visible-window capture; high-quality OCR and pixel recognition; a responsive modern desktop GUI; a rich live dashboard; smart cooldown monitoring; numeric health and threat monitoring; OCR-based fishing analytics; native Windows notifications; internet cutoff detection and session re-entry after disconnection; Battle.net launcher-to-designated-character login and same-character recovery; inventory and consumable tracking; experience and progression goals; loot, currency and combat analytics; unified OCR EXP/hour, gold/hour and individual drops/hour dashboard; edition-specific external reference enrichment with contextual sheets for observed items, NPCs, spells, abilities and other supported entities, including item quality and source-specific drop rates; AFK and capture-health monitoring; activity efficiency and historical statistics; buffs/debuffs; dynamic panel discovery; reusable cross-application engine infrastructure; persistent class-specific learning and cross-character progression transfer; account-wide progression, competitive match review, professions, camping/preparation, quest and instance progression, combat learning, MaxDPS target-dummy rotation training and comparative DPS research, equipment/economy planning, interface/ruleset compatibility and reproducible educational laboratories; configurable rules with explicit confidence, recency and availability. Action recommendations and automatic action scheduling are first-class design requirements. Actual action execution must remain isolated from observation and may be enabled only through an explicitly authorized integration in an environment permitting it. Synthetic execution is always available for development. Do not implement anti-detection, injection, protected memory access, private traffic interception, or circumvention of platform restrictions.
 
+### Single-edition game ontology (2026-12-14)
+
+AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence.
+
+[Game ontology](GAME_ONTOLOGY.md) defines source-backed entity families, identity and scope, relations, event/state semantics, observed channels and evidence levels. [Gameplay use cases](GAMEPLAY_USE_CASES.md) maps 30 concrete assistance workflows to the roadmap with live acceptance scenarios. Source links are edition-specific for traceability; internal terminology remains neutral. Public research is not live observation and does not establish integration permission.
+
+P08.08 must validate the ontology against the running game; P01/P04/P21/P35 evolve existing typed contracts only as required by a live vertical slice. P33 resolves definitions without conflating them with current player state. No additional universal game engine or parallel ontology store.
+
 ### Owner-directed live-first pivot (2026-12-14)
 
 Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
@@ -67,7 +75,7 @@ Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/com
 | P08.01–.04 | Shell, design system, navigation and labeled sample Overview implemented | Broader integration and P08.07 acceptance |
 | P08.05–.06 | Partial: panels, replay lifecycle/export, explicit WGC monitor and manual numeric preview | Fishing panels, tray/notifications, continuous metrics, P34 workflow |
 | P32 | Partial UI foundation: synthetic three-series chart only | P16/P17 ledger, exact rate aggregation, individual item series and history |
-| P09, P11–P31, P33–P35 | Planned or foundational specifications; independent work may begin as dependencies permit | Full implementation and gates; P21/P30/P35 early work remains due |
+| P09, P11–P31, P33–P40 | Planned or foundational specifications; independent work may begin as dependencies permit | Full implementation and gates; P21/P30/P35 early work remains due |
 | P10 | Planned final release | All required feature gates |
 
 The phase specifications below remain acceptance contracts, not a declaration that all bullets are done. The latest handoff reports eight successful local Windows Release check stages at the reviewed source revision. Hosted checks remain unavailable under the owner's billing decision. No additional tests were run for this documentation review.
@@ -186,6 +194,8 @@ Dependencies: P01 events, P02 lifecycle and P11 notification abstraction. Connec
 
 ### P13 — Fishing helper and catch analytics
 
+Extend the catch ledger with observed skill/lure state and cooking-material relationships (UC05), subject to visible evidence.
+
 Dependencies: P03 OCR, P04 calibration and P01 events; integrate with P08 and P11. The helper is an observational activity module, not a fishing bot.
 
 - P13.01 Define profile-driven regions for visible chat, loot/catch messages and optional activity/status indicators. Use configurable locale-aware message patterns and item aliases; accept only positive evidence of a completed catch, distinguish ordinary chat, casting, failed attempts, non-fishing loot and unrelated item messages.
@@ -296,6 +306,8 @@ Dependencies: P04/P16/P19; shared domain models may start after P01.
 
 ### P23 — Competitive match, honor and seasonal analytics
 
+Use separate reward and rank point identities, season and ruleset scope; UC20 includes user-selected bracket/eligibility and personal match review, not opponent tracking.
+
 Dependencies: P04/P16/P17/P19.
 
 - P23.01 Recognize user-visible match scoreboards and personal progression panels; distinguish honor-like rewards, rank points, ranks, reputation, seasonal objectives and holiday bonuses. Store their independent units, reset semantics and versioned reward rules.
@@ -305,6 +317,8 @@ Dependencies: P04/P16/P17/P19.
 - Gate: scoreboards with changed columns, ties, abandoned matches, incomplete objective evidence, personal vs team metrics, distinct currency balances, seasonal transitions, reward multiplier uncertainty and no duplicated match rewards.
 
 ### P24 — Professions, gathering and crafting laboratory
+
+UC06/UC07/UC30 cover observed gathering yield, recipe bills of materials, skill milestones and trade-currency acquisition; integrate supply contracts through P38.
 
 Dependencies: P13/P15–P17/P19.
 
@@ -316,6 +330,8 @@ Dependencies: P13/P15–P17/P19.
 
 ### P25 — Campsite, rested-state and preparation research
 
+UC14 maps profession contribution, visible rest and effect state to contextual preparation guidance.
+
 Dependencies: P14/P15/P20/P24.
 
 - P25.01 Recognize locally visible camp features, rest indicators, effect names and remaining durations where supported; model campsite membership only from positive visible evidence. Treat shared campsite features and buffs as distinct from personal spell effects.
@@ -324,6 +340,8 @@ Dependencies: P14/P15/P20/P24.
 - Gate: overlapping buffs, missing rest indicator, moved camp UI, effect expiry, mutually exclusive effects, contributor identity unknown, cooldown unknown and interrupted session. No placement or use of camp features by the application.
 
 ### P26 — Quest, exploration and instance progression
+
+UC12/UC13 prioritize live journal reconciliation and instance access/lockout checklists; travel/service-stop workflows reuse P36.
 
 Dependencies: P04/P14/P16/P19/P22.
 
@@ -334,6 +352,8 @@ Dependencies: P04/P14/P16/P19/P22.
 - Gate: journal reorder, identical titles, progress rollback, hidden objectives, partial completion, changing access rules, timezone/reset boundaries, unavailable future content and offline route note import/export.
 
 ### P27 — Combat mechanics and group learning laboratory
+
+UC04/UC21 include companion care, learned ranks and observed resource/cast-efficiency review; keep current state separate from references.
 
 Dependencies: P05–P07/P17/P20; advanced analysis may proceed offline using synthetic fixtures.
 
@@ -346,6 +366,8 @@ Dependencies: P05–P07/P17/P20; advanced analysis may proceed offline using syn
 
 ### P28 — Equipment, economy and preparation planner
 
+UC15–UC17 include contextual equipment comparison, repair/readiness and personal market transaction journal; use observed own transaction data only.
+
 Dependencies: P15/P16/P17/P19/P24.
 
 - P28.01 Read selected visible equipment slots, item tooltips, durability, item requirements and stats where available; separate equipment identity from appearance/cosmetic changes. Support manually recorded gear sets and compare only explicitly known stats.
@@ -355,6 +377,8 @@ Dependencies: P15/P16/P17/P19/P24.
 - Gate: cosmetic vs actual gear, missing tooltip fields, broken/unknown durability, currency conversion, fees, incomplete transactions, stale prices, quantity overflow and independent manual/scenario inputs.
 
 ### P29 — Interface variants, accessibility and ruleset-aware compatibility
+
+UC26 requires current-build patch/reference review and live profile drift validation. Other editions are not compatibility targets.
 
 Dependencies: P04/P08/P14/P18/P21; start compatibility fixtures early.
 
@@ -425,6 +449,8 @@ Dependencies: P01/P02/P04, P08 dashboard, P12 recovery, P22 character identity a
 
 ### P35 — Core learning curve, class knowledge and cross-character transfer
 
+Use the ontology's account/character, class/ability/rank, companion and profession scope; consume trainer evidence from P37 and cross-character challenges from P22 (UC25).
+
 This is a foundational architecture requirement, not a late optional feature. Start P35.01–P35.03 alongside P01/P04/P21 before implementing individual detectors; implement persistence alongside P19 and connect each new module as it becomes available. Final transfer validation depends on P05/P09/P16/P17/P20/P22/P27/P29/P31/P32/P33/P34. See [Learning Curve](LEARNING_CURVE.md).
 
 - P35.01 Define versioned character snapshots, progression milestone events, observed ability and rank acquisition, training outcomes, equipment/talent changes, companion lifecycle, contextual rotation observations, user annotations and evidence provenance. Scope by edition/build, class, specialization, level/level band, known abilities, relevant ruleset and scenario. Keep character-specific state separate from reusable class knowledge. All relevant feature modules publish typed events through P01; do not build a parallel ingestion pipeline.
@@ -439,16 +465,56 @@ This is a foundational architecture requirement, not a late optional feature. St
 - P35.10 Validate transfer experimentally with at least two synthetic same-class characters progressing through different levels, plus another class, changed specialization/build and missing prerequisite cases. Compare a baseline non-transferred plan with the transferred plan using checklist completeness, valid recommendations, abstention, evidence coverage, manual correction burden and matched training performance. Hold out the second character's observations during initial knowledge construction; do not leak evaluation data. Require correction, rollback, migration, interruption/recovery, identity mismatch, duplicate events, incomplete observation, and mode isolation tests. Report real observed transfer results separately, never invent successful automation or learning gains.
 - Gate: shared event and knowledge contracts available early; persistent class knowledge survives restart, transfers only compatible evidence to a new character, does not contaminate character-specific completion or totals, updates as new evidence arrives, and supports learning from progression, rotations and companions. Reproducible tests, UI validation and documented actual authorized integration limitations are mandatory before release.
 
+### P36 — Travel, exploration and service-stop assistance
+
+Dependencies: P08.08/P08.09, P16/P19/P26/P33, optional P15/P28. UC10–UC11.
+- P36.01 Recognize visible map/zone context, coordinate text only when displayed, travel-node state and explicit travel transitions. Distinguish documented locations from observed visits and unlocked services.
+- P36.02 Provide operator-requested itinerary notes, travel-node checklist, observed travel time/cost and service-stop preparation guidance using verified reference links. No automated navigation, hidden coordinates or route execution.
+- P36.03 Reconcile manually completed travel and resupply stops with the activity ledger. Unknown gaps stay unknown.
+- Gate: repeated actual travel/arrival and one service-stop scenario; verify node state, travel timing/cost and incorrect-identity/unknown behavior.
+
+### P37 — Trainer, ability-rank, talent and proficiency assistance
+
+Dependencies: P05/P16/P22/P27/P33/P35, verified character context. UC01–UC03.
+- P37.01 Model class/level, learned ability/rank, trainer offer, skill/proficiency, talent tree and distinct point budget from visible panels and versioned references.
+- P37.02 Show unlearned eligible candidate ranks, verified requirements, trainer locations/costs where known, unspent points and equipment proficiency gaps. Do not assume fixed unlock cadence, purchase skills, allocate points or equip items.
+- P37.03 Reconcile manually learned skills/talents and observed skill gains; publish qualified evidence to P35 and clear fulfilled reminders.
+- Gate: live level/trainer/spellbook or skill-panel transition, correct rank and currency identity, ambiguous or stale offers suppressed; separate published requirement from confirmed learned state.
+
+### P38 — Reputation, supply contracts and trade-currency assistance
+
+Dependencies: P15/P16/P17/P24/P28/P33. UC08/UC09/UC30.
+- P38.01 Recognize visible reputation standings, supply contracts, required materials, turn-in status, trade currency and vendor recipe offers. Keep distinct reward types and character/account scope.
+- P38.02 Provide material-deficit checklist, user-selected reputation goals and trade-currency recipe budget, sourcing requirements and expected rewards with provenance. Do not execute purchases or turn-ins.
+- P38.03 Reconcile actual material consumption, currency/reputation changes and confirmed completion via shared ledger; no double counting or inference from a disappearing panel.
+- Gate: real contract or vendor offer plus observed manual completion/purchase or explicitly unresolved state; validate distinct currency, requirements and scope.
+
+### P39 — Collections, watchlists and seasonal agenda
+
+Dependencies: P22/P26/P28/P33, P11/P19. UC18/UC19/UC29.
+- P39.01 Read selected visible collection/appearance or unlock panels, reference eligibility and scope; distinguish possession, appearance and confirmed unlock.
+- P39.02 Add goal-linked item watchlists and contextual relevance reminders; user selects goals. Never automatically dispose of, purchase or equip items.
+- P39.03 Track dated published event periods and observed personal objectives; opt-in calendar reminders, explicit time zone and stale schedule handling.
+- Gate: visible collection or objective status plus confirmed unlock/completion when available; distinguish eligibility, schedule and observed fact; no unsupported current-event claims.
+
+### P40 — Interaction explanations, recovery diary and preparation briefing
+
+Dependencies: P06/P09/P11/P12/P15/P20/P25/P26/P27/P28/P29/P33. UC22–UC24.
+- P40.01 Recognize selected visible interaction errors and explicit state changes; map to sourced explanations and user-directed corrective checklists, no guesses about hidden mechanics.
+- P40.02 Record observed death/recovery and personal costs in appropriate ruleset scope; present post-event review and documented ruleset cautions. Do not trigger unsafe or irreversible-loss experiments.
+- P40.03 Compose existing qualified inventory, equipment, quest/access, preparation and effects facts into one user-selected activity briefing. Reuse shared policy/goal state rather than a second planner or event bus.
+- Gate: benign live failed interaction and manual correction; safe recovery evidence and preparation sequence where applicable; no action from stale/unknown data, no claim of unobserved cause.
+
 ### P10 — Performance, reliability and release
 
-P10 final acceptance depends on P00–P09 and P11–P35; phase IDs are stable. P11–P35 are inserted before final release rather than renumbering existing tasks. P21, P30, P35 and independent foundational tasks begin early according to their dependencies.
+P10 final acceptance depends on P00–P09 and P11–P40; phase IDs are stable. P36–P40 extend the existing sequence before final release rather than renumbering tasks. P21, P30, P35 and independent foundational tasks begin early according to their dependencies.
 
 - P10.01 Instrument acquisition, preprocessing, inference, event transport and UI latency. Initial engineering targets on documented Windows x64 reference hardware: <=16 ms median full-frame capture at 4K when supported, <=250 ms p95 selected-region recognition on accelerated provider, <=500 ms p95 observation-to-dashboard latency at default cadence. Tune based on measured hardware and workload, not predecessor claims.
 - P10.02 Bounded queues, latest-frame strategy, dropped-frame counters, backpressure, stale-value expiry, explicit resource cleanup, memory/CPU/GPU diagnostics and cancellation. Run 2-hour soak, restart/recovery and repeated start/stop tests.
 - P10.03 CI configuration (Windows only): native, Rust, managed tests and WPF; integration/replay checks and Windows packaging smoke; OCR GPU benchmark optional, separately labeled. Run equivalent checks locally while hosted CI is unavailable due to billing; do not make a hosted green status a release gate under this exception.
 - P10.04 Package x64 Windows release with versioned components, runtime dependencies, model manifest and license notices. Install/uninstall and portable distribution tests; keep user config separate from program files.
 - P10.05 Publish release notes, user guide, supported layouts, known limitations, privacy details, troubleshooting, hashes and reproducible build instructions.
-- Gate: all mandatory tests pass, including representative live gameplay acceptance for every applicable domain (LIVE_GAMEPLAY.md); no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notifications, connectivity/re-entry, fishing, dynamic layouts, inventory/resources, progression, loot/currency/combat, AFK/capture health, efficiency/history, status effects, shared-core tests and P22–P35 domain/educational acceptance gates pass.
+- Gate: all mandatory tests pass, including representative live gameplay acceptance for every applicable domain (LIVE_GAMEPLAY.md); no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notifications, connectivity/re-entry, fishing, dynamic layouts, inventory/resources, progression, loot/currency/combat, AFK/capture health, efficiency/history, status effects, shared-core tests and P22–P40 domain/educational acceptance gates pass (or an explicitly documented owner-approved scope exception for a feature unavailable in the designated edition).
 
 ## 5. Acceptance matrix
 
@@ -490,6 +556,12 @@ P10 final acceptance depends on P00–P09 and P11–P35; phase IDs are stable. P
 | Reference database enrichment | P33 | Live OCR-triggered item/NPC/spell/ability sheets, edition-safe identity, sourced fields, cache/privacy and permitted-access tests |
 | Launcher and character login | P34 | Launcher state, realm/character verification, cancellation, same-character recovery and Windows integration tests |
 | Class learning and transfer | P35 | Persistent knowledge, held-out same-class transfer, level/skill/companion evidence and mode isolation tests |
+| Travel and service stops | P36 | Observed journey, visible travel-node state and manual resupply checklist |
+| Trainer and proficiency | P37 | Live trainer/spellbook/skill evidence, rank and budget reconciliation |
+| Reputation and supply contracts | P38 | Real contract/offer, distinct currency/reputation and observed turn-in |
+| Collections and event agenda | P39 | Visible unlock/objective evidence, source-dated schedule and watchlist |
+| Interaction/recovery and briefing | P40 | Benign failure/correction, safe recovery evidence and preparation checklist |
+
 | Distribution | P10 | Package smoke and clean-machine verification |
 
 ## 6. Agent workflow and definition of done
@@ -506,10 +578,10 @@ Cross-cutting definition of done: correct behavior on supported input; explicit 
 
 ## 7. Immediate queue — live-first
 
-1. P08.08 / P02–P04: attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
+1. P08.08 / P02–P04: use GAME_ONTOLOGY.md and the UC catalog to attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
 2. P08.09 / P05–P07 / P09 / P11: implement one continuous capture → qualified observation → state/event → dashboard → live notification vertical slice using existing infrastructure. Start with a visible, verifiable numeric or state field, then extend to health/cooldown/threat and observed progression/loot. Reuse a persistent bounded OCR worker, invalidate stale evidence and demonstrate stop/recovery. Prioritize this over more offline-only UI work.
 3. P33.01–P33.04 / P17: connect the first real OCR-recognized item to an edition-specific Wowhead reference sheet; add NPC, spell/ability and other supported observed entity types incrementally. Verify permitted access; cache, coalesce, keep observed data independent and show link/manual fallback when unavailable.
 4. P16/P17/P19/P32 and P35.01–P35.03: feed actual live events into the shared ledger, real-time rates and class learning evidence. Add live scenario-specific rules, notifications and contextual guidance; continue early P21 reuse and P30 reproducibility work.
-5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules by live vertical slices, not isolated speculative infrastructure.
+5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules and P36–P40 by the UC catalog's prioritized live vertical slices, not isolated speculative infrastructure.
 
-The numbered phases retain their dependency and acceptance contracts. This live-first queue supersedes the earlier scaffold-first ordering. No completed task is reopened merely because the direction changed; live acceptance remains open where previously demonstrated only offline.
+The numbered phases retain their dependency and acceptance contracts. P36–P40 are planned additions; select the smallest applicable slice from GAMEPLAY_USE_CASES.md after the shared live loop works. This live-first queue supersedes the earlier scaffold-first ordering. No completed task is reopened merely because the direction changed; live acceptance remains open where previously demonstrated only offline.

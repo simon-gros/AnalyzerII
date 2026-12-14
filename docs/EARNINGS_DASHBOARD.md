@@ -31,3 +31,7 @@ A complete 60-second valid observation window containing 2,000 EXP, 0.8 gold, th
 ## Live-first acceptance
 
 The first production chart must be fed by continuously observed gameplay events through the shared ledger, not the sample chart or manually read numeric snapshots. Verify actual EXP, gold and named drop events in repeated authorized sessions, including duplicate messages, panel changes, gaps and recovery; display coverage and measure event-to-chart latency. Reference sheets enrich qualified observed identities asynchronously. Notify the player of configured, qualified milestones without conflating reference estimates with measured earnings. Synthetic rate fixtures remain regression tools.
+
+## Ontology-driven activity dimensions
+
+Use shared typed currency, loot, skill, reputation and activity events. Distinguish gold from trade/reward currencies and rank/account points. Compare manual activity segments (questing, gathering, fishing, instance or travel) only with known scope and coverage; do not aggregate different units or infer gains from reference rewards. See UC05/UC06/UC08/UC28/UC30 in GAMEPLAY_USE_CASES.md.

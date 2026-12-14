@@ -84,6 +84,12 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P33 | TODO — automatic live OCR-triggered Wowhead sheets for items, NPCs, spells/abilities and other supported entities |
 | P34 | TODO — disabled character selector in P08.03; launcher coordinator, identity verification and recovery absent |
 | P35 | TODO — foundational evidence/knowledge contracts, persistence and transfer (start early); navigation/specification only |
+| P36 | TODO — travel, exploration and service-stop assistance |
+| P37 | TODO — trainer, rank, talent and proficiency assistance |
+| P38 | TODO — reputation, supply contracts and trade-currency assistance |
+| P39 | TODO — collections, watchlists and seasonal agenda |
+| P40 | TODO — interaction explanations, recovery diary and activity briefing |
+
 | P10 | TODO — release after all feature gates |
 
 ## Owner-directed change of aim (2026-12-14)
@@ -91,6 +97,12 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
 
 Reviewed baseline: [878b237](https://github.com/simon-gros/AnalyzerII/commit/878b23733c1116255dbd9abfb0a253d9524a2601), a documentation commit over P08.06. The only documented representative real-game recording remains the P03.05 session; synthetic windows and fixture checks do not constitute additional gameplay validation. The manual numeric snapshot is not continuous live analysis. P08.08 and P08.09 are new TODO tasks for actual-game discovery and live feedback integration; P33 is expanded to entity-specific sheets. No code, capture or runtime tests were performed in this scope revision. See LIVE_GAMEPLAY.md.
+
+## Single-edition ontology and use-case expansion (2026-12-14)
+
+AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence.
+
+Reviewed publisher release/system guides, edition-specific reference database and guides, and December hotfix documentation. Added GAME_ONTOLOGY.md (source register, evidence levels, typed domain model, relations, events, channel map) and GAMEPLAY_USE_CASES.md (30 proposed workflows with evidence and acceptance). P36–P40 are planned additions; existing P13/P23–P29/P35 are refined. The baseline remains P08.06, one documented real-game recording. No new capture, game access, provider API verification, code or tests occurred during this research/documentation pass. Source descriptions are not live-confirmed mechanics. Immediate priority remains P08.08/P08.09 and the first qualified OCR-to-feedback/lookup slice.
 
 ## Requirements expansion
 
@@ -118,11 +130,11 @@ Reviewed baseline: [878b237](https://github.com/simon-gros/AnalyzerII/commit/878
 
 ## Next task
 
-1. P08.08 / P02–P04: attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
+1. P08.08 / P02–P04: use GAME_ONTOLOGY.md and UC channel inventory to attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
 2. P08.09 / P05–P07 / P09 / P11: implement one continuous capture → qualified observation → state/event → dashboard → live notification vertical slice using existing infrastructure. Start with a visible, verifiable numeric or state field, then extend to health/cooldown/threat and observed progression/loot. Reuse a persistent bounded OCR worker, invalidate stale evidence and demonstrate stop/recovery. Prioritize this over more offline-only UI work.
 3. P33.01–P33.04 / P17: connect the first real OCR-recognized item to an edition-specific Wowhead reference sheet; add NPC, spell/ability and other supported observed entity types incrementally. Verify permitted access; cache, coalesce, keep observed data independent and show link/manual fallback when unavailable.
 4. P16/P17/P19/P32 and P35.01–P35.03: feed actual live events into the shared ledger, real-time rates and class learning evidence. Add live scenario-specific rules, notifications and contextual guidance; continue early P21 reuse and P30 reproducibility work.
-5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules by live vertical slices, not isolated speculative infrastructure.
+5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules and P36–P40 using GAMEPLAY_USE_CASES.md, not isolated speculative infrastructure.
 
 Windows only; hosted billing exception remains. Live access must be available to perform representative validation; no claim of completion from replay-only work.
 

@@ -8,6 +8,12 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 | Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, generic locators, profile validation, typed rule evaluation, activity detectors, capture-health checks and event deduplication |
 | Presentation | C# / WPF | Session lifecycle, dashboard, charts, settings, accessible notifications, export |
 
+## Single-edition semantic model
+
+AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence.
+
+The versioned [game ontology](GAME_ONTOLOGY.md) specifies domain identities (definition vs instance, account vs character, rank/variant, ruleset), relationships, conceptual events and visible source channels. Implement only needed typed extensions to the existing observation and state contracts, with reference records separate from observed state. One ledger, one reference resolver, one goal/rule path; P36–P40 are domain workflows consuming those shared services. No generic ontology runtime or extra capture subsystem.
+
 ## Foundational learning architecture
 
 P35 is cross-cutting: typed observations feed an opt-in local evidence store, from which Rust derives versioned candidate class knowledge and compatibility checks. C# manages approval, persistence, progression plans and transfer to verified new characters. Separate immutable source evidence, derived class knowledge and character-specific progress; P01/P04/P19/P21 must account for these boundaries from the outset. Plans and simulated policies do not grant execution permissions. See [Learning Curve](LEARNING_CURVE.md).
@@ -71,7 +77,7 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P35 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P40 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.
 
 ## Alert preferences (P08.05)

@@ -37,3 +37,7 @@ Public descriptions establish that these feature families are relevant, not that
 ## Live-first research acceptance
 
 The primary evidence for game-specific mechanics is repeated authorized gameplay, not simulated behavior. Begin each domain with a live scenario and verified visible inputs, develop a shared detector-to-analysis-to-feedback slice, compare actual outcomes and retain reproducible local fixtures for regression. Assess online latency, freshness, coverage and usefulness to the player. Offline experiments supplement rather than replace this evidence. Reference enrichment covers typed observed entities, not just loot; reference facts remain independent of current state. See LIVE_GAMEPLAY.md.
+
+## Expanded gameplay use cases
+
+The source-backed single-edition ontology and 30-case catalog are in GAME_ONTOLOGY.md and GAMEPLAY_USE_CASES.md. P36–P40 extend prior research with travel/service-stop analysis, training and proficiency, supply contracts and reputation, collections/events, and interaction/recovery explanations. Existing P13/P23–P29/P35 cover the remaining mapped cases. Each experiment must use qualified observed game evidence, demonstrate practical player benefit and report actual acceptance status; no extra framework is justified by neutral naming.

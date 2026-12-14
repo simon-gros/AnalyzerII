@@ -64,3 +64,7 @@ Create two synthetic same-class characters, one source and one new target, and a
 ## Live-first evidence requirement
 
 P35 consumes qualified real-time observations from repeated actual character sessions, not only replay files or hypothetical unlock schedules. Prioritize observed level changes, visible ability acquisition/rank, skill availability and player-performed action outcomes; associate external entity sheets without treating reference values as measured state. During play, update the progression plan, surface timely reminders and explain the evidence behind guidance. Validate across distinct sessions and compatible characters; if evidence is missing or live access unavailable, keep the relevant learning claim unverified. External execution remains separately permission-gated under P09.
+
+## Ontology-driven learning inputs
+
+Use GAME_ONTOLOGY.md account/character/class/ability-rank/companion/talent scopes. P37 supplies observed trainer, learned rank and proficiency evidence; P22 provides distinct account challenges and per-character allocations; P27 supplies verified companion skill/care transitions. Source-linked class information may suggest a checklist but never mark a character's milestone complete. P35 transfers only compatible knowledge for the sole designated edition/build/ruleset.

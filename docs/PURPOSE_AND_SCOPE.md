@@ -34,3 +34,7 @@ Use supported, user-authorized data sources and verify applicable integration pe
 5. Inspect a clearly labeled dashboard, reproduce errors, and document results.
 
 See [Master Roadmap](MASTER_ROADMAP.md), [Research Applications](RESEARCH_APPLICATIONS.md) and [Cross-game reuse inventory](CROSS_GAME_REUSE.md) and [MaxDPS](MAXDPS.md). Current implementation status is tracked separately in [Development Status](DEVELOPMENT_STATUS.md).
+
+## Single-edition domain scope
+
+AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence. The neutral vocabulary represents this game's mechanics and workflows, with explicit provenance from publisher and edition reference sources. See GAME_ONTOLOGY.md and GAMEPLAY_USE_CASES.md for the domain model and expanded practical roadmap.

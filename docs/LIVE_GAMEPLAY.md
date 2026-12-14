@@ -51,3 +51,7 @@ Examples: an observed drop is linked to quality, requirements and source-specifi
 A domain is live-accepted only when its applicable checklist passes with recorded evidence; label a partial, unavailable or blocked gate honestly. Before proposing any new subsystem, identify existing modules it can reuse, a concrete observed game problem, and the smallest end-to-end change. Implement new abstractions only where a demonstrated need or shared contract warrants them. Keep synthetic tests for edge cases, deterministic replay for regressions and explicit opt-in recording for evidence. Neither a demo dashboard nor a successful local test suite establishes live game utility.
 
 Update DEVELOPMENT_STATUS.md after each slice with the scenario, evidence, timings, observed outcomes, commands/results, blocker and next task. Keep existing Windows-only and hosted CI billing decisions.
+
+## Ontology-driven channel discovery
+
+Use GAME_ONTOLOGY.md section 5 and GAMEPLAY_USE_CASES.md to inventory the actual designated edition's HUD, selected panels and visible events. Verify build, scope, semantic units, identity, quality, expected transitions and optional features. Publicly described mechanics and third-party reference facts are candidates, not current live state. The first implementation slice must demonstrate real game evidence, not expand a generic multi-game framework. Select UC cases by actual available fields and record unsupported inputs.

@@ -119,6 +119,12 @@ struct WgcCaptureBackend::Impl {
         session.StartCapture();
     }
 
+    void resize_pool(SizeInt32 size) {
+        pool.Recreate(rt_device, kFormat, 2, size);
+        pool_size = size;
+        ++stats.pool_recreations;
+    }
+
     // Takes the newest frame Windows delivered, if any. Returns true if a new one was taken.
     bool drain() {
         wgc::Direct3D11CaptureFrame newest{nullptr};
@@ -138,13 +144,11 @@ struct WgcCaptureBackend::Impl {
         const auto rebuild = [&] {
             source = nullptr;
             newest = nullptr;
-            pool.Recreate(rt_device, kFormat, 2, size);
-            pool_size = size;
-            ++stats.pool_recreations;
+            resize_pool(size);
         };
         if (desc.Width < width || desc.Height < height) {
             latest = nullptr; // growth clipped the new content; wait for a complete surface
-            rebuild();
+            if (resized) rebuild();
             return false;
         }
         if (!latest || latest_width != width || latest_height != height) {
@@ -205,6 +209,14 @@ struct WgcCaptureBackend::Impl {
     // from before a resize). Throws winrt::hresult_error on device or platform failures.
     std::expected<void, CaptureError> current_frame(const Geometry& g) {
         const auto deadline = GetTickCount64() + options.frame_timeout_ms;
+        // Grow before draining: a static window may only deliver clipped frames if we
+        // wait for ContentSize to announce growth. Shrink still uses the complete crop.
+        if (pool && g.frame_width && g.frame_height &&
+            (g.frame_width > static_cast<unsigned>(pool_size.Width) ||
+             g.frame_height > static_cast<unsigned>(pool_size.Height))) {
+            latest = nullptr;
+            resize_pool({static_cast<int>(g.frame_width), static_cast<int>(g.frame_height)});
+        }
         for (;;) {
             if (!pool) return std::unexpected(CaptureError::capture_failed);
             winrt::check_hresult(device->GetDeviceRemovedReason());

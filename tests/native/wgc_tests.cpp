@@ -53,15 +53,25 @@ void exercise(HWND hwnd) {
     start = Clock::now();
     for (int i = 0; i < 100; ++i) check(backend.grab(roi).has_value(), "staging");
     std::cout << "mean ROI readback ms=" << elapsed(start) / 100 << '\n';
+    auto previous_id = first->descriptor.frame_id;
     for (int width : {800, 360}) {
         start = Clock::now();
         check(SetWindowPos(hwnd, nullptr, 0, 0, width, 320, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOMOVE), "resize");
         UpdateWindow(hwnd);
         RECT client{};
-        GetClientRect(hwnd, &client);
+        check(GetClientRect(hwnd, &client), "resize client rect");
+        const auto before = backend.stats();
         auto full = backend.grab_client();
+        const auto after = backend.stats();
+        std::cout << "resize width=" << width << " client=" << client.right << 'x' << client.bottom
+                  << " new frames=" << after.frames_received - before.frames_received
+                  << " rebuilds=" << after.pool_recreations - before.pool_recreations
+                  << " result=" << (full ? "ok" : to_string(full.error())) << '\n';
         check(full && full->descriptor.width == static_cast<unsigned>(client.right) &&
-              full->descriptor.frame_id > first->descriptor.frame_id, "resized frame");
+              full->descriptor.height == static_cast<unsigned>(client.bottom) &&
+              full->descriptor.frame_id > previous_id && after.frames_received > before.frames_received,
+              "resized frame");
+        previous_id = full->descriptor.frame_id;
         std::cout << "resize + full grab ms=" << elapsed(start) << '\n';
     }
     check(backend.stats().pool_recreations >= 2, "pool rebuilds");

@@ -207,6 +207,13 @@ P04.02: relative regions, UI scale calibration, inheritance and local overrides.
 - Next unblocked task: P00.03.
 
 
+### 2026-12-14 — P02.02 first resize (Release, synthetic window only)
+
+- `cmake --build --preset default --target wgc-tests`; `ctest --preset default -R '^native\.wgc$' --repeat until-fail:20`: 17 passes then `FAILED: resized frame` before the first resize timing (1.22 s process time).
+- Temporary GetTickCount64 tracing in a second failing run: 480→800 outer width, client 456×276→776×256. At grab entry DWM already reported 780×310 (previously 460×330). At +31 ms WGC reported 780×310 content on a 460×330 texture; Recreate returned that tick. At +47 ms the same clipped dimensions arrived despite the 780×310 pool, prompting another rebuild. At +1000 ms DWM still matched the requested size, with no complete cached frame. No evidence of lagging DWM bounds in this failure. Suppressing only the redundant rebuild still reproduced once in 30 launches. Trace removed.
+- Grow the pool from DWM bounds before draining rather than depending on another repaint after clipped delivery. Invalidate the cache on growth, reject undersized textures even after recreation, keep exact frame-size matching and retain complete shrink crops. No extra sleep, fixture repaint or timeout extension. Test logs each transition and checks both client dimensions, advancing IDs and new acquisitions.
+- Final build and single filtered CTest passed. 50 serial launches of `build\native\wgc-tests.exe` (Node spawnSync, 3000 ms per process): 50/50 completed both resize checks and reached reset output, 48 exited successfully, 2 exceeded the process bound after reset output. These are not full passes. Separate shutdown issue remains open (also saw CTest's 20 s timeout after reset during investigation). No soak or display matrix; hosted checks not run (billing). Next P02 check: isolate the post-reset stall separately.
+
 ## Handoff log template
 
 - Date / task ID / branch or commit:

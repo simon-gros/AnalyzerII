@@ -9,6 +9,7 @@ public interface IWindowMonitor
 
 public sealed record WindowStatus(bool Receiving, string Detail)
 {
+    public ulong CaptureNs { get; init; }
     public int Width { get; init; }
     public int Height { get; init; }
     public LiveCrop? Crop { get; init; }
@@ -55,7 +56,7 @@ public sealed partial class ShellViewModel
         var job = monitoring = new CancellationTokenSource();
         var token = job.Token;
         windowDetail = "Waiting for WGC";
-        Overview = Shell.Overview.Empty with { Banner = "WGC selected. Preview requires a region. No recording, OCR, game connectivity checks or actions." };
+        Overview = Shell.Overview.Empty with { Banner = "WGC selected. Preview requires a region. Numeric OCR is opt-in. No recording, game connectivity checks or actions." };
         Transition(ReplayPhase.Connecting);
         _ = ObserveAsync();
 

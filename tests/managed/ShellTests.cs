@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using AnalyzerII.Core.Shell;
 using AnalyzerII.Core.Health;
+using AnalyzerII.Core.Ocr;
 
 internal static class ShellTests
 {
@@ -42,6 +43,11 @@ internal static class ShellTests
             Request = new(TaskCreationOptions.RunContinuationsAsynchronously);
             return Request.Task;
         }
+    }
+
+    private sealed class Profiles : IProfileSource
+    {
+        public IReadOnlyList<string> ListIds() => ["starter", "second"];
     }
 
     private sealed class Monitor : IWindowMonitor
@@ -205,7 +211,7 @@ internal static class ShellTests
         Start(); player.Dispose(); provider.Request.SetResult(replay); ui.Take()();
         Check(provider.Token.IsCancellationRequested && player.Phase == ReplayPhase.Idle && !player.StartSession.CanExecute(null), "shutdown ignores late frame");
         var monitor = new Monitor();
-        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), null, monitor);
+        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), new Profiles(), monitor);
         foreach (var bad in new[] { "0", "-1", "4294967296", " 23", "2x" })
         {
             live.TargetPid = bad;
@@ -229,16 +235,16 @@ internal static class ShellTests
         Check(monitor.Crop() == null && live.Preview == null, "no clipping at client edge");
         live.RevealRegion("799", "599", "1", "1");
         var crop = monitor.Crop()!;
-        Check(crop.Request == "r 800 600 799 599 1 1\n", "exact crop wire coordinates");
+        Check(crop.Request == "t 800 600 799 599 1 1\n", "exact crop wire coordinates");
         Check(LiveCrop.Create("0", "0", "1921", "1", 3840, 2160) == null && LiveCrop.Create("0", "0", "1", "1081", 3840, 2160) == null, "crop budget");
         WindowStatus Decode(string bytes, LiveCrop? request) => LiveCrop.ReadAsync(
             new MemoryStream(System.Text.Encoding.Latin1.GetBytes(bytes)), request, default).GetAwaiter().GetResult();
-        var packet = "v1 crop 1 1\n\0\n\r\u00ffv1 unchanged 800 600\n";
+        var packet = "v1 crop 1 1 123456\n\0\n\r\u00ffv1 unchanged 800 600\n";
         var cropped = Decode(packet, crop);
-        Check(cropped.Pixels is [0, 10, 13, 255] && cropped.Crop == crop, "binary payload preserves newlines and alpha");
+        Check(cropped.Pixels is [0, 10, 13, 255] && cropped.Crop == crop && cropped.CaptureNs == 123456, "binary payload preserves newlines and alpha");
         Check(!Decode(packet, null).Receiving, "no unsolicited pixels");
         Check(Decode("v1 frame 800 600\r\n", null).Width == 800, "status CRLF compatibility");
-        foreach (var bad in new[] { "v1 frame 800 600\n", "v1 crop 1 1\nabc", "v1 crop 2 1\n", packet.Replace("800", "801"), new string('x', 65) })
+        foreach (var bad in new[] { "v1 frame 800 600\n", "v1 crop 1 1 123456\nabc", "v1 crop 2 1\n", packet.Replace("800", "801"), new string('x', 65) })
         {
             try { Decode(bad, crop); Check(false, "malformed crop accepted"); }
             catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { Check(true, "malformed crop rejected"); }
@@ -249,7 +255,18 @@ internal static class ShellTests
         Check(live.Preview == null && monitor.Crop() != crop, "same rectangle needs fresh authorization after hide");
         monitor.Report(Decode(packet, monitor.Crop())); ui.Take()();
         Check(live.Preview?.Pixels is [0, 10, 13, 255], "unchanged frame can supply new crop");
+        live.SelectedProfile = "starter";
+        var delayed = new TaskCompletionSource<(NumericPreview?, OcrPreviewResult?)>();
+        CancellationToken token = default;
+        var pendingRead = live.ReadNumberAsync("value.number", "100", (_, _, _, _, cancel) => { token = cancel; return delayed.Task; });
+        live.SelectedProfile = "second";
+        Check(token.IsCancellationRequested && live.ReadingNote == "", "profile change cancels OCR");
+        delayed.SetResult((null, null)); pendingRead.GetAwaiter().GetResult();
+        Check(live.ReadingNote == "", "late OCR cannot republish after change");
+        live.ReadNumberAsync("value.number", "100", (_, _, _, _, _) => throw new IOException("sensitive path")).GetAwaiter().GetResult();
+        Check(live.ReadingNote.StartsWith("Unknown") && !live.ReadingNote.Contains("sensitive"), "generic OCR failure");
         live.SelectedSection = Navigation.Find("settings");
+        Check(live.ReadingNote == "", "navigation clears numeric preview");
         Check(live.Preview == null && monitor.Crop() == null, "navigation revokes preview");
         live.SelectedSection = Navigation.Find("overview");
         live.RevealRegion("0", "0", "1", "1");

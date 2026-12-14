@@ -514,7 +514,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
                     PreviewText = "Choose the OCR model folder first (or set ANALYZER_OCR_MODELS).";
                     return;
                 }
-                var service = FindOcrService();
+                var service = LiveOcr.FindService();
                 if (service is null)
                 {
                     PreviewText = "analyzer-ocr-service.exe not found (set ANALYZER_OCR_SERVICE or build it with the medium feature).";
@@ -552,23 +552,4 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => new(StopOcrAsync());
-
-    /// <summary>ANALYZER_OCR_SERVICE, next to the app, or (development) target/release above it.</summary>
-    private static string? FindOcrService()
-    {
-        const string name = "analyzer-ocr-service.exe";
-        if (Environment.GetEnvironmentVariable("ANALYZER_OCR_SERVICE") is { Length: > 0 } configured)
-            return File.Exists(configured) ? configured : null;
-        var local = Path.Combine(AppContext.BaseDirectory, name);
-        if (File.Exists(local))
-            return local;
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "target", "release", name);
-            if (File.Exists(candidate))
-                return candidate;
-        }
-        return null;
-    }
-
 }

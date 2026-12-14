@@ -87,6 +87,13 @@ public partial class MainWindow : Window
 
     internal void ReportSave(string? problem) => Report(problem);
 
+    private void ResetReading(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.CancelReading();
+    private async void ReadNumber(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ShellViewModel shell)
+            await shell.ReadNumberAsync(DetectorId.Text, OcrScale.Text, LiveOcr.Read);
+    }
+
     private void CoverLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.HidePreview();
     private void ShowLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.RevealRegion(
         LiveX.Text, LiveY.Text, LiveWidth.Text, LiveHeight.Text);

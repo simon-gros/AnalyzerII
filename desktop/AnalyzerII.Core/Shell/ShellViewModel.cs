@@ -90,6 +90,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         set
         {
             if (closed || value is null || !Profiles.Contains(value) || !Set(ref selectedProfile, value)) return;
+            CancelReading();
             ProfileNote = "";
             memory.Remember(selectedSection.Id, value);
         }

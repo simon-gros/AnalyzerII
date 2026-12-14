@@ -16,7 +16,7 @@ public sealed class LiveCrop
             ? new(region, width, height) : null;
 
     public string Request => FormattableString.Invariant(
-        $"r {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
+        $"t {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
 
     private static async Task<string> Header(Stream stream, CancellationToken stop)
     {
@@ -40,13 +40,16 @@ public sealed class LiveCrop
             return error;
         }
         var r = crop.Region;
-        if (header != FormattableString.Invariant($"v1 crop {r.Width} {r.Height}")) throw new InvalidDataException();
+        var prefix = FormattableString.Invariant($"v1 crop {r.Width} {r.Height} ");
+        if (!header.StartsWith(prefix, StringComparison.Ordinal) || !ulong.TryParse(header.AsSpan(prefix.Length),
+            System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var stamp))
+            throw new InvalidDataException();
         var pixels = new byte[r.Width * r.Height * 4];
         await stream.ReadExactlyAsync(pixels, stop);
         var status = WindowStatus.Parse(await Header(stream, stop));
         if (!status.Receiving || status.Width != crop.ClientWidth || status.Height != crop.ClientHeight)
             throw new InvalidDataException();
-        return status with { Crop = crop, Pixels = pixels };
+        return status with { Crop = crop, Pixels = pixels, CaptureNs = stamp };
     }
 }
 
@@ -62,6 +65,7 @@ public sealed partial class ShellViewModel
 
     public void HidePreview()
     {
+        CancelReading();
         requestedCrop = null;
         Preview = null;
         PreviewNote = "Preview hidden";

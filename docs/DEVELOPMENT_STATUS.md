@@ -35,7 +35,9 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P04.01 | DONE - profile v2 schema and Rust validation |
 | P04.02 | DONE - attachment-relative placement, declared scaling modes, layered inheritance and digest-pinned local overrides (Rust) |
 | P04.03 | DONE (recordings) - profile ABI, recording reader, draft model, WPF editor, out-of-process OCR value/confidence preview, saved-override auto-load; live capture source deferred to P08 session wiring |
-| P04.04-P09 | TODO |
+| P04.04 | DONE - neutral tracked defaults (demo, demo-scaled, starter; all detectors disabled, enforced by test), user-local profiles via ProfileCatalog, editor New local profile |
+| P04 gate | DONE (fixture scope) - see P04 gate review below; live capture source and on-client anchor guard measurement remain with P08/P03 |
+| P05-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -88,7 +90,17 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 ## Next task
 
 P04.03: calibration editor on top of profile::resolve and Profile::layout. A first local target recording exists (60 frames, see handoff log); recordings and their index stay outside the repository. Without the target, P04.04 neutral defaults/user-local configuration layout or P08.01/P08.02 can proceed. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+## P04 gate review (2026-12-14)
+
+- Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
+- Errors identify exact fields: every error carries the merged field path and the source document (`profiles/...`, `local/...`, `local draft`), covered by Rust layer tests, FFI tests and managed profile/calibration/catalog checks.
+- Scaling and anchors pass fixtures: tests/fixtures/profile_layout.tsv (25 hand-computed cases incl. anchors, all attach points, rounding, collapse, out-of-bounds, fixed refusal), reference identity for every mode, C# P/Invoke equal to the fixture, editor overlay matching the rounding rule on a real 3840x2036 frame.
+- User changes never silently overwrite baselines: overrides pinned to baseline digest (stale refused on load/import), saves/exports refuse tracked folders, local profiles cannot reuse tracked ids (error), tracked files byte-identical after all catalog/draft operations (managed check), tracked detectors disabled by test.
+- Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
+
 ## Handoff log
+
+- 2026-12-14 / P04.04 + P04 gate / main: profiles/defaults/starter.json; Rust tracked-profile rule test (negative check: enabling a tracked detector fails it); desktop/AnalyzerII.Core/Profiles/ProfileCatalog.cs; tests/managed/ProfileCatalogTests.cs (15 checks: tracked ids, local-inside-tracked refused, starter disabled/live, bad/duplicate/unknown ids, local write location, inherited disabled detectors, tracked-id shadowing reported with local source, override separate, tracked tree byte-identical); smoke copies all tracked profiles; editor uses the catalog and adds New local profile (UIA-verified, test file removed). profiles/README.md and docs/CALIBRATION.md updated. Next: P05 smart cooldown tracking per roadmap order, or owner priority among P08.01 (MVVM architecture), P11 notifications, P12 connectivity; P03 representative acceptance still needs owner label review and a second session.
 
 - 2026-12-14 / P04.03 slice 4 / main: analyzer_core::ocr::service (preview protocol v1, 4 tests with a fake provider), analyzer-ppocr bin analyzer-ocr-service (medium), AnalyzerII.Core/Ocr/OcrPreviewClient.cs (8 managed checks: crop bytes, bounds, parse reading/blank/error, id pairing), editor Preview OCR panel with scale and models folder, service stopped on close, saved override auto-load (stale reported, file unchanged). Verified: service on real crops (frame 20: 43.8, 25.9 / 11:51 / 1), C# client e2e frames 20 and 45 all matching labels, missing models gives a clear error with no process left, and a UI Automation GUI run of auto-loaded override, select region, Preview OCR showing '43.8, 25.9' conf 0.957 with no leftover service. Temporary override removed. Next: P04.04 neutral defaults and user-local profiles (local catalog layers that extend tracked profiles), then the P04 gate review; P08.01 MVVM architecture replaces Mvvm.cs.
 

@@ -764,6 +764,52 @@ mod tests {
         }
     }
 
+    /// P04.04 rule: every tracked profile resolves and ships with all detectors disabled.
+    #[test]
+    fn tracked_profiles_resolve_with_detectors_disabled() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../profiles");
+        let mut files = Vec::new();
+        let mut stack = vec![root.clone()];
+        while let Some(dir) = stack.pop() {
+            for entry in std::fs::read_dir(dir).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    stack.push(path);
+                } else if path.extension().is_some_and(|e| e == "json")
+                    && !path.to_string_lossy().ends_with(".schema.json")
+                {
+                    let name = path
+                        .strip_prefix(&root)
+                        .unwrap()
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    files.push((name, std::fs::read(&path).unwrap()));
+                }
+            }
+        }
+        files.sort();
+        let catalog: Vec<_> = files.iter().map(|(n, b)| doc(n, b)).collect();
+        let mut ids = Vec::new();
+        for (name, bytes) in &files {
+            let root: Value = serde_json::from_slice(bytes).unwrap();
+            let id = root["id"]
+                .as_str()
+                .unwrap_or_else(|| panic!("{name}: no id"));
+            let r = resolve(&catalog, id, None).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            assert!(
+                r.profile.detectors.iter().all(|d| !d.enabled),
+                "{name}: tracked profiles must not enable detectors"
+            );
+            ids.push(id.to_owned());
+        }
+        for required in ["demo", "demo-scaled", "starter"] {
+            assert!(
+                ids.iter().any(|i| i == required),
+                "missing tracked profile {required}"
+            );
+        }
+    }
+
     #[test]
     fn digest_is_canonical() {
         let a: Value = serde_json::from_str(r#"{"b":[1,{"y":2,"x":"é"}],"a":true}"#).unwrap();

@@ -59,8 +59,7 @@ internal static class CalibrationTests
 
             // Calibration draft over the tracked demo baseline.
             var profilesDir = Path.Combine(AppContext.BaseDirectory, "profiles");
-            var catalog = Directory.GetFiles(profilesDir, "*.json").Order(StringComparer.Ordinal)
-                .Select(f => new ProfileDocument("demo/" + Path.GetFileName(f), File.ReadAllText(f))).ToArray();
+            var catalog = ProfileCatalog.Load(profilesDir, null).Documents;
             var baselineBytes = catalog.Select(d => d.Text).ToArray();
             var draft = CalibrationDraft.Create(catalog, "demo", new LayoutTarget(1920, 1080, 100));
             Check(draft.Preview is { Ok: true, Layout.Exact: true } && !draft.IsDirty, "empty draft equals baseline");
@@ -94,7 +93,7 @@ internal static class CalibrationTests
             draft.Save(savePath, [profilesDir]);
             Check(File.ReadAllText(savePath) == exported && !draft.IsDirty, "saved override");
             Check(catalog.Select(d => d.Text).SequenceEqual(baselineBytes)
-                && Directory.GetFiles(profilesDir, "*.json").Length == catalog.Length, "baseline untouched");
+                && ProfileCatalog.Load(profilesDir, null).Documents.Count == catalog.Count, "baseline untouched");
 
             var adopt = CalibrationDraft.Create(catalog, "demo");
             adopt.AdoptReference(new FramePixels(3, 0, 3840, 2036, new byte[16]), 100);

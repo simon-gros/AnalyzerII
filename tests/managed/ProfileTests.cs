@@ -20,13 +20,11 @@ internal static class ProfileTests
             return 0;
         }
         var dir = Path.Combine(AppContext.BaseDirectory, "profiles");
-        var catalog = Directory.GetFiles(dir, "*.json").Order(StringComparer.Ordinal)
-            .Select(f => new ProfileDocument("demo/" + Path.GetFileName(f), File.ReadAllText(f)))
-            .ToArray();
+        var catalog = ProfileCatalog.Load(dir, null).Documents;
 
         // Same expectation as tests/fixtures/profile_layout.tsv case height-1440.
         var r = ProfileResolver.Resolve(catalog, "demo-scaled", target: new LayoutTarget(2560, 1440, 100));
-        Check(r.Ok && r.Chain is ["demo/base.json", "demo/scaled.json"], "chain");
+        Check(r.Ok && r.Chain is ["profiles/demo/base.json", "profiles/demo/scaled.json"], "chain");
         Check(r.Layout is { Exact: false, ScaleNum: 4, ScaleDen: 3 }, "scale");
         Check(r.Layout?.Regions is [{ Id: "meter", X: 112, Y: 85, Width: 427, Height: 128, Anchors: ["panel.corner"] }], "scaled region");
         Check(r.Layout?.Anchors is [{ Id: "panel.corner", Rgb: [28, 28, 28], Tolerance: 4 }], "anchor");

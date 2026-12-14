@@ -11,7 +11,7 @@
     <None Include="../fixtures/measurement_contract.tsv" Link="measurement_contract.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/events/*" LinkBase="events" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/replay/basic/*" LinkBase="replay" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../profiles/demo/*.json" LinkBase="profiles" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../profiles/**/*.json" LinkBase="profiles" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/profile_layout.tsv" Link="profile_layout.tsv" CopyToOutputDirectory="PreserveNewest" />
     <None Include="$(AnalyzerFfiDll)" Condition="Exists('$(AnalyzerFfiDll)')" Link="analyzer_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

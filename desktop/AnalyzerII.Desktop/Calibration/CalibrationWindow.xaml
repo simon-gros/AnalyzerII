@@ -47,6 +47,7 @@
 
                 <TextBlock Style="{StaticResource Label}" Text="Profile" />
                 <ComboBox ItemsSource="{Binding ProfileIds}" SelectedItem="{Binding SelectedProfileId}" AutomationProperties.Name="Profile" />
+                <Button Content="New local profile from selected (uses New id)" Command="{Binding NewLocalProfileCommand}" Margin="0,6,6,0" HorizontalAlignment="Left" />
 
                 <TextBlock Style="{StaticResource Label}" Text="Anchors and regions (select, then click or drag on the frame)" TextWrapping="Wrap" />
                 <ListBox ItemsSource="{Binding Elements}" SelectedItem="{Binding SelectedElement}" Height="200"

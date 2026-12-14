@@ -55,6 +55,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     private FramePixels? _frame;
     private CalibrationDraft? _draft;
     private List<ProfileDocument> _catalog = [];
+    private ProfileCatalog? _profiles;
     private string? _catalogDir;
     private int _frameIndex;
     private int _loadGeneration;
@@ -80,6 +81,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         AddAnchorCommand = new RelayCommand(AddAnchor, () => _draft is not null && IsNewIdUsable);
         PreviewCommand = new RelayCommand(() => _ = PreviewAsync(), () => !_previewBusy && _frame is not null && SelectedRegionRect() is not null);
         OpenModelsCommand = new RelayCommand(OpenModels);
+        NewLocalProfileCommand = new RelayCommand(NewLocalProfile, () => _profiles is not null && _selectedProfileId is not null && _newId.Length > 0);
         _catalogDir = FindTrackedProfiles();
         if (_catalogDir is not null)
             LoadCatalog(_catalogDir);
@@ -96,6 +98,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     public RelayCommand AddAnchorCommand { get; }
     public RelayCommand PreviewCommand { get; }
     public RelayCommand OpenModelsCommand { get; }
+    public RelayCommand NewLocalProfileCommand { get; }
 
     public string PreviewText { get => _previewText; private set => Set(ref _previewText, value); }
     public string ModelsLabel => _modelsDir is null ? "OCR models: not set" : "OCR models: " + _modelsDir;
@@ -315,28 +318,44 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
 
     private void LoadCatalog(string dir)
     {
-        _catalogDir = dir;
-        _catalog = Directory.EnumerateFiles(dir, "*.json", SearchOption.AllDirectories)
-            .Where(f => !f.EndsWith(".schema.json", StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal)
-            .Select(f => new ProfileDocument(Path.GetRelativePath(dir, f).Replace('\\', '/'), File.ReadAllText(f)))
-            .ToList();
-        ProfileIds.Clear();
-        foreach (var doc in _catalog)
+        try
         {
-            try
-            {
-                using var json = JsonDocument.Parse(doc.Text);
-                if (json.RootElement.TryGetProperty("id", out var id) && id.GetString() is string s)
-                    ProfileIds.Add(s);
-            }
-            catch (JsonException)
-            {
-                // Reported by the resolver if this document is ever needed.
-            }
+            _profiles = ProfileCatalog.Load(dir, ProfileCatalog.DefaultLocalDirectory);
         }
+        catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            Status = e.Message;
+            return;
+        }
+        _catalogDir = dir;
+        _catalog = [.. _profiles.Documents];
+        ProfileIds.Clear();
+        foreach (var id in _profiles.ProfileIds)
+            ProfileIds.Add(id);
         Raise(nameof(CatalogPath));
-        Status = $"{ProfileIds.Count} profile(s) in {dir}.";
+        var local = _profiles.ProfileIds.Count(_profiles.IsLocal);
+        Status = $"{ProfileIds.Count} profile(s): {ProfileIds.Count - local} tracked in {dir}, {local} local in {ProfileCatalog.DefaultLocalDirectory}.";
+    }
+
+    /// <summary>Creates a local profile with the typed id that extends the selected profile.</summary>
+    private void NewLocalProfile()
+    {
+        if (_profiles is null || _selectedProfileId is null)
+            return;
+        var id = _newId;
+        var baseId = _selectedProfileId;
+        try
+        {
+            var path = _profiles.CreateLocalProfile(id, baseId);
+            LoadCatalog(_catalogDir!);
+            NewId = "";
+            SelectedProfileId = id;
+            Status = $"Created local profile '{id}' extending '{baseId}' at {path}.";
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or ProfileAbiException)
+        {
+            Status = e.Message;
+        }
     }
 
     private void AdoptReference()
@@ -372,7 +391,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         var path = CalibrationDraft.DefaultPath(_draft.ProfileId);
         try
         {
-            _draft.Save(path, _catalogDir is null ? [] : [_catalogDir]);
+            _draft.Save(path, _profiles?.ProtectedDirectories ?? (_catalogDir is null ? [] : [_catalogDir]));
             Status = $"Saved local override to {path}.";
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)

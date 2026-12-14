@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 2,
+  "id": "starter",
+  "source": "live",
+  "reference": {
+    "width": 1920,
+    "height": 1080,
+    "uiScalePercent": 100
+  },
+  "scaling": "fixed",
+  "pollIntervalMs": 500,
+  "anchors": [
+    {
+      "id": "frame.corner",
+      "x": 0,
+      "y": 0,
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "tolerance": 8
+    }
+  ],
+  "regions": [
+    {
+      "id": "value",
+      "x": 8,
+      "y": 8,
+      "width": 64,
+      "height": 24,
+      "anchors": [
+        "frame.corner"
+      ]
+    }
+  ],
+  "detectors": [
+    {
+      "id": "value.number",
+      "kind": "ocrNumber",
+      "region": "value",
+      "unit": "count",
+      "enabled": false,
+      "confidenceFloorBp": 9500,
+      "staleAfterMs": 1500,
+      "threshold": 1,
+      "hysteresis": 1
+    }
+  ]
+}

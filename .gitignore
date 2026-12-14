@@ -5,6 +5,8 @@
 **/target/
 **/bin/
 **/obj/
+# Cargo binary targets are source, not build output.
+!rust/*/src/bin/
 .vs/
 .idea/
 .vscode/

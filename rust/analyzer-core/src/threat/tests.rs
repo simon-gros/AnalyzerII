@@ -308,3 +308,5 @@ fn never_pair_a_label_with_the_next_rows_value() {
     );
     assert_eq!(fake.1, 0);
 }
+
+mod tracking_cases;

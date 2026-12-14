@@ -10,6 +10,8 @@ use crate::{
     pixels::{Anchor, Visible},
 };
 
+pub mod tracking;
+
 pub const VERSION: u32 = 1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Basis {

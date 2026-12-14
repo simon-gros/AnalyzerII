@@ -38,7 +38,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P04.04 | DONE - neutral tracked defaults (demo, demo-scaled, starter; all detectors disabled, enforced by test), user-local profiles via ProfileCatalog, editor New local profile |
 | P04 gate | DONE (fixture scope) - see P04 gate review below; live capture source and on-client anchor guard measurement remain with P08/P03 |
 | P05.01 | DONE - per-ability state and countdown model |
-| P05.02-P09 | TODO |
+| P05.02 | DONE - core cross-frame icon and timer recognition; synthetic validation |
+| P05.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -92,7 +93,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P05.02: recognize numeric overlays and icon states across frames; distinguish local and shared cooldowns, resource availability and casting/channeling. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P05.03: ability tiles, countdowns, readiness, optional alerts and configurable priority. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -102,6 +103,9 @@ P05.02: recognize numeric overlays and icon states across frames; distinguish lo
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P05.02 / main: cooldown::recognition, guarded templates, timer deadline intersection and independent context. Eight synthetic tests with injected OCR; no real-client accuracy claim or live UI binding. See docs/COOLDOWNS.md. Next P05.03.
+- cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (80 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing).
 
 - 2026-12-14 / P05.01 / main: Rust cooldown::Tracker, observed vs estimated durations, confidence and freshness, six deterministic synthetic tests. See docs/COOLDOWNS.md. No live recognition, UI or scheduling. Next P05.02.
 - cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (72 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing).

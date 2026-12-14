@@ -2,6 +2,8 @@
 //! No clock reads, image retention, scheduling or execution. See docs/COOLDOWNS.md.
 use crate::frame::{FrameDescriptor, OrderError};
 
+pub mod recognition;
+
 pub const VERSION: u32 = 1;
 const NS_PER_MS: u64 = 1_000_000;
 

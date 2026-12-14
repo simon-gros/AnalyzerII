@@ -102,3 +102,10 @@ Each repaint encodes a new sequence in 24 cells. Only a matching sequence and bo
 ## Provenance
 
 Designed with reference to ClientAnalyzer `src/capture/Backend.h`, `Window.h` and `Window.cpp` at b5c2660 (same owner). Independently implemented for AnalyzerII; no source was copied. Deliberate differences: regions are rejected instead of clamped, ambiguous window matches are an error instead of "largest wins", matching and selection are pure functions, and frames carry the P01 frame contract.
+## Diagnostics: offline capture preview (P08.05)
+
+Open recording selects a local v1 replay.tsv (up to 4 MiB). Previous/Next decode one BMP at a time (64 MiB input limit). This is not a live feed. The managed reader checks lengths on the open streams. No path, frame or region is saved by this panel.
+
+Every frame starts hidden. Show region takes whole physical pixel X/Y from the top left and a positive width/height. Only that rectangle is copied into an opaque black buffer before WPF scaling. Selecting the entire frame or choosing Show full frame reveals all pixels. This is a display mask, not a redacted export: the source recording and calibration views are unchanged.
+
+Decode and rendering run off the UI thread. Editing, hiding or switching frames clears the image; invalid bounds and read failures leave it hidden. Close or leave Diagnostics to release the recording. The dispatcher discards obsolete results so a late completion cannot restore hidden pixels.

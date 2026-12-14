@@ -330,6 +330,8 @@
                         </StackPanel>
                     </Border>
 
+                    <local:CapturePreview/>
+
                     <!-- Event log (P08.05) -->
                     <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0" DataContext="{Binding EventLog}">
                         <StackPanel>

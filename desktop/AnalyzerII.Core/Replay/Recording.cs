@@ -46,13 +46,16 @@ public sealed class Recording
         Frames = frames;
     }
 
-    public static Recording Open(string directory)
+    public static Recording Open(string directory, long maxManifestBytes = long.MaxValue)
     {
         var path = Path.Combine(directory, "replay.tsv");
         string[] lines;
         try
         {
-            lines = File.ReadAllText(path).Split('\n');
+            using var input = File.OpenRead(path);
+            if (input.Length > maxManifestBytes) throw new RecordingException("file_too_large", "manifest too large");
+            using var reader = new StreamReader(input);
+            lines = reader.ReadToEnd().Split('\n');
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -83,16 +86,17 @@ public sealed class Recording
         return new Recording(directory, frames);
     }
 
-    public FramePixels Load(RecordingFrame frame)
+    public FramePixels Load(RecordingFrame frame, long maxBytes = MaxFileBytes)
     {
         var path = Path.Combine(Directory, frame.File);
         byte[] bytes;
         try
         {
-            var info = new FileInfo(path);
-            if (info.Exists && info.Length > MaxFileBytes)
-                throw new RecordingException("file_too_large", $"{frame.File} exceeds 1 GiB");
-            bytes = File.ReadAllBytes(path);
+            using var input = File.OpenRead(path);
+            if (input.Length > Math.Min(maxBytes, MaxFileBytes))
+                throw new RecordingException("file_too_large", "frame exceeds byte limit");
+            bytes = new byte[input.Length];
+            input.ReadExactly(bytes);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

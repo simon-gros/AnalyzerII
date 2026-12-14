@@ -135,6 +135,18 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 - **Commands:** `.\scripts\check.ps1`: all 8 stages pass after the fmt fix (native 11/11, Rust 124 + 3 + 1, managed smoke including 10 OCR worker checks, desktop build 0 warnings).
 - **Next:** A1 as soon as the game is running (calibrate one health or progression field on the live window). Until then, continue SA03/SA01 at the same seam: a session-owned persistent OCR worker that carries frame identity through the monitor crop protocol.
 
+## A1 first live calibration; spaced-record freshness fix (2026-12-14)
+
+- **A1 (P08.08): partially accepted.** On the owner's live window (3840x2036, 168 DPI, one character and session) the visible fields were inventoried: player frame with health and mana bars and a level badge, but no numeric HP; an XP bar above the action bar; minimap coordinates and a clock. Two bar fields were calibrated as fill end along one pixel row, each guarded by a border anchor:
+  - **XP bar (progression):** 2074 px track; fill colour plus tolerance; the segment dividers mean raw pixel counts under-read, so fill end is used. Both anchors matched on 38 of 38 frames. One real transition was observed: **11.6% to 17.6% on a quest turn-in**, with no false change on the 37 frames before it.
+  - **Player health bar:** 208 px; it read 100% throughout. No combat happened, so its damage transition is **not yet observed**.
+  - Selectors, coordinates and evidence are kept locally under `%LOCALAPPDATA%\AnalyzerII\calibration`. No character identity is claimed or stored in git.
+- **Gap found (SA04):** profile v2 `colorCoverage` detectors cannot express the fill colour, the fill direction or a divider mask, although Rust `pixels::coverage` already supports a colour and a mask. A narrow schema extension is needed before either field can run from a profile.
+- **Bug found and fixed (P02.05):** `analyzer-capture record --every-ms` saved, after each wait, the frame the WGC pool had buffered just after the previous save, so every saved frame was about one interval old (game: about 3,000 ms at 3 s spacing; own test window: 1,464-1,492 ms at 1.5 s). Spacing now uses the frames' own capture timestamps and stale buffered frames are skipped; on the same test window the saved frames are 0-9 ms old. `native.cli` now also checks the spacing between captured timestamps (GDI fixture; the WGC freshness was verified manually on an animated test window, which was closed afterwards). Native 11/11 pass.
+- **Risk to check next:** the desktop WGC monitor (500 ms request loop) may return equally stale crops for the same reason. Measure this together with SA03 frame identity before A2 latency claims.
+- **Recorder ended early:** the 60-frame recording stopped after 38 frames with `target_gone` because the game window closed. Correct behaviour; the partial recording replays cleanly.
+- **Next:** A1 health damage transition (needs one fight); profile `colorCoverage` fill/mask fields (SA04); then A2 using the XP bar as the first continuous field.
+
 ## Future handoff format
 
 Append a short entry with date, task ID, commit/branch, implementation status and changed paths; commands and actual results; relevant acceptance evidence; limitations/blocked checks; next eligible queue item. Update the status row only when warranted. Move detailed logs to [Development History](DEVELOPMENT_HISTORY.md) when they exceed the needs of the next coding task. Do not append a second roadmap or repeat all prior results.

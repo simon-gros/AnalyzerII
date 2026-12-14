@@ -1,6 +1,8 @@
 using System.Globalization;
 using AnalyzerII.Core;
 
+if (args is ["--fake-ocr", var fakeMode]) { FakeOcrService.Run(fakeMode); return; }
+
 if (Measurement.Parse("0") != 0 || Measurement.Parse("12.5") != 12.5
     || Measurement.Parse("") is not null || Measurement.Parse("12x") is not null
     || Measurement.Parse("NaN") is not null || Measurement.Parse("Infinity") is not null)
@@ -26,11 +28,12 @@ var threatChecks = ThreatTests.Run(failures);
 var healthChecks = HealthTests.Run(failures);
 var abilityChecks = AbilityTests.Run(failures);
 var catalogChecks = ProfileCatalogTests.Run(failures);
+var ocrWorkerChecks = OcrWorkerTests.Run(failures);
 
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {previewChecks} capture preview checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks, {trendChecks} health trend checks, {abilitySortChecks} ability sort checks).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {previewChecks} capture preview checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks, {trendChecks} health trend checks, {abilitySortChecks} ability sort checks, {ocrWorkerChecks} OCR worker checks).");
 
 static int MeasurementContract(List<string> failures)
 {

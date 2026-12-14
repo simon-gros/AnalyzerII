@@ -17,18 +17,34 @@ public sealed class OcrPreviewException(string message) : Exception(message);
 /// service process isolates the OCR runtime and GPU from the UI; a crash or hang ends only the
 /// preview. One request is in flight at a time. Recognized text is returned to the caller and
 /// never written anywhere by this class.
+/// <para>
+/// Persistent use (SA02/SA03): one client serves many requests. Cancellation before a request is
+/// sent leaves the client usable. Once a request line has started to be written, any interruption
+/// (caller cancellation, timeout, I/O failure, malformed or mismatched response) retires the
+/// client and stops the service, because its next output line could belong to the abandoned
+/// request. A retired client refuses further reads; callers start a new one.
+/// </para>
 /// </summary>
 public sealed class OcrPreviewClient : IAsyncDisposable
 {
     public static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(60);
     public static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
+    /// <summary>Largest crop sent in one request (pixels). The hex request line is 8 characters per pixel.</summary>
+    public const int MaxCropPixels = 1 << 20;
+    /// <summary>Longest accepted response line (characters).</summary>
+    public const int MaxResponseChars = 1 << 20;
 
     private readonly Process _process;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private ulong _nextId;
+    private volatile bool _retired;
 
     public string Provider { get; }
     public string? Fallback { get; }
+    /// <summary>Service process id (diagnostics and tests: proves one process served many reads).</summary>
+    public int ServiceProcessId => _process.Id;
+    /// <summary>False after an interrupted request, a protocol error or service exit.</summary>
+    public bool IsUsable => !_retired && !_process.HasExited;
 
     private OcrPreviewClient(Process process, string provider, string? fallback)
     {
@@ -41,7 +57,8 @@ public sealed class OcrPreviewClient : IAsyncDisposable
     /// Starts the service and waits for its ready line. Throws <see cref="OcrPreviewException"/>
     /// with the service's reason (for example missing or corrupt model files).
     /// </summary>
-    public static async Task<OcrPreviewClient> StartAsync(string servicePath, string modelsDirectory, CancellationToken cancel = default)
+    public static async Task<OcrPreviewClient> StartAsync(string servicePath, string modelsDirectory, CancellationToken cancel = default,
+        IReadOnlyList<string>? arguments = null)
     {
         if (!File.Exists(servicePath))
             throw new OcrPreviewException($"OCR service not found: {servicePath}");
@@ -54,6 +71,8 @@ public sealed class OcrPreviewClient : IAsyncDisposable
             CreateNoWindow = true,
             StandardOutputEncoding = Encoding.UTF8,
         };
+        foreach (var argument in arguments ?? [])
+            info.ArgumentList.Add(argument);
         info.Environment["ANALYZER_OCR_MODELS"] = modelsDirectory;
         var process = Process.Start(info) ?? throw new OcrPreviewException("could not start the OCR service");
         process.ErrorDataReceived += (_, _) => { }; // drain; diagnostics stay in the service
@@ -90,13 +109,18 @@ public sealed class OcrPreviewClient : IAsyncDisposable
     public async Task<OcrPreviewResult> ReadAsync(FramePixels frame, int x, int y, int width, int height, int scale = 1,
         CancellationToken cancel = default)
     {
+        if ((long)width * height > MaxCropPixels)
+            throw new ArgumentOutOfRangeException(nameof(width), $"crop larger than {MaxCropPixels} pixels");
         var id = Interlocked.Increment(ref _nextId);
         var request = BuildRequest(id, frame, x, y, width, height, scale);
-        await _gate.WaitAsync(cancel);
+        await _gate.WaitAsync(cancel); // cancelled while queued: nothing was sent
         try
         {
+            if (_retired)
+                throw new OcrPreviewException("OCR service was stopped after an interrupted request; start a new one");
             if (_process.HasExited)
                 throw new OcrPreviewException("OCR service has exited");
+            cancel.ThrowIfCancellationRequested(); // still nothing sent: the client stays usable
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancel);
             timeout.CancelAfter(RequestTimeout);
             try
@@ -105,13 +129,33 @@ public sealed class OcrPreviewClient : IAsyncDisposable
                 await _process.StandardInput.FlushAsync(timeout.Token);
                 var line = await _process.StandardOutput.ReadLineAsync(timeout.Token)
                     ?? throw new OcrPreviewException("OCR service exited");
-                return ParseResponse(line, id);
+                if (line.Length > MaxResponseChars)
+                    throw new OcrPreviewException("OCR service response too long");
+                try
+                {
+                    return ParseResponse(line, id);
+                }
+                catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+                {
+                    throw new OcrPreviewException("OCR service sent a malformed response");
+                }
             }
-            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
             {
-                // A late answer would be paired with the next request; stop the service instead.
-                Kill(_process);
+                // The caller gave up mid-request. The service may still answer; that line must
+                // never be paired with a later request.
+                Retire();
+                throw;
+            }
+            catch (OperationCanceledException)
+            {
+                Retire();
                 throw new OcrPreviewException("OCR service timed out and was stopped");
+            }
+            catch (Exception e) when (e is OcrPreviewException or IOException or ObjectDisposedException)
+            {
+                Retire();
+                throw e as OcrPreviewException ?? new OcrPreviewException("OCR service connection failed: " + e.Message);
             }
         }
         finally
@@ -146,6 +190,12 @@ public sealed class OcrPreviewClient : IAsyncDisposable
         double? confidence = r.GetProperty("minConfidence") is { ValueKind: JsonValueKind.Number } c ? c.GetDouble() : null;
         return new OcrPreviewResult(true, r.GetProperty("provider").GetString(), r.GetProperty("text").GetString(),
             number, confidence, r.GetProperty("micros").GetInt64(), null);
+    }
+
+    private void Retire()
+    {
+        _retired = true;
+        Kill(_process);
     }
 
     private static void Kill(Process p)

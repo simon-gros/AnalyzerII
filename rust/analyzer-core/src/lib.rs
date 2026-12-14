@@ -3,6 +3,7 @@
 pub mod cooldown;
 pub mod events;
 pub mod frame;
+pub mod health;
 pub mod ocr;
 pub mod pixels;
 pub mod profile;

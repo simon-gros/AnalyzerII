@@ -10,6 +10,7 @@ AnalyzerII continues the methodological direction of ClientAnalyzer: an educatio
 - **Simulated interactions:** use deterministic virtual scenarios and console/structured event outputs to examine state transitions, rule evaluation and scheduling without sending external-client commands from the laboratory.
 - **Session analysis:** measure progression, resource consumption, activity, performance, connectivity and recovery using authorized visible input or synthetic recordings.
 - **Controlled performance experiments (MaxDPS):** compare manually performed target-dummy rotations using fixed-duration damage measurements, repeated matched trials, observed ability timelines and isolated simulations. Study uncertainty and reproducibility instead of claiming an absolute optimum.
+- **Learning from demonstrations and transfer:** study how observed progression milestones, ability sequences and companion development become reusable class knowledge, test compatible transfer to new characters, and measure uncertainty using held-out evidence and reproducible experiments.
 - **Reproducibility:** publish testable hypotheses, sanitized fixtures, benchmark procedures and documented limitations; enable independent verification without requiring access to the target application.
 
 ## Practical scope and boundaries

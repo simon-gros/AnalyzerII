@@ -8,6 +8,10 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 | Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, generic locators, profile validation, typed rule evaluation, activity detectors, capture-health checks and event deduplication |
 | Presentation | C# / WPF | Session lifecycle, dashboard, charts, settings, accessible notifications, export |
 
+## Foundational learning architecture
+
+P35 is cross-cutting: typed observations feed an opt-in local evidence store, from which Rust derives versioned candidate class knowledge and compatibility checks. C# manages approval, persistence, progression plans and transfer to verified new characters. Separate immutable source evidence, derived class knowledge and character-specific progress; P01/P04/P19/P21 must account for these boundaries from the outset. Plans and simulated policies do not grant execution permissions. See [Learning Curve](LEARNING_CURVE.md).
+
 ## Research and domain modules
 
 Use the common observation/event contracts for character/account progression, competitive review, professions, camp preparation, quests/instances, combat/companions, MaxDPS trial metrics and rotation analysis, equipment/economy and interface/ruleset compatibility. Keep domain adapters independently testable, configuration versioned and unsupported observations explicit. The offline laboratory uses a virtual clock and synthetic or authorized replay inputs; it is isolated from live integrations and external commands. See [Purpose & Scope](PURPOSE_AND_SCOPE.md) and [Research Applications](RESEARCH_APPLICATIONS.md).
@@ -43,9 +47,9 @@ P21 defines reusable C++ capture/replay, Rust analysis and .NET session/infrastr
 
 The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level implementation and acceptance criteria.
 
-1. Verify builds and tests locally; hosted CI billing nonexecution is nonblocking per owner instruction. Begin the reuse/provenance audit and shared interfaces early.
+1. Verify builds and tests locally; hosted CI billing nonexecution is nonblocking per owner instruction. Begin the reuse/provenance audit, P35 evidence/knowledge contracts and shared interfaces early.
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P34 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P35 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

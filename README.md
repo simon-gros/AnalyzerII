@@ -6,6 +6,10 @@ AnalyzerII is a Windows-first, profile-driven client observation and session ana
 
 AnalyzerII is intended as an educational and experimental software engineering project as well as a practical client-observation and session-analysis application. Following ClientAnalyzer's methodological approach, it studies dynamic state detection, visual recognition, event monitoring and deterministic simulated interactions through reproducible experiments. The offline laboratory works with synthetic or authorized recordings and does not send commands to an external application. Live analytics, recommendations and any authorized integrations are separate, explicitly documented capabilities. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md) for the research principles and boundaries.
 
+## Core learning curve
+
+AnalyzerII is intended to accumulate persistent class-specific knowledge from successive character sessions. Observed leveling milestones, ability acquisition and ranks, rotation experiments and companion progression inform versioned, level-appropriate plans for new characters of the same class. Knowledge transfer preserves evidence and uncertainty without copying character-specific achievements or totals. The learner is a foundational component, not a separate optional utility. See [Learning Curve](docs/LEARNING_CURVE.md).
+
 ## Technology
 
 - C++23 and CMake: native capture abstractions, frame handling and replay tooling.
@@ -20,6 +24,7 @@ Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, in
 
 ## Development roadmap
 
+- [Learning Curve](docs/LEARNING_CURVE.md) — class knowledge, progression milestones and cross-character transfer.
 - [Login & Character Selection](docs/LOGIN_AND_CHARACTER.md) — launcher integration, dashboard character profiles and verified session re-entry.
 - [Reference Data](docs/REFERENCE_DATA.md) — Wowhead reference integration, item metadata, source probabilities and contextual tips.
 - [Earnings Dashboard](docs/EARNINGS_DASHBOARD.md) — OCR-derived experience, gold and individual drop rates with layered charts.

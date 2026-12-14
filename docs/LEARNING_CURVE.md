@@ -1,0 +1,60 @@
+# Learning Curve — persistent class knowledge and cross-character progression
+
+Status: planned (P35). Class-specific learning is a core design principle of AnalyzerII. A leveling session should generate reusable knowledge, rather than end with a set of isolated statistics. The application learns from authorized visible gameplay, user-confirmed outcomes, reference information and controlled experiments, then applies compatible knowledge to a new character of the same class. The objective is progressively better guidance, planning and experimentally validated decisions across successive characters.
+
+## 1. Learning lifecycle
+
+1. Observe a designated character with the P34 verified identity and capture profile. Collect typed progression and combat observations from the shared event pipeline.
+2. Associate evidence with class, specialization, level, edition/build, ruleset, available abilities, equipment/context, and activity.
+3. Derive candidate knowledge: observed unlocks and ranks, trainer visit/checklist milestones, ability sequences and outcomes, companion acquisition/training milestones, and useful progression observations.
+4. Review evidence, uncertainty, applicability, and competing alternatives; retain approved versions of reusable knowledge and keep uncertain candidates separate.
+5. On a new same-class character, load compatible class knowledge and construct a fresh level-appropriate progression plan. Confirm the new character's actual state rather than copying the old character's completion flags.
+6. Compare predictions and guidance with subsequent observed outcomes. Add evidence, revise or invalidate assumptions, and retain version history. Repeat across future characters.
+
+Automatic learning here includes event collection, classification, candidate generation, checklist updates, reminders, compatible plan selection and evaluation. Actual external action execution is separate and subject to P09. The offline laboratory may execute synthetic policies; the live learning engine must not acquire permission to control a client simply by learning a pattern.
+
+## 2. Data model
+
+Use the P01 versioned event envelope and P19 local persistence. Suggested records:
+
+- CharacterSnapshot: local character ID, verified identity state, class, specialization, level, build/ruleset, known abilities/ranks, talents, resources, companion identity/status and observation quality.
+- ProgressionEvidence: source character/session/event IDs, observed milestone kind, level and context, outcome, timestamp, confidence, source kind and optional user confirmation.
+- ClassKnowledgeKey: edition/build compatibility, class, specialization or applicability predicate, level band, milestone/ability/scenario identity.
+- KnowledgeEntry: typed claim, prerequisites, evidence references, sample count, confidence/quality, candidate or approved state, version, superseded entries and validation outcomes.
+- ProgressionPlan: target character ID, knowledge version, level-specific milestones, prerequisites, status (suggested, pending, verified complete, blocked, unknown, not applicable), rationale and evidence.
+- RotationStudy: available abilities/ranks, resource and equipment context, scenario, observed timeline or policy label, P31 trial references, measured metrics, uncertainty, provenance and compatibility.
+- CompanionMilestone: class applicability, observed prerequisites, acquisition/taming or training stage, companion identity/type, observed level/abilities/status and evidence.
+
+Separate observations from derived knowledge, source facts from hypotheses, and reusable class knowledge from character-specific progress. A new character inherits knowledge, not accomplishments, gold, inventory, pet ownership or recorded session totals.
+
+## 3. Level-dependent progression and skill training
+
+Recognize confirmed level changes and observed ability acquisitions/rank increases. Use a class-specific, versioned milestone catalog, supplemented by authorized reference information and operator confirmation. A review every second level is a configurable initial cadence; it is not evidence that every class learns a skill at every even level. The plan must also support irregular unlocks, quests, specialization requirements, resource/cost constraints, trainer availability, alternate choices and changed rules.
+
+Example (synthetic): a character at level 8 reaches level 10; the system observes the transition and opens the level-10 checklist. Previously documented skill/rank milestones appear as candidates if applicable; their current prerequisites and completion must be verified on this character. If the character already knows an ability, it is marked complete only on positive evidence. If availability is uncertain, request review rather than inventing a requirement.
+
+## 4. Rotation learning and MaxDPS
+
+Use P05/P17/P20/P27 to reconstruct observed ability timelines and P31 to compare manually performed target-dummy trials under matched conditions. Associate each rotation result with level, specialization, known ranks, equipment, resources, effects, and target scenario. Compare only compatible evidence; sparse samples or missing casts require an uncertainty label. Store opener and sustained observations independently. A higher-level character's sequence must not be assigned to a lower-level character if relevant abilities or prerequisites are missing.
+
+The learner may automatically select compatible approved practice plans and present post-session improvements, and compare candidates in the isolated simulator. Do not treat one high-DPS run or frequently repeated behavior as proof of an optimum. Preserve observed vs simulated metrics and use held-out manually performed trials to test generalization. No independent live executor is introduced by this module; any external action proposal follows P09.
+
+## 5. Companion-using classes
+
+Support a class adapter for Hunter and other companion-using archetypes. Record observed and confirmed pet acquisition/taming milestones, prerequisites, companion type, level, learned abilities, resource/status indicators and training progress. Build level-specific acquisition and training checklists from evidence, with user-confirmed outcomes. A previous character's pet is not presumed to exist on a new character. Distinguish character-owned companion state from reusable class knowledge. Handle unavailable or different pet types, missing prerequisites, changing rules and ambiguous OCR.
+
+## 6. Learning and transfer methods
+
+Begin with deterministic event aggregation, versioned milestone graphs, explainable conditional rules and evidence counts. More complex offline statistical learning is optional and must be justified by benchmark results, available data and reproducibility. Never record private input contents or use unverified guesses as labels. Keep candidate generation, approval, validation and promotion distinct; corrections invalidate dependent claims and trigger re-evaluation. Store versioned knowledge with reversible migrations and rollback.
+
+For transfer, require compatible edition/build/ruleset, class and relevant specialization/level context; do not blindly copy a profile between characters or revisions. Reconcile current known abilities, resources and milestones. Unknown or contradictory states suppress unsupported suggestions. Record why a plan entry was inherited, adapted, rejected or requires verification. Keep separate training and held-out evaluation datasets. Track knowledge coverage, correctness, abstention, false suggestions, correction burden, and comparable performance metrics. Do not infer causation from a higher-level character's greater damage or EXP/hour.
+
+## 7. Dashboard, storage and privacy
+
+Add a Learning Curve view with a per-class progression timeline, milestone/ability ranks, companion progress, knowledge coverage by level band, rotation studies, source-character evidence, confidence/quality, candidate review, and active transferred plan. Support opt-in local learning, pause, edit/reject, export/import, delete/reset and rollback. Persist knowledge independently of live session history while retaining provenance and honoring deletion of source data. Use pseudonymous local IDs, no credentials or private chat, no raw key logging, and synthetic fixtures separated from live data.
+
+C++ supplies capture/timing; Rust owns typed evidence normalization, rule induction, compatibility checks, candidate derivation and deterministic evaluation; C# owns local knowledge persistence, approval, plan management and dashboard. P01/P04/P19 interfaces must support P35 from the beginning. All relevant domain modules publish shared evidence. No separate OCR stack or independent control loop.
+
+## 8. Verification
+
+Create two synthetic same-class characters, one source and one new target, and a third of another class. Populate source-only verified milestones and rotation studies, close/reopen the application, transfer to the second character and assert compatible knowledge is retained but completion flags and totals are not copied. Exercise different specialization, level, unavailable ability, changed build, companion not yet acquired, ambiguous name, relog, reset, duplicate observation, correction/rollback, opt-out and deleted provenance. Test that held-out evaluation observations are unavailable to initial training. Compare manually reviewed plans with and without transfer, and report actual findings rather than claimed improvement. Replay/simulation tests must have no live client command path. Any real integration follows explicit authorization and verified current state under P09; otherwise retain recommendations and operator-confirmed progression.

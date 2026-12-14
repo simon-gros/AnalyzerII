@@ -41,6 +41,10 @@ The initial MaxDPS implementation is an observational coach, not an external inp
 
 Use the P27 isolated virtual combat laboratory to investigate candidate policies with configurable synthetic ability parameters, cooldowns, cast durations, shared cooldown, resource regeneration/cost, effects and random seed if modeled. Search or compare alternative policies within the simulator, with bounded search budget and reproducible seeds. Treat simulation results as hypotheses and never conflate model output with real-client measurements. The module does not send keys, mouse actions, ability commands, or autonomous rotation execution to the external application. Any future integration proposal is separate and subject to P09 authorization and explicit scope review.
 
+## Integration with persistent class learning
+
+P35 consumes qualified P31 trial results as reusable class-level evidence, scoped by level, specialization, available abilities/ranks, equipment, scenario and build. Preserve source trial IDs, measured vs simulated status, uncertainty and approval/version history. Compare compatible level-specific plans for future characters using independently observed trials; do not transfer unavailable abilities or assume an optimum. See [Learning Curve](LEARNING_CURVE.md).
+
 ## 5. Desktop UI
 
 - Trial setup: scenario, duration, warm-up, target count, baseline/candidate label, recorded conditions, calibration and source-health indicators.

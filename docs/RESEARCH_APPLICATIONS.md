@@ -15,6 +15,7 @@ The following research directions complement the generic predecessor audit. They
 | MaxDPS target-dummy experiments | How do ability sequencing and timing affect measured sustained DPS under matched conditions? | Repeated baseline/candidate trials, ability timelines, variance and retrospective coaching | P31 |
 | Earnings and individual-drop rates | How can heterogeneous OCR observations be reconciled into comparable time series without double counting? | Synchronized EXP, gold and selectable per-item rate curves, coverage and historical comparisons | P32 |
 | Reference enrichment and drop probabilities | How can source-specific external estimates and locally observed loot be compared with transparent provenance and uncertainty? | Edition-safe item identity, acquisition context, sample-size-aware comparisons and offline fixtures | P33 |
+| Class learning and cross-character transfer | How can leveling evidence generalize to a new character of the same class without copying character-specific state? | Versioned class knowledge, compatible milestone and rotation plans, held-out transfer evaluation | P35 |
 | Reproducible research | How can the above results be independently verified and taught? | Offline labs, documented experiments and benchmark procedures | P30 |
 
 ## Experiment templates

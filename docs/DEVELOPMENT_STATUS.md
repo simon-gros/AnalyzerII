@@ -39,6 +39,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P32 | TODO — unified OCR EXP, gold and individual drops/hour dashboard |
 | P33 | TODO — external reference database, rarity/drop rates and contextual tips |
 | P34 | TODO — Battle.net launcher, character login and same-character recovery |
+| P35 | TODO — foundational class knowledge, learning curve and cross-character transfer (start early) |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -59,9 +60,11 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 2026-12-14: added P34 and docs/LOGIN_AND_CHARACTER.md, specifying the launcher-to-designated-character workflow, dashboard character profiles, identity verification and P12 recovery integration. Documentation only; actual supported launcher and character entry capabilities remain unverified. Billing exception preserved.
 
+2026-12-14: owner designated learning from leveling and reuse of class-specific knowledge for future characters as a core design requirement. Added P35 and docs/LEARNING_CURVE.md, early shared evidence/knowledge architecture, level/skill/rotation/companion progression, transfer validation and dashboard. Specification only; implementation and measured transfer results pending. Billing exception preserved.
+
 ## Next task
 
-P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02 and P30 experiment design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02, P30 experiment design and P35.01–P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 
 ## Handoff log template
 

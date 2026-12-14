@@ -68,3 +68,27 @@ Local Release run, RTX 5080 host, synthetic 72-case set: DirectML requested 41.9
 4. For a linear percentage bar, call `Coverage::confirm_percent` with the corresponding OCR analysis and expected text rectangle. Use only a single stream and the same calibrated layout. The frame ID, monotonic timestamp and text region must match. Only a single parsed number in 0..100 within the configured tolerance is returned, unchanged. Missing, stale, competing or contradictory evidence never becomes an inferred number. The caller must still enforce its OCR quality policy; agreement is not a probability.
 
 These are Rust primitives, not live routing. Run `cargo test --locked --offline -p analyzer-core pixels::` for synthetic examples.
+
+## Synthetic challenge v1 (P03.05)
+
+With the same local build environment and cache as above, run:
+
+```powershell
+cargo run --release --locked --offline -p analyzer-ppocr --features medium --example validate
+```
+
+`examples/validate.rs` freezes the labels, independent numeric answers, effects and ordering. The generator uses installed Tahoma and Verdana, 1080p/1440p/2160p BGRA frames and 100/150% scale. Each of 12 configurations places a 320x96 field near the bottom right and tests 15 cases: clean, halo, three frames of a moving highlight, covered leading digits, and blank or letter/digit controls. This is a fixed synthetic challenge, not 180 independent labels. Do not tune the recognizer on these examples. Version any generator or label change; check the printed font hashes and concatenated ROI SHA-256 before comparing runs. No font files or screenshots are distributed.
+
+Local Release, 2026-12-14, Medium DirectML requested with CPU allowed. ROI SHA-256 `30a880234a3dbf6c44c7c5acb226dd36fcad3cb99ba639eb168de27dd1af4483`.
+
+| Raw OCR | Exact numbers | Wrong / abstained | Character edits / reference chars | Numeric false positives | p50 / p95 ms |
+|---|---:|---:|---:|---:|---:|
+| Clean | 36/36 | 0 / 0 | 0/132 | - | 7.095 / 8.530 |
+| Glow | 36/36 | 0 / 0 | 0/180 | - | 7.287 / 8.283 |
+| Moving highlight | 36/36 | 0 / 0 | 0/180 | - | 7.129 / 7.922 |
+| Covered | - | - | - | 36/36 | 7.045 / 7.907 |
+| Blank or mixed | - | - | - | 0/36 | 7.111 / 7.996 |
+
+Readable degraded total: 72/72 exact, CER 0/360, p50/p95 7.232/8.169 ms. Exact means identical coefficient and decimal scale. CER sums Unicode character Levenshtein edits over all readable references, including missed text. A negative case emitting any number is a false positive, even if a visible suffix was transcribed correctly. Timing covers region analysis and text extraction, excluding fixture generation, model startup and one warm-up; nearest-rank percentiles. Different workloads are not a speedup over `compare`. Provider errors abort the run; an exit code of zero means measurement completed, not acceptance.
+
+**Exploratory guard replay:** after observing the raw errors, applied the same four background corner checks to every case. The P03.04 guard rejected all 36 covered cases (0/36 numeric false positives) without losing a readable number. Guarded timings are estimates: reused OCR duration plus check duration for clear fields, check alone for rejected fields, truncated to microseconds. A displayed zero is below timer resolution. This only tests occluders crossing those anchors; interior obstructions may escape detection. Not live routing. The representative P03 gate remains open pending independent, authorized layouts and unseen overlay patterns.

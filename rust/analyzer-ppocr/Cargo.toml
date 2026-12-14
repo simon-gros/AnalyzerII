@@ -18,8 +18,13 @@ sha2 = { version = "0.10", optional = true }
 analyzer-windows-ocr = { path = "../analyzer-windows-ocr", optional = true }
 
 [dev-dependencies]
+strsim = "0.11.1"
 ab_glyph = "0.2.33"
 
 [[example]]
 name = "compare"
+required-features = ["medium"]
+
+[[example]]
+name = "validate"
 required-features = ["medium"]

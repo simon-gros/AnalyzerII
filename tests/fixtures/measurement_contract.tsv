@@ -1,0 +1,51 @@
+# Shared measurement parsing contract (P00.02). Read by the C++, Rust and C# test suites.
+# Format: <input><TAB><expected>. expected is a decimal literal (compared bit-exactly, so -0 differs from 0) or "unknown".
+# Rules: optional single leading sign, decimal digits, optional point and exponent; no whitespace, separators,
+# hex, NaN or infinities. Overflow is unknown; underflow rounds to signed zero (IEEE round-to-nearest).
+0	0
+-0	-0
+12.5	12.5
++5	5
++.5	0.5
+-.5	-0.5
+.5	0.5
+5.	5
+1e3	1000
+1E+3	1000
+-1.5e-2	-0.015
+00012	12
+0.0000	0
+1.7976931348623157e308	1.7976931348623157e308
+4.9e-324	4.9e-324
+1e-400	0
+-1e-400	-0
+1e-99999999999999999999	0
+0e99999999999999999999	0
+	unknown
+ 5	unknown
+5 	unknown
++	unknown
+-	unknown
++-5	unknown
+++5	unknown
+--5	unknown
+.	unknown
+e5	unknown
+1e	unknown
+5e+	unknown
+12x	unknown
+0x10	unknown
+1_000	unknown
+1,5	unknown
+nan	unknown
+NaN	unknown
++nan	unknown
+inf	unknown
+-inf	unknown
++inf	unknown
+infinity	unknown
+Infinity	unknown
+1e400	unknown
+-1e400	unknown
+1e0400	unknown
+1e99999999999999999999	unknown

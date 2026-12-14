@@ -6,14 +6,15 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 - Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 11 and a minimal WPF shell.
 - Initial scaffold commit: 761e3a51da764d8d96a02e3d348dd5983b7e0b18.
-- CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Owner subsequently identified billing as the cause and instructed agents to ignore billing-related failures. Hosted checks remain unexecuted/unverified; compilation remains unverified.
+- CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Owner subsequently identified billing as the cause and instructed agents to ignore billing-related failures. Hosted checks remain unexecuted/unverified; Hosted compilation remains unverified; local Windows builds and tests pass (see P00.02 log).
 - No production capture, OCR, profile processing, dashboard integration or action executor implemented. The current demo profile is provisional.
 - Master roadmap and agent instructions added; no feature implementation is claimed by this documentation change.
 
 | Phase | Status |
 | --- | --- |
 | P00.01 | WAIVED — hosted CI billing investigation, by owner instruction |
-| P00.02–P00.04 | TODO — local build verification and tooling |
+| P00.02 | DONE on Windows; Linux NOT RUN (no local Linux environment; hosted CI not run, billing) |
+| P00.03-P00.04 | TODO - one-command build/test entry points, artifact and test-report conventions |
 | P01–P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -64,7 +65,18 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02, P30 experiment design and P35.01–P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P00.03: add documented one-command build/test entry points (Windows and Linux) and record exact toolchain versions, without arbitrary dependency upgrades; then P00.04 artifact/test-report conventions. Linux verification for P00.02 remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. After P00, begin P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P00.02 / main (toolchain commits 5d356a4, f041ae0; contract fix in the P00.02 commit following 1babbb0)
+- State: DONE on Windows; Linux NOT RUN.
+- Changes and paths: owner moved the managed baseline to .NET 11 (global.json SDK 11.0.101, all projects net11.0 / net11.0-windows, CI setup-dotnet reads global.json). Found and fixed a cross-language measurement parsing divergence: C++ rejected a leading '+' ("+5", "+.5") and treated underflow ("1e-400") as unknown, whereas Rust and .NET accept the sign and round underflow to signed zero. src/native/snapshot.cpp now matches. Added tests/fixtures/measurement_contract.tsv (47 cases, bit-exact including -0), consumed by tests/native/snapshot_tests.cpp (path passed by CTest), rust/analyzer-core/src/lib.rs (include_str!) and tests/managed/Program.cs (copied to output). *.tsv pinned to LF.
+- Commands and observed results (Windows 11 x64, VS 18 Community developer shell): cmake --preset default / cmake --build --preset default / ctest --preset default -> 1/1 passed, 47 contract cases, 0 failures; cargo fmt --all -- --check -> clean; cargo clippy --workspace --all-targets --locked -- -D warnings -> clean; cargo test --workspace --locked -> 2 passed; dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release -> passed (47 contract cases); dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release -> 0 warnings, 0 errors. Regression check: the previous C++ parser fails the new native test with 5 mismatches.
+- Toolchain versions: CMake 4.3.1-msvc1, Ninja 1.13.2, MSVC cl 19.52.37032 (toolset 14.52.37025), Windows SDK 10.0.28000.0, rustc/cargo 1.100.1 (stable via rust-toolchain.toml), rustfmt 1.11.0, clippy 0.1.100, .NET SDK 11.0.101.
+- Acceptance criteria evidence: C++ build + CTest, Rust fmt/Clippy/locked tests, managed core + WPF shell build and smoke test all pass locally on Windows.
+- Risks / skipped tests / blockers: Linux C++/Rust/managed checks not run - WSL has no installed distribution and no container runtime is available; hosted CI not run (billing). tools/analyzer-replay reads stdin only.
+- Next unblocked task: P00.03.
+
 
 ## Handoff log template
 

@@ -9,6 +9,11 @@ pub fn parse_measurement(input: &str) -> Option<f64> {
 mod tests {
     use super::*;
 
+    const CONTRACT: &str = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../tests/fixtures/measurement_contract.tsv"
+    ));
+
     #[test]
     fn distinguishes_zero_from_unknown() {
         assert_eq!(parse_measurement("0"), Some(0.0));
@@ -16,5 +21,36 @@ mod tests {
         for invalid in ["", "12x", "NaN", "inf"] {
             assert_eq!(parse_measurement(invalid), None);
         }
+    }
+
+    #[test]
+    fn matches_shared_contract() {
+        let mut cases = 0;
+        let mut failures = Vec::new();
+        for line in CONTRACT.lines() {
+            if line.starts_with('#') {
+                continue;
+            }
+            let Some((input, expected)) = line.split_once('\t') else {
+                continue;
+            };
+            let actual = parse_measurement(input);
+            let ok = if expected == "unknown" {
+                actual.is_none()
+            } else {
+                let want: f64 = expected.parse().expect("expected literal must parse");
+                actual.map(f64::to_bits) == Some(want.to_bits())
+            };
+            cases += 1;
+            if !ok {
+                failures.push(format!("'{input}': expected {expected}, got {actual:?}"));
+            }
+        }
+        assert!(cases > 0, "contract fixture contained no cases");
+        assert!(
+            failures.is_empty(),
+            "contract mismatches:\n{}",
+            failures.join("\n")
+        );
     }
 }

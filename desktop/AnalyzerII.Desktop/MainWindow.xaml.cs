@@ -13,11 +13,25 @@ public partial class MainWindow : Window
         Motion.IsChecked = Appearance.Current.ReduceMotion;
         ShowTheme();
         Report(Appearance.LastProblem, "Appearance settings ignored: ");
+        Loaded += (_, _) => { if (Sidebar.SelectedItem is not null) Sidebar.ScrollIntoView(Sidebar.SelectedItem); };
+        // Window-wide shortcuts run in the preview phase: the sidebar list would otherwise
+        // consume Ctrl+PageDown/PageUp as its own paging keys.
         PreviewKeyDown += (_, e) =>
         {
-            if (e.Key != System.Windows.Input.Key.T || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
-            e.Handled = true;
-            if (!e.IsRepeat) SwitchTheme(this, e);
+            if (System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+            var shell = DataContext as ShellViewModel;
+            switch (e.Key)
+            {
+                case System.Windows.Input.Key.T:
+                    e.Handled = true;
+                    if (!e.IsRepeat) SwitchTheme(this, e);
+                    break;
+                case System.Windows.Input.Key.PageDown or System.Windows.Input.Key.PageUp when shell is not null:
+                    e.Handled = true;
+                    (e.Key == System.Windows.Input.Key.PageDown ? shell.NextSection : shell.PreviousSection).Execute(null);
+                    Sidebar.ScrollIntoView(Sidebar.SelectedItem);
+                    break;
+            }
         };
     }
 
@@ -41,6 +55,8 @@ public partial class MainWindow : Window
         ThemeButton.Content = light ? "Dark theme" : "Light theme";
         System.Windows.Automation.AutomationProperties.SetName(ThemeButton, light ? "Switch to dark theme" : "Switch to light theme");
     }
+
+    internal void ReportSave(string? problem) => Report(problem);
 
     private void Report(string? problem, string prefix = "Appearance not saved: ")
     {

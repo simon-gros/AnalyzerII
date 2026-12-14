@@ -8,6 +8,25 @@ public interface IUiDispatcher { void Post(Action publish); }
 public interface IDemoSource { Task<DemoCounts> ReadAsync(CancellationToken cancellation); }
 public sealed record DemoCounts(int Abilities, int Health, int Threat);
 
+/// <summary>Remembers only non-sensitive identifiers: the last section and the selected profile id.</summary>
+public interface IShellMemory
+{
+    string? Section { get; }
+    string? Profile { get; }
+    void Remember(string section, string? profile);
+}
+
+/// <summary>Lists tracked and local profile ids. May throw; the shell reports a generic message.</summary>
+public interface IProfileSource { IReadOnlyList<string> ListIds(); }
+
+/// <summary>For tests and the designer: nothing is remembered.</summary>
+public sealed class NoShellMemory : IShellMemory
+{
+    public string? Section => null;
+    public string? Profile => null;
+    public void Remember(string section, string? profile) { }
+}
+
 public sealed class ShellCommand(Action execute, Func<bool> enabled) : ICommand
 {
     public event EventHandler? CanExecuteChanged;
@@ -26,8 +45,12 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private readonly IUiDispatcher ui;
     private CancellationTokenSource? active;
     private bool closed;
+    private readonly IShellMemory memory;
     private string status = "Check the bundled synthetic replays before exploring them.";
     private DemoCounts? counts;
+    private NavigationSection selectedSection;
+    private string? selectedProfile;
+    private string profileNote = "";
 
     public ShellCommand Calibration { get; }
     public ShellCommand Abilities { get; }
@@ -39,10 +62,64 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     public DemoCounts? Counts { get => counts; private set => Set(ref counts, value); }
     public bool Busy => active != null;
 
+    public IReadOnlyList<NavigationSection> Sections => Navigation.Sections;
+    /// <summary>Open the selected section's tool window, if it has one.</summary>
+    public ShellCommand OpenSection { get; }
+    public ShellCommand NextSection { get; }
+    public ShellCommand PreviousSection { get; }
+
+    public NavigationSection SelectedSection
+    {
+        get => selectedSection;
+        set
+        {
+            // Ignore null (a list clearing its selection) and anything outside the catalog.
+            if (closed || value is null || !Sections.Contains(value) || !Set(ref selectedSection, value)) return;
+            OpenSection.Refresh();
+            memory.Remember(value.Id, selectedProfile);
+        }
+    }
+
+    /// <summary>Tracked and local profile ids, read once at startup. Empty when none could be read.</summary>
+    public IReadOnlyList<string> Profiles { get; }
+    public string? SelectedProfile
+    {
+        get => selectedProfile;
+        set
+        {
+            if (closed || value is null || !Profiles.Contains(value) || !Set(ref selectedProfile, value)) return;
+            ProfileNote = "";
+            memory.Remember(selectedSection.Id, value);
+        }
+    }
+    public string ProfileNote { get => profileNote; private set => Set(ref profileNote, value); }
+
+    // Session control and character login are not implemented yet; the bar states that plainly.
+    public string SessionState => "No session";
+    public string SessionDetail => "Offline. Nothing is captured. Live sessions arrive in P08.06.";
+    public ShellCommand StartSession { get; } = new(() => { }, () => false);
+    public string CharacterNote => "Character and realm selection arrives with Battle.net login (P34).";
+
     public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui)
+        : this(windows, source, ui, new NoShellMemory(), null) { }
+
+    public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui, IShellMemory memory, IProfileSource? profiles)
     {
         this.source = source;
         this.ui = ui;
+        this.memory = memory;
+        selectedSection = Navigation.Find(memory.Section);
+        Profiles = ReadProfiles(profiles, out var note);
+        if (memory.Profile is string remembered)
+        {
+            if (Profiles.Contains(remembered)) selectedProfile = remembered;
+            else if (note.Length == 0) note = $"Saved profile '{remembered}' was not found. Choose another profile.";
+        }
+        profileNote = note;
+        OpenSection = new(() => { if (selectedSection.OpensTool is Tool tool) windows.Open(tool); },
+            () => !closed && selectedSection.OpensTool is not null);
+        NextSection = new(() => Step(1), () => !closed);
+        PreviousSection = new(() => Step(-1), () => !closed);
         ShellCommand Open(Tool tool) => new(() => windows.Open(tool), () => !closed);
         Calibration = Open(Tool.Calibration);
         Abilities = Open(Tool.Abilities);
@@ -50,6 +127,38 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         Threat = Open(Tool.Threat);
         Check = new(() => _ = CheckAsync(), () => !closed && !Busy);
         Cancel = new(CancelCheck, () => !closed && active is { IsCancellationRequested: false });
+    }
+
+    private static IReadOnlyList<string> ReadProfiles(IProfileSource? profiles, out string note)
+    {
+        note = "";
+        if (profiles is null) return [];
+        try
+        {
+            var ids = profiles.ListIds().Where(UiPreferences.IsProfileId).Distinct(StringComparer.Ordinal)
+                .Order(StringComparer.Ordinal).ToList();
+            if (ids.Count == 0) note = "No profiles found.";
+            return ids;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // Paths stay out of the UI; the type is enough to tell a missing folder from bad JSON.
+            System.Diagnostics.Trace.TraceError("Profile listing failed: {0}", ex.GetType().Name);
+            note = "Profiles could not be read. Open Profiles / Calibration to check the profile folder.";
+            return [];
+        }
+    }
+
+    private void Step(int delta)
+    {
+        var index = (IndexOf(selectedSection) + delta + Sections.Count) % Sections.Count;
+        SelectedSection = Sections[index];
+    }
+
+    private int IndexOf(NavigationSection section)
+    {
+        for (var i = 0; i < Sections.Count; i++) if (Sections[i] == section) return i;
+        return 0;
     }
 
     private void Refresh()
@@ -108,6 +217,6 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         active?.Dispose();
         active = null;
         Refresh();
-        foreach (var command in new[] { Calibration, Abilities, Health, Threat }) command.Refresh();
+        foreach (var command in new[] { Calibration, Abilities, Health, Threat, OpenSection, NextSection, PreviousSection }) command.Refresh();
     }
 }

@@ -47,7 +47,7 @@ internal static class DesignTests
 
     // Implicit control templates live in Controls.xaml; a window-level implicit style without
     // BasedOn would silently drop them. Every Ui.* key used anywhere must exist.
-    private static readonly string[] Templated = ["Button", "CheckBox", "ListBox", "ListBoxItem", "Slider", "ScrollBar", "TextBox"];
+    private static readonly string[] Templated = ["Button", "CheckBox", "ComboBox", "ComboBoxItem", "ListBox", "ListBoxItem", "Slider", "ScrollBar", "TextBox"];
 
     private static int References(List<string> failures, HashSet<string> palette)
     {

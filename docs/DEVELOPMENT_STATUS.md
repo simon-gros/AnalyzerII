@@ -50,8 +50,9 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P07.03 | DONE - offline party threat panel and contextual advice |
 | P07.04 | DONE - defensive request validation in synthetic trials |
 | P08.01 | DONE - WPF shell MVVM foundation and cancellable demo checks |
-| P08.02 | DONE (except ComboBox template) - dark/light palettes, contrast-tested; themed button, input, checkbox, list, slider and scrollbar templates; reference/BasedOn guard; persisted theme and reduced-motion preference |
-| P08.03-P09 | TODO |
+| P08.02 | DONE - dark/light palettes, contrast-tested; themed button, input, checkbox, combo box, list, slider and scrollbar templates; reference/BasedOn guard; persisted theme and reduced-motion preference |
+| P08.03 | DONE (shell scope) - grouped sidebar for all 19 views with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
+| P08.04-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -229,6 +230,14 @@ P08.02: shared desktop design system, accessible themes, adaptive layouts and ke
 - Synthetic window: open + first ROI 223.4 ms, mean cached-capable ROI readback 0.0128 ms, grow/shrink + full grab 30.9/31.5 ms, forced device rebuild + grab 174.7 ms. Actual hardware loss not induced. Full P02 matrix and soak pending. Hosted CI not run (billing).
 - Next: P02.03.
 
+
+- Date / task ID / branch or commit: 2026-12-14 / P08.03 / main
+- State: DONE for the shell; live session status and the character/realm selector depend on P08.06 and P34.
+- Changes and paths: desktop/AnalyzerII.Core/Shell/Navigation.cs: the 19 P08.03 views in fixed order with stable ids, group, delivering phase, summary, optional tool window and an Available flag (only views backed by working functionality: Overview, Cooldowns, Health, Threat, Profiles / Calibration, Settings, Diagnostics). ShellViewModel adds Sections, SelectedSection (ignores null/foreign values), OpenSection, Next/PreviousSection (wrapping), Profiles (sorted, distinct, invalid ids dropped), SelectedProfile, ProfileNote (missing saved profile or unreadable catalog, without paths), a session state that says no session is running, a permanently disabled StartSession and a P34 character note. IShellMemory/IProfileSource keep persistence and file access out of the view model; the old constructor still works. UiPreferences gains optional validated section and profile ids (same schemaVersion 1; the writer refuses unsafe ids). Desktop: MainWindow is now a session bar (status, profile combo with placeholder, disabled character/realm combo, disabled Start session with explanation) + grouped sidebar + pages (overview cards, tool page with Open button, planned page that shows phase and no data, Settings with appearance, Diagnostics with the demo check). Ctrl+PageDown/PageUp move between views (handled in PreviewKeyDown because the list consumes PageDown), Enter in the sidebar opens the view's tool, Ctrl+1..3 and Ctrl+T unchanged. ShellServices.cs: ShellMemory (stores section/profile via Appearance) and DesktopProfiles (tracked + local catalog); the calibration editor now uses the same tracked-profile finder. Controls.xaml adds themed ComboBox/ComboBoxItem templates with Tag placeholder; the design guard covers them.
+- Commands and observed results: .\scripts\check.ps1 -> 8/8 pass; managed smoke adds 26 navigation checks, preferences now 39, design 218. UI Automation on the Release build with an isolated settings file: starts on Overview with "No session" and Start session disabled; selecting "Fishing, planned for P13" shows "Planned for P13" and hides the overview cards; Threat page "Open Threat" opens the threat window; profile list demo, demo-scaled, starter; selecting starter and Settings, then switching theme, saves {"schemaVersion":1,"theme":"light","reduceMotion":true,"section":"diagnostics","profile":"starter"}; restart restores Diagnostics and starter; a saved missing profile shows "Saved profile 'deleted-profile' was not found..."; Ctrl+PageDown/PageUp navigate and wrap; character combo disabled; all runs exit 0; real per-user settings file never created. Calibration editor still loads demo-scaled regions. WGC captures of overview, planned page, light settings and the session bar checked visually and deleted.
+- Acceptance criteria evidence: no section shows sample or placeholder metrics; only non-sensitive identifiers are persisted.
+- Risks / skipped tests / blockers: found and fixed during the smoke run: the tool page button rendered and was announced as only the section title (StringFormat does not apply to Content), and Ctrl+PageDown was swallowed by the sidebar list. Session status is static text until P08.06; selected profile is not yet used by any live pipeline. Hosted CI not run (billing).
+- Next unblocked task: P08.04 overview dashboard (labelled sample data mode, no live metrics yet).
 
 - Date / task ID / branch or commit: 2026-12-14 / P08.02 (controls and persistence) / main
 - State: DONE except a themed ComboBox template.

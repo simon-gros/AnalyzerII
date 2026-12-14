@@ -83,7 +83,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         PreviewCommand = new RelayCommand(() => _ = PreviewAsync(), () => !_previewBusy && _frame is not null && SelectedRegionRect() is not null);
         OpenModelsCommand = new RelayCommand(OpenModels);
         NewLocalProfileCommand = new RelayCommand(NewLocalProfile, () => _profiles is not null && _selectedProfileId is not null && _newId.Length > 0);
-        _catalogDir = FindTrackedProfiles();
+        _catalogDir = DesktopProfiles.FindTracked();
         if (_catalogDir is not null)
             LoadCatalog(_catalogDir);
     }
@@ -571,15 +571,4 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         return null;
     }
 
-    /// <summary>Development convenience: the repository's tracked profiles folder above the executable.</summary>
-    private static string? FindTrackedProfiles()
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            var candidate = Path.Combine(dir.FullName, "profiles");
-            if (File.Exists(Path.Combine(candidate, "profile-v2.schema.json")))
-                return candidate;
-        }
-        return null;
-    }
 }

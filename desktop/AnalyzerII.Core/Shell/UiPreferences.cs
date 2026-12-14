@@ -6,14 +6,24 @@ namespace AnalyzerII.Core.Shell;
 public enum UiTheme { Dark, Light }
 
 /// <summary>
-/// Non-sensitive appearance preferences (P08.02). Stored per user as
-/// <c>%LOCALAPPDATA%\AnalyzerII\settings\ui.json</c>: <c>{"schemaVersion":1,"theme":"dark","reduceMotion":true}</c>.
+/// Non-sensitive shell preferences (P08.02, P08.03). Stored per user as
+/// <c>%LOCALAPPDATA%\AnalyzerII\settings\ui.json</c>:
+/// <c>{"schemaVersion":1,"theme":"dark","reduceMotion":true,"section":"overview","profile":"starter"}</c>.
+/// <c>section</c> and <c>profile</c> are optional identifiers; character, realm and account data are never stored here.
 /// Loading never throws: a missing file gives the defaults; an unreadable, malformed or newer
 /// file gives the defaults plus a diagnostic and is left untouched until the next explicit save.
 /// Unknown fields are ignored. Reduced motion is on by default.
 /// </summary>
-public sealed record UiPreferences(UiTheme Theme = UiTheme.Dark, bool ReduceMotion = true)
+public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool ReduceMotion = true, string? Section = null, string? Profile = null)
 {
+    [System.Text.RegularExpressions.GeneratedRegex("^[a-z0-9][a-z0-9-]{0,39}$")]
+    private static partial System.Text.RegularExpressions.Regex SectionId();
+    [System.Text.RegularExpressions.GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")]
+    private static partial System.Text.RegularExpressions.Regex ProfileId();
+
+    public static bool IsSectionId(string? id) => id is not null && SectionId().IsMatch(id);
+    public static bool IsProfileId(string? id) => id is not null && ProfileId().IsMatch(id);
+
     public const int SchemaVersion = 1;
     private const int MaxBytes = 16 * 1024;
 
@@ -88,12 +98,33 @@ public sealed record UiPreferences(UiTheme Theme = UiTheme.Dark, bool ReduceMoti
                     return (Default, "'reduceMotion' must be true or false");
                 result = result with { ReduceMotion = motion.GetBoolean() };
             }
+            if (root.TryGetProperty("section", out var section))
+            {
+                if (section.ValueKind != JsonValueKind.String || !IsSectionId(section.GetString()))
+                    return (Default, "'section' must be a section id (lowercase letters, digits, '-')");
+                result = result with { Section = section.GetString() };
+            }
+            if (root.TryGetProperty("profile", out var profile))
+            {
+                if (profile.ValueKind != JsonValueKind.String || !IsProfileId(profile.GetString()))
+                    return (Default, "'profile' must be a profile id (letters, digits, '.', '_', '-')");
+                result = result with { Profile = profile.GetString() };
+            }
             return (result, null);
         }
     }
 
-    public string ToJson() =>
-        $"{{\"schemaVersion\":{SchemaVersion},\"theme\":\"{(Theme == UiTheme.Light ? "light" : "dark")}\",\"reduceMotion\":{(ReduceMotion ? "true" : "false")}}}\n";
+    /// <summary>Identifiers are validated before writing, so no JSON escaping is needed.</summary>
+    public string ToJson()
+    {
+        if (Section is not null && !IsSectionId(Section)) throw new InvalidOperationException("invalid section id");
+        if (Profile is not null && !IsProfileId(Profile)) throw new InvalidOperationException("invalid profile id");
+        var text = new StringBuilder();
+        text.Append($"{{\"schemaVersion\":{SchemaVersion},\"theme\":\"{(Theme == UiTheme.Light ? "light" : "dark")}\",\"reduceMotion\":{(ReduceMotion ? "true" : "false")}");
+        if (Section is not null) text.Append($",\"section\":\"{Section}\"");
+        if (Profile is not null) text.Append($",\"profile\":\"{Profile}\"");
+        return text.Append("}\n").ToString();
+    }
 
     /// <summary>
     /// Write atomically: a sibling temporary file, then replace. A failed save leaves the previous

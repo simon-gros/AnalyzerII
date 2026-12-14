@@ -18,7 +18,8 @@ internal static class PreferencesTests
             Check(missing == UiPreferences.Default && missingDiag is null, "missing file gives defaults silently");
             Check(UiPreferences.Default is { Theme: UiTheme.Dark, ReduceMotion: true }, "defaults are dark with reduced motion");
 
-            foreach (var prefs in new[] { new UiPreferences(UiTheme.Light, false), new UiPreferences(UiTheme.Dark, true) })
+            foreach (var prefs in new[] { new UiPreferences(UiTheme.Light, false), new UiPreferences(UiTheme.Dark, true),
+                         new UiPreferences(UiTheme.Dark, true, "threat", "local.v2_x-1") })
             {
                 Check(prefs.Save(path) is null, $"save {prefs}");
                 var (loaded, diag) = UiPreferences.Load(path);
@@ -41,6 +42,13 @@ internal static class PreferencesTests
                 ("{\"schemaVersion\":1,\"reduceMotion\":\"false\"}", null),
                 ("{\"schemaVersion\":1,\"theme\":\"dark\",\"theme\":\"light\"}", null),
                 ("{\"schemaVersion\":1,", null),
+                ("{\"schemaVersion\":1,\"section\":\"fishing\",\"profile\":\"starter\"}", new UiPreferences(Section: "fishing", Profile: "starter")),
+                ("{\"schemaVersion\":1,\"section\":\"Fishing\"}", null),
+                ("{\"schemaVersion\":1,\"section\":\"\"}", null),
+                ("{\"schemaVersion\":1,\"section\":null}", null),
+                ("{\"schemaVersion\":1,\"profile\":\"a\\\"b\"}", null),
+                ("{\"schemaVersion\":1,\"profile\":\"..\\\\x\"}", null),
+                ("{\"schemaVersion\":1,\"profile\":\"" + new string('p', 65) + "\"}", null),
             ];
             foreach (var (json, expected) in cases)
             {
@@ -67,6 +75,10 @@ internal static class PreferencesTests
             Check(Directory.Exists(blocked) && !File.Exists(blocked + ".tmp"), "failed save leaves no temporary file");
 
             Check(new UiPreferences(UiTheme.Light, false).ToJson() == "{\"schemaVersion\":1,\"theme\":\"light\",\"reduceMotion\":false}\n", "stable serialized form");
+            Check(new UiPreferences(Section: "threat", Profile: "starter").ToJson() == "{\"schemaVersion\":1,\"theme\":\"dark\",\"reduceMotion\":true,\"section\":\"threat\",\"profile\":\"starter\"}\n", "identifiers serialized");
+            var refused = false;
+            try { _ = new UiPreferences(Profile: "a\"b").ToJson(); } catch (InvalidOperationException) { refused = true; }
+            Check(refused, "writer refuses an unsafe identifier");
         }
         finally
         {

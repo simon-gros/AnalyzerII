@@ -5,7 +5,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="clr-namespace:AnalyzerII.Desktop" mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=local:ShellPreview, IsDesignTimeCreatable=True}"
-    Title="AnalyzerII" Width="990" Height="650" MinWidth="420" MinHeight="360"
+    Title="AnalyzerII" Width="1180" Height="740" MinWidth="760" MinHeight="480"
     WindowStartupLocation="CenterScreen" Style="{StaticResource Ui.Window}">
     <Window.InputBindings>
         <KeyBinding Gesture="Ctrl+1" Command="{Binding Abilities}"/>
@@ -15,62 +15,193 @@
     </Window.InputBindings>
     <Window.Resources>
         <local:CardColumns x:Key="Columns"/>
+        <local:SectionIs x:Key="Page"/>
+        <CollectionViewSource x:Key="GroupedSections" Source="{Binding Sections}">
+            <CollectionViewSource.GroupDescriptions><PropertyGroupDescription PropertyName="Group"/></CollectionViewSource.GroupDescriptions>
+        </CollectionViewSource>
         <Style TargetType="Button" BasedOn="{StaticResource Ui.Button}"/>
         <Style x:Key="Count" TargetType="TextBlock" BasedOn="{StaticResource Ui.Caption}">
             <Setter Property="Foreground" Value="{DynamicResource Ui.Accent}"/><Setter Property="Margin" Value="0,18,0,12"/>
         </Style>
+        <Style x:Key="BarLabel" TargetType="TextBlock" BasedOn="{StaticResource Ui.Caption}">
+            <Setter Property="FontSize" Value="12"/><Setter Property="Margin" Value="0,0,0,3"/>
+        </Style>
+        <Style x:Key="PageBody" TargetType="StackPanel"><Setter Property="Margin" Value="28,22,28,28"/></Style>
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel x:Name="ContentBand" Margin="24,20">
-            <DockPanel Margin="6,0,6,6">
-                <Button DockPanel.Dock="Right" Content="Profiles / Calibration" Command="{Binding Calibration}"
-                    AutomationProperties.Name="Open profiles and calibration" VerticalAlignment="Center"/>
-                <TextBlock Text="AnalyzerII" FontWeight="SemiBold" FontSize="29" VerticalAlignment="Center"/>
-            </DockPanel>
-            <WrapPanel Margin="6,0,6,18">
-                <TextBlock Text="OFFLINE  /  NO CAPTURE" Foreground="{DynamicResource Ui.Accent}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                <Button x:Name="ThemeButton" Content="Light theme" Click="SwitchTheme" ToolTip="Switch theme (Ctrl+T)"
-                    AutomationProperties.AcceleratorKey="Ctrl+T" Padding="10,4" Margin="0,0,14,0"/>
-                <CheckBox x:Name="Motion" Content="Reduce motion" Foreground="{DynamicResource Ui.Ink}" VerticalAlignment="Center"
-                    Checked="MotionChanged" Unchecked="MotionChanged" ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
-            </WrapPanel>
-            <TextBlock x:Name="PreferenceNotice" Visibility="Collapsed" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap"
-                Margin="6,0,6,14" AutomationProperties.LiveSetting="Assertive"/>
-            <TextBlock Text="Replay tools" Style="{StaticResource Ui.Heading}" Margin="6,0,0,0"/>
-            <TextBlock Text="Open a local replay or choose the synthetic demo inside a tool." Style="{StaticResource Ui.Caption}" Margin="6,2,6,12"/>
-            <UniformGrid Columns="{Binding ActualWidth, ElementName=ContentBand, Converter={StaticResource Columns}}">
-                <Border Style="{StaticResource Ui.Card}"><StackPanel>
-                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Abilities}"/>
-                    <TextBlock Text="Abilities" Style="{StaticResource Ui.Heading}"/>
-                    <TextBlock Text="Cooldowns, readiness and priority order" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
-                    <TextBlock Text="{Binding Counts.Abilities, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open abilities" Style="{StaticResource Ui.Primary}" Command="{Binding Abilities}" AutomationProperties.AcceleratorKey="Ctrl+1" ToolTip="Open abilities replay (Ctrl+1)" AutomationProperties.Name="Open ability replay"/>
-                </StackPanel></Border>
-                <Border Style="{StaticResource Ui.Card}"><StackPanel>
-                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Health}"/>
-                    <TextBlock Text="Health" Style="{StaticResource Ui.Heading}"/>
-                    <TextBlock Text="Entity health, trends and threshold alerts" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
-                    <TextBlock Text="{Binding Counts.Health, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open health" Style="{StaticResource Ui.Primary}" Command="{Binding Health}" AutomationProperties.AcceleratorKey="Ctrl+2" ToolTip="Open health replay (Ctrl+2)" AutomationProperties.Name="Open health replay"/>
-                </StackPanel></Border>
-                <Border Style="{StaticResource Ui.Card}"><StackPanel>
-                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Threat}"/>
-                    <TextBlock Text="Threat" Style="{StaticResource Ui.Heading}"/>
-                    <TextBlock Text="Party roles, threat margins and warnings" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
-                    <TextBlock Text="{Binding Counts.Threat, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open threat" Style="{StaticResource Ui.Primary}" Command="{Binding Threat}" AutomationProperties.AcceleratorKey="Ctrl+3" ToolTip="Open threat replay (Ctrl+3)" AutomationProperties.Name="Open threat replay"/>
-                </StackPanel></Border>
-            </UniformGrid>
-            <Border Style="{StaticResource Ui.Card}" Margin="6,12,6,0">
-                <StackPanel>
-                        <TextBlock Text="Synthetic data" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,4"/>
-                        <TextBlock Text="{Binding Status}" Style="{StaticResource Ui.Caption}" AutomationProperties.LiveSetting="Polite"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                        <Button Content="Check demos" Command="{Binding Check}"/>
-                        <Button Content="Cancel" Command="{Binding Cancel}" AutomationProperties.AcceleratorKey="Esc" Margin="8,0,0,0"/>
+    <DockPanel>
+        <!-- Session bar: always visible, never shows a session that is not running. -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Ui.Surface}" BorderBrush="{DynamicResource Ui.Line}" BorderThickness="0,0,0,1" Padding="20,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,28,0">
+                    <TextBlock Text="AnalyzerII" FontWeight="SemiBold" FontSize="20" VerticalAlignment="Center" Margin="0,0,22,0"/>
+                    <Ellipse Width="9" Height="9" Fill="{DynamicResource Ui.Muted}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <StackPanel VerticalAlignment="Center" AutomationProperties.Name="Session status" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock Text="{Binding SessionState}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding SessionDetail}" Style="{StaticResource BarLabel}" Margin="0"/>
                     </StackPanel>
                 </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+                <Button DockPanel.Dock="Right" Content="Start session" Command="{Binding StartSession}" VerticalAlignment="Bottom"
+                        ToolTip="{Binding SessionDetail}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.HelpText="{Binding SessionDetail}"/>
+                <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel Margin="0,0,16,0" Width="210">
+                        <TextBlock Text="Profile" Style="{StaticResource BarLabel}"/>
+                        <ComboBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" AutomationProperties.Name="Profile" Tag="Choose a profile"/>
+                    </StackPanel>
+                    <StackPanel Margin="0,0,16,0" Width="210">
+                        <TextBlock Text="Character / realm" Style="{StaticResource BarLabel}"/>
+                        <ComboBox IsEnabled="False" SelectedIndex="0" AutomationProperties.Name="Character and realm"
+                                  AutomationProperties.HelpText="{Binding CharacterNote}"
+                                  ToolTip="{Binding CharacterNote}" ToolTipService.ShowOnDisabled="True">
+                            <ComboBoxItem Content="Not available until P34"/>
+                        </ComboBox>
+                    </StackPanel>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding ProfileNote}" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap" Margin="20,8,20,0"
+                   AutomationProperties.LiveSetting="Polite">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock"><Style.Triggers>
+                    <DataTrigger Binding="{Binding ProfileNote}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                </Style.Triggers></Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <!-- Sidebar -->
+        <Border DockPanel.Dock="Left" Width="232" Background="{DynamicResource Ui.Surface}" BorderBrush="{DynamicResource Ui.Line}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Bottom" Text="Ctrl+PageDown / Ctrl+PageUp: next / previous view" Style="{StaticResource BarLabel}" Margin="16,8,16,14" TextWrapping="Wrap"/>
+                <ListBox x:Name="Sidebar" ItemsSource="{Binding Source={StaticResource GroupedSections}}" SelectedItem="{Binding SelectedSection}"
+                         IsSynchronizedWithCurrentItem="False" BorderThickness="0" Background="Transparent" Padding="8,8,6,8"
+                         AutomationProperties.Name="Views">
+                    <ListBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding OpenSection}"/>
+                    </ListBox.InputBindings>
+                    <ListBox.GroupStyle>
+                        <GroupStyle>
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Ui.Muted}" FontSize="11.5" FontWeight="SemiBold" Margin="8,12,0,4"/>
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListBox.GroupStyle>
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="AutomationProperties.Name" Value="{Binding AutomationName}"/>
+                            <Setter Property="Padding" Value="10,6"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Phase}" Foreground="{DynamicResource Ui.Muted}" FontSize="11.5" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock"><Style.Triggers>
+                                            <DataTrigger Binding="{Binding Available}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                        </Style.Triggers></Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock"><Style.Triggers>
+                                            <DataTrigger Binding="{Binding Available}" Value="False"><Setter Property="Foreground" Value="{DynamicResource Ui.Muted}"/></DataTrigger>
+                                        </Style.Triggers></Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid x:Name="ContentBand">
+                <!-- Overview -->
+                <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=overview}">
+                    <TextBlock Text="Overview" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    <TextBlock Text="No session is running, so there are no live metrics. Open a local replay or the synthetic demo inside a tool. The live dashboard arrives in P08.04."
+                               Style="{StaticResource Ui.Caption}" Margin="0,2,0,14"/>
+                    <UniformGrid x:Name="Cards" Columns="{Binding ActualWidth, ElementName=Cards, Converter={StaticResource Columns}}" Margin="-6,0">
+                        <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                            <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Abilities}"/>
+                            <TextBlock Text="Cooldowns" Style="{StaticResource Ui.Heading}"/>
+                            <TextBlock Text="Ability readiness, cooldowns and priority order" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
+                            <TextBlock Text="{Binding Counts.Abilities, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                            <Button Content="Open abilities" Style="{StaticResource Ui.Primary}" Command="{Binding Abilities}" AutomationProperties.AcceleratorKey="Ctrl+1" ToolTip="Open abilities replay (Ctrl+1)" AutomationProperties.Name="Open ability replay"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                            <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Health}"/>
+                            <TextBlock Text="Health" Style="{StaticResource Ui.Heading}"/>
+                            <TextBlock Text="Entity health, trends and threshold alerts" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
+                            <TextBlock Text="{Binding Counts.Health, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                            <Button Content="Open health" Style="{StaticResource Ui.Primary}" Command="{Binding Health}" AutomationProperties.AcceleratorKey="Ctrl+2" ToolTip="Open health replay (Ctrl+2)" AutomationProperties.Name="Open health replay"/>
+                        </StackPanel></Border>
+                        <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                            <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Threat}"/>
+                            <TextBlock Text="Threat" Style="{StaticResource Ui.Heading}"/>
+                            <TextBlock Text="Party roles, threat margins and warnings" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
+                            <TextBlock Text="{Binding Counts.Threat, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                            <Button Content="Open threat" Style="{StaticResource Ui.Primary}" Command="{Binding Threat}" AutomationProperties.AcceleratorKey="Ctrl+3" ToolTip="Open threat replay (Ctrl+3)" AutomationProperties.Name="Open threat replay"/>
+                        </StackPanel></Border>
+                    </UniformGrid>
+                </StackPanel>
+
+                <!-- Sections that open an existing tool window -->
+                <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=tool}">
+                    <TextBlock Text="{Binding SelectedSection.Title}" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    <TextBlock Text="{Binding SelectedSection.Summary}" Style="{StaticResource Ui.Caption}" Margin="0,2,0,6"/>
+                    <TextBlock Text="{Binding SelectedSection.Phase, StringFormat=Delivered in {0}. Opens in its own window; replays and the synthetic demo only.}" Style="{StaticResource Ui.Caption}" Margin="0,0,0,18"/>
+                    <Button Content="{Binding SelectedSection.Title}" ContentStringFormat="Open {0}" AutomationProperties.Name="{Binding SelectedSection.Title, StringFormat=Open {0}}" Style="{StaticResource Ui.Primary}" Command="{Binding OpenSection}"
+                            ToolTip="Open (Enter in the sidebar)"/>
+                </StackPanel>
+
+                <!-- Planned sections: no sample or placeholder metrics -->
+                <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=planned}">
+                    <TextBlock Text="{Binding SelectedSection.Title}" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    <TextBlock Text="{Binding SelectedSection.Phase, StringFormat=Planned for {0}}" Foreground="{DynamicResource Ui.Warning}" FontWeight="SemiBold" Margin="0,2,0,8"/>
+                    <TextBlock Text="{Binding SelectedSection.Summary}" Style="{StaticResource Ui.Caption}"/>
+                    <Border Style="{StaticResource Ui.Card}" Margin="0,18,0,0" HorizontalAlignment="Left" MaxWidth="620">
+                        <TextBlock Text="This view is not implemented yet. It shows no data until real or clearly labelled sample observations exist." Style="{StaticResource Ui.Caption}"/>
+                    </Border>
+                </StackPanel>
+
+                <!-- Settings -->
+                <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=settings}">
+                    <TextBlock Text="Settings" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    <TextBlock Text="{Binding SelectedSection.Summary}" Style="{StaticResource Ui.Caption}" Margin="0,2,0,14"/>
+                    <Border Style="{StaticResource Ui.Card}" Margin="0" HorizontalAlignment="Left" MinWidth="420">
+                        <StackPanel>
+                            <TextBlock Text="Appearance" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10"/>
+                            <Button x:Name="ThemeButton" Content="Light theme" Click="SwitchTheme" ToolTip="Switch theme (Ctrl+T)"
+                                    AutomationProperties.AcceleratorKey="Ctrl+T" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                            <CheckBox x:Name="Motion" Content="Reduce motion" Checked="MotionChanged" Unchecked="MotionChanged"
+                                      ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
+                            <TextBlock x:Name="PreferenceNotice" Visibility="Collapsed" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap"
+                                       Margin="0,12,0,0" AutomationProperties.LiveSetting="Assertive"/>
+                            <TextBlock Text="Saved per user. Only the theme, motion setting, last view and profile id are stored." Style="{StaticResource BarLabel}" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Diagnostics -->
+                <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=diagnostics}">
+                    <TextBlock Text="Diagnostics" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    <TextBlock Text="{Binding SelectedSection.Summary}" Style="{StaticResource Ui.Caption}" Margin="0,2,0,14"/>
+                    <Border Style="{StaticResource Ui.Card}" Margin="0" HorizontalAlignment="Left" MinWidth="420">
+                        <StackPanel>
+                            <TextBlock Text="Synthetic data" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,4"/>
+                            <TextBlock Text="{Binding Status}" Style="{StaticResource Ui.Caption}" AutomationProperties.LiveSetting="Polite"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="Check demos" Command="{Binding Check}"/>
+                                <Button Content="Cancel" Command="{Binding Cancel}" AutomationProperties.AcceleratorKey="Esc" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

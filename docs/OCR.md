@@ -1,0 +1,7 @@
+# OCR provider v1 (P03.01)
+
+`analyzer_core::ocr::read` validates a frame and a client-relative physical rectangle, then lends the selected BGRA8 rows to a synchronous provider on a worker thread. Padding and neighboring pixels are excluded. Results carry frame id, monotonic nanoseconds, region, provider, language and ordered lines. Bounds are optional region-relative physical pixel rectangles. Confidence is optional in [0,1], not an accuracy guarantee. Invalid geometry, blank line strings or invalid scores reject the whole result. An empty successful result means no text; provider failure and the string `0` are distinct. Text is transient: no serialization, persistence or event publication here.
+
+The scripted fake exists only in core unit tests. `analyzer-windows-ocr` uses Microsoft windows 0.62.2 (MIT OR Apache-2.0) with installed Windows.Media.Ocr languages. No language packs, model weights or system binaries are bundled. Word rectangles form line bounds; Windows exposes no confidence. No OCR engine is loaded by the native replay path.
+
+Run `cargo test --locked -p analyzer-core ocr::` and, with en-US installed, `cargo test --locked -p analyzer-windows-ocr -- --ignored --nocapture`. The latter checks a blank region and an original synthetic 28739 glyph strip, and separately reports a harder block-tail variant. These are development diagnostics, not held-out accuracy estimates.

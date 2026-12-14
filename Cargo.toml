@@ -1,3 +1,3 @@
 [workspace]
-members = ["rust/analyzer-core", "rust/analyzer-ffi"]
+members = ["rust/analyzer-core", "rust/analyzer-ffi", "rust/analyzer-windows-ocr"]
 resolver = "3"

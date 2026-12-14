@@ -27,7 +27,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.04 | DONE - capture lifecycle, cancellation and bounded recovery |
 | P02.05 | DONE - analyzer-capture CLI and replay-compatible local output |
 | P02 gate | PARTIAL - 1080p/1440p/4K at 175% passed; other DPI, multi-monitor and soak pending |
-| P03-P09 | TODO |
+| P03.01 | IN PROGRESS - provider contract and Windows baseline verified; accelerated adapter pending |
+| P03.02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -79,8 +80,11 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P03.01: independent OCR interface and deterministic fake provider. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P03.01: evaluate local PP-OCR/ONNX against the Windows baseline. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P03.01 / main: Rust provider contract, test-only fake and separate Windows OCR adapter. See docs/OCR.md. .\scripts\check.ps1 passed all eight steps (11 native, 22 Rust, 1 opt-in ignored). The separate installed-engine test passed blank and clean 28739; block-tail 28739 was misread as 28733. No accuracy claim. Hosted CI not run (billing). Next: local accelerated adapter comparison.
+
 
 - 2026-12-14 / P02 acceptance harness / main: added tests/native/capture_acceptance.cpp, CMake target and docs/CAPTURE.md instructions. Fixed the cover check to verify relative stacking and equal bounds rather than immediate adjacency.
 - .\scripts\check.ps1 passed all eight Release steps (11 native, 17 Rust tests). capture-acceptance --matrix verified 8 markers on one 3840x2160 display at 168 DPI, including movement, cover, 1080p/1440p/4K, shrink and minimize/restore. --smoke verified 28 updates in 3109 ms and exited cleanly.

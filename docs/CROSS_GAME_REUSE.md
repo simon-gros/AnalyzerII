@@ -40,3 +40,5 @@ Do not change ClientAnalyzer or introduce a shared external repository/package w
 ## Reuse log
 
 - 2026-12-14, P02.01: capture backend interface and window discovery designed with reference to ClientAnalyzer src/capture/Backend.h, Window.h, Window.cpp at b5c2660 (same owner). Class: independently reimplement; no source copied. Differences and tests are recorded in docs/CAPTURE.md.
+
+- 2026-12-14, P03.01: independently implemented provider contract after reviewing public signatures in ClientAnalyzer rust/clientcore/src/ocr_types.rs and ocr_engine.rs at b5c2660. No copied source or assets. Retains line text, location and optional confidence; adds checked crop, full bounds and frame provenance. See docs/OCR.md.

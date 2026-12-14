@@ -1,0 +1,9 @@
+[package]
+name = "analyzer-windows-ocr"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+
+[dependencies]
+analyzer-core = { path = "../analyzer-core" }
+windows = { version = "0.62.2", features = ["Foundation", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }

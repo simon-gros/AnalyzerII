@@ -3,13 +3,23 @@ using System.Text.Json;
 
 namespace AnalyzerII.Core.Health;
 
-public sealed record HealthRule(bool Percent, ulong Low, ulong Gap, int Samples, int StaleMs);
+public sealed record HealthRule(bool Percent, ulong Low, ulong Gap, int Samples, int StaleMs,
+    bool HealAllies = false, bool ControlEnemies = false, bool Simulate = false);
 public sealed record HealthCard(string Id, string Role, uint AgeMs, int? ConfidenceBp, ulong? Current,
-    ulong? Maximum, int? PercentBp, bool BelowOneBp, string Source, string Trend, string Status, bool Alert)
+    ulong? Maximum, int? PercentBp, bool BelowOneBp, string Source, string Trend, string Status, bool Alert,
+    string? Recommendation, string? Simulation)
 {
+    public string Guidance => (Recommendation, Simulation) switch
+    {
+        (string action, "Queued") => $"{action} \u00b7 queued in simulator",
+        (string action, _) => $"Suggested: {action}",
+        (_, "Simulated") => "Simulated request confirmed",
+        (_, "Cancelled") => "Simulated request cancelled",
+        _ => ""
+    };
     public string Title => $"{Role}  /  {Id}";
     public string Amount => $"{Current?.ToString("N0") ?? "—"} / {Maximum?.ToString("N0") ?? "—"} HP";
-    public string Ratio => BelowOneBp ? $"<0.01% ? {Source}" : PercentBp is int bp ? $"{bp / 100m:0.##}% · {Source}" : "Percentage unknown";
+    public string Ratio => BelowOneBp ? $"<0.01% \u00b7 {Source}" : PercentBp is int bp ? $"{bp / 100m:0.##}% · {Source}" : "Percentage unknown";
     public string Quality => $"{AgeMs} ms old  ·  Score {(ConfidenceBp is int bp ? $"{bp / 100m:0.##}%" : "—")}";
 }
 

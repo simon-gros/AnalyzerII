@@ -58,8 +58,9 @@ public partial class HealthWindow : Window
             return;
         }
         var scale = percent ? 100UL : 1UL;
-        var rule = new HealthRule(percent, (ulong)low*scale, (ulong)gap*scale, samples, stale);
-        Controls.IsEnabled = Settings.IsEnabled = false;
+        var rule = new HealthRule(percent, (ulong)low*scale, (ulong)gap*scale, samples, stale,
+            Heal.IsChecked == true, ControlEnemy.IsChecked == true, Simulate.IsChecked == true);
+        Controls.IsEnabled = Settings.IsEnabled = AdviceSettings.IsEnabled = false;
         try {
             var bytes = loaded;
             if (path != null) {
@@ -70,10 +71,12 @@ public partial class HealthWindow : Window
             frames = await Task.Run(() => HealthReplay.Load(bytes!,rule));
             loaded = bytes; SourceLabel.Text = label; index = 0; PlayButton.IsEnabled = frames.Length > 1;
             var unit = percent ? "%" : " HP";
-            RuleLabel.Text = $"Active: ≤ {low}{unit} for {samples} samples · reset at {(long)low+gap}{unit} · stale after {stale} ms";
+            RuleLabel.Text = $"Active: ≤ {low}{unit} for {samples} samples · reset at {(long)low+gap}{unit} · stale after {stale} ms" +
+                (rule.HealAllies ? " \u00b7 Heal allies" : "") + (rule.ControlEnemies ? " \u00b7 Control enemies" : "") +
+                (rule.Simulate ? " \u00b7 Simulator on" : "");
             Render();
         } catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException or DllNotFoundException or EntryPointNotFoundException) {
             Notice.Text = "Load failed. Check the v1 replay and matching AnalyzerII native library.";
-        } finally { Controls.IsEnabled = Settings.IsEnabled = true; }
+        } finally { Controls.IsEnabled = Settings.IsEnabled = AdviceSettings.IsEnabled = true; }
     }
 }

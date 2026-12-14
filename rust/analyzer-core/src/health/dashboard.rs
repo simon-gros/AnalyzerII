@@ -12,6 +12,12 @@ pub struct Rule {
     pub gap: u64,
     pub samples: u8,
     pub stale_ms: u32,
+    #[serde(default)]
+    pub heal_allies: bool,
+    #[serde(default)]
+    pub control_enemies: bool,
+    #[serde(default)]
+    pub simulate: bool,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -57,9 +63,63 @@ struct Card<'a> {
     trend: &'static str,
     status: &'static str,
     alert: bool,
+    recommendation: Option<Advice>,
+    simulation: Option<Trial>,
 }
+#[derive(Clone, Copy, Serialize, PartialEq, Eq)]
+enum Advice {
+    Heal,
+    Control,
+}
+
+#[derive(Serialize)]
+enum Trial {
+    Queued,
+    Cancelled,
+    Simulated,
+}
+
+// One synthetic request per stable entity. No ability readiness or live execution implied.
+struct Pending {
+    advice: Advice,
+    observed_ms: i64,
+}
+
+impl Card<'_> {
+    fn advise(&mut self, rule: Rule, low: bool, stamp: i64, history: &mut History) {
+        let eligible = match self.role {
+            "Ally" if rule.heal_allies => Some(Advice::Heal),
+            "Enemy" if rule.control_enemies => Some(Advice::Control),
+            _ => None,
+        }
+        .filter(|_| low && self.current.is_some_and(|hp| hp > 0));
+        if let Some(request) = history.pending.take() {
+            self.simulation = Some(
+                if eligible == Some(request.advice) && stamp > request.observed_ms {
+                    Trial::Simulated
+                } else {
+                    Trial::Cancelled
+                },
+            );
+        }
+        if self.alert {
+            self.recommendation = eligible;
+            if rule.simulate
+                && let Some(advice) = eligible
+            {
+                history.pending = Some(Pending {
+                    advice,
+                    observed_ms: stamp,
+                });
+                self.simulation = Some(Trial::Queued);
+            }
+        }
+    }
+}
+
 #[derive(Default)]
 struct History {
+    pending: Option<Pending>,
     stamp: Option<i64>,
     last_percent: Option<u16>,
     last_bar: Option<(u32, u32)>,
@@ -134,6 +194,8 @@ impl Input {
             trend: "Unknown",
             status: "Unknown",
             alert: false,
+            recommendation: None,
+            simulation: h.pending.as_ref().map(|_| Trial::Cancelled),
         };
         if self.age_ms >= rule.stale_ms {
             *h = History::default();
@@ -221,6 +283,7 @@ impl Input {
         };
         if let Some((low, recovered)) = thresholds {
             (card.status, card.alert) = h.update(rule, stamp, low, recovered);
+            card.advise(rule, low, stamp, h);
         } else {
             *h = History::default();
             card.status = "No rule input";
@@ -248,7 +311,7 @@ pub fn evaluate(bytes: &[u8]) -> Result<String, Error> {
     if replay.version != 1 || !(1..=7200).contains(&replay.ticks.len()) {
         return Err(Error::InvalidReplay);
     }
-    let mut previous = HashMap::new();
+    let mut previous: HashMap<&str, (&str, History)> = HashMap::new();
     let mut result = Vec::new();
     let mut count = 0;
     for (i, tick) in replay.ticks.iter().enumerate() {
@@ -259,9 +322,16 @@ pub fn evaluate(bytes: &[u8]) -> Result<String, Error> {
         let mut next = HashMap::new();
         let mut cards = Vec::new();
         for input in tick {
-            let mut h = previous.remove(&input.id).unwrap_or_default();
+            let mut h = previous
+                .remove(input.id.as_str())
+                .filter(|(role, _)| *role == input.role)
+                .map(|(_, history)| history)
+                .unwrap_or_default();
             cards.push(input.card(i as i64 * 500, rule, &mut h)?);
-            if next.insert(input.id.clone(), h).is_some() {
+            if next
+                .insert(input.id.as_str(), (input.role.as_str(), h))
+                .is_some()
+            {
                 return Err(Error::InvalidReplay);
             }
         }

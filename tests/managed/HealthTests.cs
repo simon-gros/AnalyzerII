@@ -36,6 +36,33 @@ internal static class HealthTests
             try { HealthReplay.Load(bytes,bad); Check(false,"accepted invalid rule"); }
             catch (InvalidDataException) { Check(true,"rejected"); }
         }
+        Check(ticks.SelectMany(t => t).All(c => c.Recommendation == null && c.Simulation == null), "alerts only by default");
+        var suggestions = HealthReplay.Load(bytes, rule with { HealAllies = true });
+        Check(suggestions[5][0] is { Recommendation: "Heal", Simulation: null }, "recommendation only");
+        Check(suggestions.SelectMany(t => t).Count(c => c.Recommendation != null) == 2, "one suggestion per crossing");
+        var simulate = rule with { HealAllies = true, ControlEnemies = true, Simulate = true };
+        HealthCard[][] Trial(params string[] ticksJson) => HealthReplay.Load(
+            Encoding.UTF8.GetBytes(prefix + string.Join(',', ticksJson) + "]}"), simulate);
+        var ally = Row(low);
+        var enemy = ally.Replace("Ally", "Enemy");
+        var run = Trial(ally, ally, ally, ally);
+        Check(run[1][0] is { Recommendation: "Heal", Simulation: "Queued" } &&
+            run[2][0] is { Recommendation: null, Simulation: "Simulated" } && run[3][0].Simulation == null, "single simulated heal");
+        var control = Trial(enemy, enemy, enemy);
+        Check(control[1][0].Recommendation == "Control" && control[2][0].Simulation == "Simulated", "simulated control");
+        foreach (var invalid in new[] { Row("\"ageMs\":0"), Row(low + ",\"percentBp\":9000"),
+            ally.Replace(":0,", ":1500,"), ally.Replace(":3,", ":0,"), Row("\"ageMs\":0,\"bar\":[1,10]"),
+            ally.Replace("Ally", "Selected") })
+        {
+            Check(Trial(invalid,invalid).SelectMany(t => t).All(c => c.Recommendation == null && c.Simulation == null),
+                "ineligible evidence: " + invalid);
+        }
+        foreach (var changed in new[] { ally.Replace(":0,", ":500,"), ally.Replace(":0,", ":1500,"),
+            Row(low + ",\"percentBp\":9000"), Row("\"ageMs\":0,\"current\":31,\"maximum\":100"), Row("\"ageMs\":0") })
+            Check(Trial(ally, ally, changed)[2][0].Simulation == "Cancelled", "recheck: " + changed);
+        Check(Trial(ally, ally, "[]", ally)[3][0].Simulation == null, "disappearance drops request");
+        Check(Trial(ally, ally, enemy)[2][0].Simulation == null, "role swap drops request");
+        Check(Trial(ally, ally, ally.Replace("\"a\"", "\"b\""))[2][0].Simulation == null, "identity swap drops request");
         return count;
     }
 }

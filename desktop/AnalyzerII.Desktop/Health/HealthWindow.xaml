@@ -24,6 +24,11 @@
                 <StackPanel><TextBlock Text="Stale (ms)"/><TextBox x:Name="Stale" Text="1500" AutomationProperties.Name="Stale milliseconds"/></StackPanel>
                 <Button Content="Apply and restart" Click="Apply" VerticalAlignment="Bottom"/>
             </WrapPanel>
+            <WrapPanel x:Name="AdviceSettings" Margin="0,0,0,12">
+                <CheckBox x:Name="Heal" Content="Suggest heal for allies" Foreground="#EAF1F8" Margin="0,0,20,0"/>
+                <CheckBox x:Name="ControlEnemy" Content="Suggest control for enemies" Foreground="#EAF1F8" Margin="0,0,20,0"/>
+                <CheckBox x:Name="Simulate" Content="Simulate requests (offline)" Foreground="#EAF1F8"/>
+            </WrapPanel>
             <TextBlock x:Name="RuleLabel" Foreground="#B2C4DA" TextWrapping="Wrap"/>
             <Border Background="#203246" CornerRadius="6" Padding="14" Margin="0,14"><TextBlock x:Name="Notice" Text="No replay loaded" TextWrapping="Wrap" Foreground="#FFCF8A" FontSize="16"/></Border>
         </StackPanel>
@@ -42,6 +47,7 @@
                             <TextBlock Text="{Binding Trend}" Margin="0,12,0,0"/>
                             <TextBlock Text="{Binding Quality}" Foreground="#B2C4DA" Margin="0,4,0,10"/>
                             <TextBlock Text="{Binding Status}" Foreground="#FFCF8A" FontWeight="Bold"/>
+                            <TextBlock Text="{Binding Guidance}" Foreground="#74DCCC" TextWrapping="Wrap" Margin="0,4,0,0"/>
                         </StackPanel>
                     </Border>
                 </DataTemplate></ItemsControl.ItemTemplate>

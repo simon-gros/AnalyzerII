@@ -15,7 +15,7 @@ Source-level reference audit, 2026-12-14: https://github.com/simon-gros/ClientAn
 | desktop/IdleWatch.cs, ClientWatch.cs, PickpocketWatch.cs; rust/clientcore/src/health.rs | Passive idle timing, screen-state confidence, blank/static checks, scene-change heuristics, activity gaps | P12/P18/P21 | No input logging/keep-alive or transplantation of interaction routines; static is not frozen |
 | desktop/Efficiency.cs, EfficiencyView.cs, Efficiency.md | Cycle inference, active/effective throughput, optional local history | P15/P19/P21 | Unloading inference is not proof of banking; no raw chat persistence; verify denominators |
 | desktop/Connection.cs, Recovery.cs, GameLogin.cs | Probe state machine, recovery coordination, passive visible-state recognition | P12/P21 | No target identifiers, credentials or unsupported automation; permitted integration only per P09 |
-| desktop/Dashboard.xaml, Dashboard.xaml.cs, ClientAnalyzer.Desktop.csproj | WPF layout concepts, notification/tray, single instance, worker lifecycle, generation guards | P08/P11/P21 | Redesign modern UI with MVVM, preserve .NET 10 baseline; new app identity |
+| desktop/Dashboard.xaml, Dashboard.xaml.cs, ClientAnalyzer.Desktop.csproj | WPF layout concepts, notification/tray, single instance, worker lifecycle, generation guards | P08/P11/P21 | Redesign modern UI with MVVM, preserve .NET 11 baseline; new app identity |
 | tools/ClientCapture.cpp, src/Scanner.h, tests/, bench/, rust/clientcore/examples/ | Diagnostics CLI, parser, fixture generation, capture/OCR evaluation and smoke testing | P00–P03/P10/P21 | Preserve versioned output and privacy; synthetic data; measured benchmarks only |
 
 ## Reuse priorities
@@ -35,4 +35,4 @@ Source-level reference audit, 2026-12-14: https://github.com/simon-gros/ClientAn
 - Tests and fixtures, including failure paths:
 - Roadmap task ID, commit and verification status:
 
-Do not change ClientAnalyzer or introduce a shared external repository/package without explicit owner approval. Build reusable modules within AnalyzerII first; validate with two different synthetic profiles before proposing external extraction. Preserve current C++23, Rust 2024 and C#/.NET 10 development baseline. Keep GitHub Actions billing failures nonblocking and verify locally.
+Do not change ClientAnalyzer or introduce a shared external repository/package without explicit owner approval. Build reusable modules within AnalyzerII first; validate with two different synthetic profiles before proposing external extraction. Preserve current C++23, Rust 2024 and C#/.NET 11 development baseline. Keep GitHub Actions billing failures nonblocking and verify locally.

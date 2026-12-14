@@ -4,7 +4,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Verified baseline
 
-- Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 10 and a minimal WPF shell.
+- Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 11 and a minimal WPF shell.
 - Initial scaffold commit: 761e3a51da764d8d96a02e3d348dd5983b7e0b18.
 - CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Owner subsequently identified billing as the cause and instructed agents to ignore billing-related failures. Hosted checks remain unexecuted/unverified; compilation remains unverified.
 - No production capture, OCR, profile processing, dashboard integration or action executor implemented. The current demo profile is provisional.

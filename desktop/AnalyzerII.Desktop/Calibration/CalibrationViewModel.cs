@@ -3,7 +3,9 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using AnalyzerII.Core.Ocr;
 using AnalyzerII.Core.Profiles;
 using AnalyzerII.Core.Replay;
 using Microsoft.Win32;
@@ -42,8 +44,13 @@ public sealed record OverlayItem(string Kind, string Id, double X, double Y, dou
 /// and the Rust core; this class only maps UI gestures and renders the resolved preview.
 /// Frame decoding runs off the UI thread; everything else runs on it.
 /// </summary>
-public sealed class CalibrationViewModel : ObservableObject
+public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
 {
+    private OcrPreviewClient? _ocr;
+    private string? _modelsDir = Environment.GetEnvironmentVariable("ANALYZER_OCR_MODELS");
+    private int _previewScale = 1;
+    private string _previewText = "";
+    private bool _previewBusy;
     private Recording? _recording;
     private FramePixels? _frame;
     private CalibrationDraft? _draft;
@@ -71,6 +78,8 @@ public sealed class CalibrationViewModel : ObservableObject
         ExportCommand = new RelayCommand(Export, () => _draft is not null);
         AddRegionCommand = new RelayCommand(AddRegion, () => _draft is not null && IsNewIdUsable);
         AddAnchorCommand = new RelayCommand(AddAnchor, () => _draft is not null && IsNewIdUsable);
+        PreviewCommand = new RelayCommand(() => _ = PreviewAsync(), () => !_previewBusy && _frame is not null && SelectedRegionRect() is not null);
+        OpenModelsCommand = new RelayCommand(OpenModels);
         _catalogDir = FindTrackedProfiles();
         if (_catalogDir is not null)
             LoadCatalog(_catalogDir);
@@ -85,6 +94,18 @@ public sealed class CalibrationViewModel : ObservableObject
     public RelayCommand ExportCommand { get; }
     public RelayCommand AddRegionCommand { get; }
     public RelayCommand AddAnchorCommand { get; }
+    public RelayCommand PreviewCommand { get; }
+    public RelayCommand OpenModelsCommand { get; }
+
+    public string PreviewText { get => _previewText; private set => Set(ref _previewText, value); }
+    public string ModelsLabel => _modelsDir is null ? "OCR models: not set" : "OCR models: " + _modelsDir;
+
+    /// <summary>Pixel replication for the preview (Settings::scale, 1..4).</summary>
+    public int PreviewScale
+    {
+        get => _previewScale;
+        set => Set(ref _previewScale, Math.Clamp(value, 1, 4));
+    }
 
     public ObservableCollection<string> ProfileIds { get; } = [];
     public ObservableCollection<ElementRow> Elements { get; } = [];
@@ -143,6 +164,20 @@ public sealed class CalibrationViewModel : ObservableObject
             {
                 _draft = CalibrationDraft.Create(_catalog, value, Target());
                 Status = $"Editing local override for '{value}'. Baseline files are never modified.";
+                var saved = CalibrationDraft.DefaultPath(value);
+                if (File.Exists(saved))
+                {
+                    var loaded = CalibrationDraft.Import(_catalog, value, File.ReadAllText(saved), Target(), out var error);
+                    if (loaded is not null)
+                    {
+                        _draft = loaded;
+                        Status = $"Loaded saved local override {saved}.";
+                    }
+                    else
+                    {
+                        Status = $"Saved override not applied ({error?.Path}: {error?.Message}); starting empty. The file is unchanged.";
+                    }
+                }
             }
             catch (Exception e) when (e is InvalidOperationException or ProfileAbiException)
             {
@@ -429,6 +464,91 @@ public sealed class CalibrationViewModel : ObservableObject
             Overlay.Add(new OverlayItem("region", r.Id, r.X, r.Y, r.Width, r.Height, _selectedElement is { Kind: "region" } s && s.Id == r.Id));
         foreach (var a in layout.Anchors)
             Overlay.Add(new OverlayItem("anchor", a.Id, a.X - 2, a.Y - 2, 5, 5, _selectedElement is { Kind: "anchor" } s && s.Id == a.Id));
+    }
+
+    private PlacedRegion? SelectedRegionRect() =>
+        _selectedElement is { Kind: "region" } s ? _draft?.Preview.Layout?.Regions.FirstOrDefault(r => r.Id == s.Id) : null;
+
+    private void OpenModels()
+    {
+        var dialog = new OpenFolderDialog { Title = "Choose the verified local OCR model folder" };
+        if (dialog.ShowDialog() != true)
+            return;
+        _modelsDir = dialog.FolderName;
+        Raise(nameof(ModelsLabel));
+        _ = StopOcrAsync();
+    }
+
+    /// <summary>Reads the selected region on the current frame through the OCR preview service.</summary>
+    private async Task PreviewAsync()
+    {
+        if (_frame is not { } frame || SelectedRegionRect() is not { } r)
+            return;
+        _previewBusy = true;
+        try
+        {
+            if (_ocr is null)
+            {
+                if (_modelsDir is null)
+                {
+                    PreviewText = "Choose the OCR model folder first (or set ANALYZER_OCR_MODELS).";
+                    return;
+                }
+                var service = FindOcrService();
+                if (service is null)
+                {
+                    PreviewText = "analyzer-ocr-service.exe not found (set ANALYZER_OCR_SERVICE or build it with the medium feature).";
+                    return;
+                }
+                PreviewText = "Starting OCR service...";
+                _ocr = await OcrPreviewClient.StartAsync(service, _modelsDir);
+            }
+            var result = await _ocr.ReadAsync(frame, r.X, r.Y, r.Width, r.Height, _previewScale);
+            PreviewText = result.Ok
+                ? $"'{result.Text}'  number: {result.Number?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "none (not a single value)"}\n"
+                  + $"min confidence: {(result.MinConfidence is double c ? c.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) : "n/a")}  "
+                  + $"{result.Micros / 1000.0:0.0} ms  {_ocr.Provider}, scale {_previewScale}, frame {frame.FrameId}"
+                : $"Not read: {result.Error}";
+        }
+        catch (Exception e) when (e is OcrPreviewException or IOException or ArgumentException)
+        {
+            PreviewText = $"OCR preview unavailable: {e.Message}";
+            await StopOcrAsync();
+        }
+        finally
+        {
+            _previewBusy = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    private async Task StopOcrAsync()
+    {
+        if (_ocr is { } ocr)
+        {
+            _ocr = null;
+            await ocr.DisposeAsync();
+        }
+    }
+
+    public ValueTask DisposeAsync() => new(StopOcrAsync());
+
+    /// <summary>ANALYZER_OCR_SERVICE, next to the app, or (development) target/release above it.</summary>
+    private static string? FindOcrService()
+    {
+        const string name = "analyzer-ocr-service.exe";
+        if (Environment.GetEnvironmentVariable("ANALYZER_OCR_SERVICE") is { Length: > 0 } configured)
+            return File.Exists(configured) ? configured : null;
+        var local = Path.Combine(AppContext.BaseDirectory, name);
+        if (File.Exists(local))
+            return local;
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "target", "release", name);
+            if (File.Exists(candidate))
+                return candidate;
+        }
+        return null;
     }
 
     /// <summary>Development convenience: the repository's tracked profiles folder above the executable.</summary>

@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.95"
 
 [features]
-medium = ["dep:oar-ocr", "dep:image", "dep:sha2", "dep:ort", "dep:analyzer-windows-ocr"]
+medium = ["dep:oar-ocr", "dep:image", "dep:sha2", "dep:ort", "dep:analyzer-windows-ocr", "dep:serde_json"]
 
 [dependencies]
 analyzer-core = { path = "../analyzer-core" }
@@ -13,6 +13,7 @@ oar-ocr = { version = "=0.11.2", optional = true, default-features = false, feat
 ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["copy-dylibs"] }
 image = { version = "0.25", optional = true, default-features = false }
 sha2 = { version = "0.10", optional = true }
+serde_json = { version = "1", optional = true }
 
 
 analyzer-windows-ocr = { path = "../analyzer-windows-ocr", optional = true }
@@ -31,4 +32,8 @@ required-features = ["medium"]
 
 [[example]]
 name = "representative"
+required-features = ["medium"]
+
+[[bin]]
+name = "analyzer-ocr-service"
 required-features = ["medium"]

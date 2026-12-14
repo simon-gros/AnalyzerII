@@ -22,6 +22,7 @@ public partial class CalibrationWindow : Window
                     MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 e.Cancel = true;
         };
+        Closed += async (_, _) => await ViewModel.DisposeAsync(); // stops the OCR preview service
     }
 
     public CalibrationViewModel ViewModel { get; } = new();

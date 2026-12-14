@@ -70,6 +70,17 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
+                <TextBlock Style="{StaticResource Label}" Text="OCR preview (selected region, this frame)" />
+                <DockPanel>
+                    <TextBlock Text="Scale" Foreground="#AAB6C4" Width="60" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding PreviewScale, UpdateSourceTrigger=LostFocus}" Width="40" HorizontalAlignment="Left" AutomationProperties.Name="OCR preview scale" />
+                </DockPanel>
+                <WrapPanel Margin="0,6,0,0">
+                    <Button Content="Preview OCR" Command="{Binding PreviewCommand}" />
+                    <Button Content="OCR models..." Command="{Binding OpenModelsCommand}" />
+                </WrapPanel>
+                <TextBlock Text="{Binding ModelsLabel}" Foreground="#AAB6C4" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding PreviewText}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 <TextBlock Style="{StaticResource Label}" Text="Diagnostics" />
                 <TextBlock Text="{Binding Diagnostics}" TextWrapping="Wrap" />
 

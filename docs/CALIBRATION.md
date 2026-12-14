@@ -1,6 +1,6 @@
 # Calibration (P04.03)
 
-Status: slices 1-3. Profile bridge, editor model and WPF editor are implemented. The OCR value/confidence preview is pending. Live capture preview is pending; the editor works on recordings.
+Status: slices 1-4. Profile bridge, editor model, WPF editor and OCR value/confidence preview are implemented. Live capture preview is pending; the editor works on recordings.
 
 ## Model
 
@@ -36,3 +36,8 @@ Main window > **Profiles / Calibration**, or for development `AnalyzerII.Desktop
 - Diagnostics show the chain, exact/scaled state, or the first error with field path and source. **Save local** writes `%LOCALAPPDATA%\AnalyzerII\profiles\overrides\<id>.json` and refuses the tracked folder. Import refuses stale overrides, export refuses the tracked folder, and **Reset** discards edits. Closing with unsaved changes asks first.
 
 Verified 2026-12-14: Release build with warnings as errors. Launched with `--calibrate` on a local 3840x2036 recording and the `demo-scaled` profile, then captured with `analyzer-capture shot`. Frame 20 rendered, the chain and scale 509/270 were reported, and the `meter` overlay was placed at 158,121 604x181, which matches the rounding rule by hand. Pointer gestures were not exercised by automation; their effect is covered by the `CalibrationDraft` tests.
+**OCR preview:** select a region and press **Preview OCR**. The region's laid-out rectangle on the current frame is sent to `analyzer-ocr-service` (docs/OCR.md, "Preview service") at the chosen scale (1-4). The panel shows the text, the single parsed number (or none), the minimum confidence, latency, provider and frame. Models come from `ANALYZER_OCR_MODELS` or **OCR models...**. The service is found via `ANALYZER_OCR_SERVICE`, next to the app, or `target/release` above it (development). It starts on first use and stops when the window closes. Service failures are shown and never affect editing.
+
+**Saved overrides** at the default path load automatically when a profile is selected. A stale or invalid saved file is reported and left unchanged, and editing starts empty.
+
+Verified 2026-12-14 with UI Automation (no pointer emulation). A temporary override saved through `CalibrationDraft` (adopted 3840x2036 reference, `meter` on the coordinate box, sampled anchor) auto-loaded. Selecting `region meter` and invoking **Preview OCR** on frame 20 showed `'43.8, 25.9'`, number none, min confidence 0.957, 324 ms. Closing the window left no service process. The temporary override was removed afterwards.

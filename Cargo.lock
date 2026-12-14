@@ -93,6 +93,7 @@ dependencies = [
  "image",
  "oar-ocr",
  "ort",
+ "serde_json",
  "sha2",
  "strsim",
 ]

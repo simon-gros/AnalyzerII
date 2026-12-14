@@ -2,6 +2,7 @@
 use crate::frame::{FrameDescriptor, FrameError, Region, RegionError, RegionView};
 
 pub mod region;
+pub mod service;
 
 pub const OCR_CONTRACT_VERSION: u32 = 1;
 

@@ -3,6 +3,7 @@
 pub mod events;
 pub mod frame;
 pub mod ocr;
+pub mod pixels;
 pub mod session;
 
 /// Parse a finite numeric observation; absent or invalid input is unknown.

@@ -34,7 +34,7 @@ Wide workspace (illustrative, not measured breakpoints):
 +-----------+-----------------------------------------------------------+
 | Overview  | HEALTH / target / freshness | THREAT | ABILITIES          |
 | Combat    |-----------------------------------------------------------|
-| Activities| XP / h    Gold / h     Drops / h     Level / goal          |
+| Activities| XP / h    Time to Level    Gold / h    Drops / h          |
 | Progress  |------------------------------+----------------------------|
 | Economy   | Earnings trends              | Activity / contextual      |
 | Reference | selectable item series       | reminders / reference      |
@@ -46,7 +46,7 @@ Wide workspace (illustrative, not measured breakpoints):
 +-----------------------------------------------------------------------+
 ```
 
-This is a hierarchy, not a requirement to fit every future value at once. Existing IDs and features remain; group cards and use compact strips/summary + drill-down. First screen should prioritize session controls, observed player vitals, relevant threat and ability state, core progression and earnings, and latest meaningful events; move technical metadata to details. A consistent compact monitoring strip remains visible when navigating to other main-workspace pages. No second capture subscription per panel. Overview is the clean default on first launch; retain last-view preference (an optional explicit return-to-Overview setting can be added later if useful).
+This is a hierarchy, not a requirement to fit every future value at once. Existing IDs and features remain; group cards and use compact strips/summary + drill-down. First screen should prioritize session controls, observed player vitals, relevant threat and ability state, core progression and earnings (EXP/hour and adjacent estimated Time to Level, remaining XP and rate window), and latest meaningful events; move technical metadata to details. A consistent compact monitoring strip remains visible when navigating to other main-workspace pages. No second capture subscription per panel. Overview is the clean default on first launch; retain last-view preference (an optional explicit return-to-Overview setting can be added later if useful).
 
 At wide widths arrange compact combat summary across top and main chart/activity columns. At narrower effective DIP widths (including high Windows DPI), collapse sidebar and stack or tab secondary content, use bounded local scroll for lists and preserve access to essential controls without horizontal clipping. At small restored size, prioritize source/status and stop/pause plus selected view; not all cards must fit without scroll. Reuse CardColumns; choose and test actual breakpoints based on available content width, not physical monitor pixels. Chart/activity grid currently hardcodes a 230 DIP minimum for the right column; adapt it rather than force two columns at all sizes. Avoid nested unbounded scroll and repeated full view rebuilds. Keep high contrast, keyboard focus, screen-reader names and meaningful noncolor labels.
 

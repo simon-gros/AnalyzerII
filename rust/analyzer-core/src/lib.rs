@@ -7,6 +7,7 @@ pub mod health;
 pub mod ocr;
 pub mod pixels;
 pub mod profile;
+pub mod progression;
 pub mod session;
 pub mod threat;
 

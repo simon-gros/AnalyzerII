@@ -33,7 +33,7 @@ The following is the **planned player experience**. Individual features become a
 
 ### 📈 Leveling & progress
 
-Track experience per hour, levels, milestones and personal goals. Find candidate ability ranks to learn when visiting your class trainer.
+Track experience per hour, estimated time to the next level, levels, milestones and personal goals. Find candidate ability ranks to learn when visiting your class trainer.
 
 </td>
 <td width="50%" valign="top">

@@ -121,6 +121,11 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 - Offline exact-reference inspector and regression test added; runtime integration, current build compatibility, observed profile matching, goals and metrics remain pending. No new live acceptance or Windows tests; original reference packs unchanged. Prior counts describe original two packs; supplement adds one NPC definition and four source entries.
 - Next remains A1/A2, then A3/A4 as above; independent reference/profile testing useful while live access blocked.
 
+## Time to Level metric (2026-12-14)
+
+- Added pure Rust P16 arithmetic helper and unit tests; requirement integrated into P16/P32/P08, Overview, Progression, Earnings & Drops and Combat. The calculation uses current-level remaining XP and paired qualified rolling EXP/hour; UI/source integration remains pending A3. No new phase or duplicate rate engine.
+- Static review only in this commit; Rust workspace tests, Windows build and actual game validation not executed. No measured ETA claimed.
+
 ## Future handoff format
 
 Append a short entry with date, task ID, commit/branch, implementation status and changed paths; commands and actual results; relevant acceptance evidence; limitations/blocked checks; next eligible queue item. Update the status row only when warranted. Move detailed logs to [Development History](DEVELOPMENT_HISTORY.md) when they exceed the needs of the next coding task. Do not append a second roadmap or repeat all prior results.

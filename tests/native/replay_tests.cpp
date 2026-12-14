@@ -302,7 +302,12 @@ void fixture_tests(const fs::path& dir) {
     std::ifstream in(dir / "expected.tsv");
     std::vector<std::string> expected;
     for (std::string line; std::getline(in, line);)
-        if (!line.empty() && line.front() != '#') expected.push_back(line);
+        if (!line.empty() && line.front() != '#') {
+            // Columns 1-5; later columns (luma_sum) are checked by the ABI tests.
+            std::size_t end = 0;
+            for (int tabs = 0; tabs < 5 && end != std::string::npos; ++tabs) end = line.find('\t', end == 0 ? 0 : end + 1);
+            expected.push_back(line.substr(0, end));
+        }
     expect(expected.size() == 5, "expected.tsv has 5 frames");
     const auto first = replay_digests(dir);
     expect(first == expected, "replay matches the independently computed digests");

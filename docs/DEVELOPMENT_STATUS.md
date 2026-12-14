@@ -19,7 +19,9 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P01.01 | DONE - frame descriptor, regions, bounds and ordering contract v1 (C++ and Rust, shared fixture) |
 | P01.02 | DONE - NDJSON event stream contract v1 (Rust producer, C# consumer, shared fixtures) |
 | P01.03 | DONE - offline replay: strict BMP decoder, versioned manifest, deterministic player, analyzer-replay tool |
-| P01.04-P09 | TODO |
+| P01.04 | DONE - versioned C ABI (rust/analyzer-ffi, analyzer_core.h), C++ CoreSession, cross-language tests |
+| P01 gate | DONE - identical replay input gives identical ordered events (golden file, C++ and C# checks); invalid frames rejected; replay needs no external application or OCR download |
+| P02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -71,8 +73,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P01.04: initial C ABI between native and Rust with opaque handles, explicit ownership, buffer-size negotiation, panic containment and a version check, plus cross-language integration tests (frames from the replay source passed to Rust). Then the P01 gate: identical fixture input produces identical ordered semantic events. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P01 is complete. Next, per the roadmap sequence: start P21.01/P21.02 (reuse/provenance audit and shared interface design), P35.01-P35.03 (class evidence and knowledge contracts on top of docs/EVENTS.md) and P30 experiment design alongside P02.01 (C++ Frame/Region/Backend abstractions, selectable windows, physical client pixels with per-monitor DPI) and P04 profile schema. P08.01/P08.02 may proceed in parallel with P02 now that the data contracts are stable. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P01.04 and P01 gate / main
+- State: DONE.
+- Changes and paths: docs/ABI.md. Rust: analyzer-core session.rs (AnalysisSession: frame validation and ordering, bounded 1024-event queue with a reserved end slot, mean-luma observation via integer Rec. 601, events validated before queuing); new crate rust/analyzer-ffi (staticlib; all unsafe code; opaque session handles, ABI version check, struct_size-versioned frame descriptor, borrowed pixels, buffer-size negotiation for events, catch_unwind on every export with session poisoning, analyzer_debug_panic test hook). C: include/analyzer/analyzer_core.h. C++: include/analyzer/pipeline.hpp + src/native/pipeline.cpp (CoreSession RAII, replay_events), analyzer-replay --events. CMake builds the Rust library with cargo (release/dev per configuration) and links it with its native system libraries; CMAKE_MSVC_RUNTIME_LIBRARY = MultiThreadedDLL for all configurations. tools/FixtureGen adds an independent luma_sum oracle column to expected.tsv; tests/fixtures/replay/basic/expected_events.ndjson is the golden event stream. tests/native/ffi_tests.cpp (CTest native.ffi); tests/managed/ReplayEventTests.cs.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> all steps pass; CTest 5/5; cargo test 17 passed (6 new session tests); managed smoke 47 measurement + 162 event cases + 5 replay observations. .\scripts\check.ps1 -Configuration Debug -Only native,managed -Clean -> pass, no linker warnings. Mean luma of all 5 replay frames equals the FixtureGen oracle bit-exactly in C++ and C#. Negative check: altering one golden value fails both native.ffi and the managed smoke test.
+- Acceptance criteria evidence (P01 gate): identical fixture input produces identical ordered events (two runs equal and byte-identical to the golden file); invalid frames are rejected at the replay, frame-contract and ABI layers; replay needs no external application or OCR download.
+- Risks / skipped tests / blockers: the managed side reads events from a file; the live process boundary (Rust/C++ to C#) is P08 work. analyzer_debug_panic ships in the library for now. Hosted CI not run (billing).
+- Next unblocked task: P02.01 with P21.01/P21.02 and P35.01-P35.03 design.
 
 - Date / task ID / branch or commit: 2026-12-14 / P01.03 / main
 - State: DONE (BMP only; PNG not supported yet).

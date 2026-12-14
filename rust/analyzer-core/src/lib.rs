@@ -2,6 +2,7 @@
 
 pub mod events;
 pub mod frame;
+pub mod session;
 
 /// Parse a finite numeric observation; absent or invalid input is unknown.
 pub fn parse_measurement(input: &str) -> Option<f64> {

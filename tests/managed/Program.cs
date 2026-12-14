@@ -9,11 +9,12 @@ if (Measurement.Parse("0") != 0 || Measurement.Parse("12.5") != 12.5
 var failures = new List<string>();
 var measurementCases = MeasurementContract(failures);
 var eventCases = EventTests.Run(failures);
+var replayObservations = ReplayEventTests.Run(failures);
 
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core).");
 
 static int MeasurementContract(List<string> failures)
 {

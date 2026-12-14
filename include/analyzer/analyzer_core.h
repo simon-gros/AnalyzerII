@@ -1,0 +1,91 @@
+/* C ABI of the Rust analysis core (P01.04). Contract: docs/ABI.md.
+ * Implemented by rust/analyzer-ffi; plain C so any language can bind to it. */
+#ifndef ANALYZER_CORE_H
+#define ANALYZER_CORE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define ANALYZER_ABI_VERSION 1u
+
+typedef int32_t analyzer_status;
+#define ANALYZER_OK 0
+#define ANALYZER_NO_EVENT 1
+#define ANALYZER_ERR_NULL_ARGUMENT (-1)
+#define ANALYZER_ERR_INVALID_ARGUMENT (-2)
+#define ANALYZER_ERR_VERSION_MISMATCH (-3)
+#define ANALYZER_ERR_INVALID_FRAME (-4)
+#define ANALYZER_ERR_OUT_OF_ORDER (-5)
+#define ANALYZER_ERR_BUFFER_TOO_SMALL (-6)
+#define ANALYZER_ERR_QUEUE_FULL (-7)
+#define ANALYZER_ERR_INVALID_STATE (-8)
+#define ANALYZER_ERR_PANIC (-9)
+
+/* Session modes (event field "mode"). */
+#define ANALYZER_MODE_LIVE 0u
+#define ANALYZER_MODE_REPLAY 1u
+#define ANALYZER_MODE_SYNTHETIC 2u
+
+/* End reasons (event field "reason"). */
+#define ANALYZER_END_STOPPED 0u
+#define ANALYZER_END_OF_STREAM 1u
+#define ANALYZER_END_SOURCE_LOST 2u
+#define ANALYZER_END_ERROR 3u
+
+/* Frame descriptor, see docs/FRAME_CONTRACT.md. Set struct_size to sizeof(analyzer_frame_desc)
+ * and reserved to 0. 40 bytes, no padding. */
+typedef struct analyzer_frame_desc {
+    uint32_t struct_size;
+    uint32_t format; /* 1 = BGRA8 */
+    uint64_t frame_id;
+    uint64_t monotonic_ns;
+    uint32_t width;
+    uint32_t height;
+    uint32_t stride_bytes;
+    uint32_t reserved;
+} analyzer_frame_desc;
+
+/* Opaque session handle. One thread at a time per session. */
+typedef struct analyzer_session analyzer_session;
+
+uint32_t analyzer_abi_version(void);
+
+/* Static NUL-terminated name of a status, for diagnostics. Never NULL; do not free. */
+const char* analyzer_status_name(analyzer_status status);
+
+/* Creates a session and queues its session.started event. Pass ANALYZER_ABI_VERSION.
+ * Strings are UTF-8 with explicit lengths (no NUL needed). On failure *out_session is NULL. */
+analyzer_status analyzer_session_create(uint32_t abi_version, const char* session_id, size_t session_id_len,
+                                        const char* profile_id, size_t profile_id_len, uint32_t mode,
+                                        uint64_t start_monotonic_ns, analyzer_session** out_session);
+
+/* Frees the session and unread events. NULL is ignored. Do not use the handle afterwards. */
+void analyzer_session_destroy(analyzer_session* session);
+
+/* Validates the frame and queues its observations. Pixels are only read during the call;
+ * the caller keeps ownership. ANALYZER_ERR_QUEUE_FULL: read events, then submit again. */
+analyzer_status analyzer_session_submit_frame(analyzer_session* session, const analyzer_frame_desc* desc,
+                                              const uint8_t* pixels, size_t pixels_len);
+
+/* Queues session.ended; the session then accepts no more frames. */
+analyzer_status analyzer_session_finish(analyzer_session* session, uint32_t reason, uint64_t monotonic_ns);
+
+/* Copies the next event (one NDJSON line, no newline, no NUL) into buffer and removes it.
+ * If buffer_len is too small: nothing is removed, *out_len = required size,
+ * ANALYZER_ERR_BUFFER_TOO_SMALL. If no event is queued: *out_len = 0, ANALYZER_NO_EVENT. */
+analyzer_status analyzer_session_next_event(analyzer_session* session, char* buffer, size_t buffer_len,
+                                            size_t* out_len);
+
+/* Test hook: panics inside the library to prove containment. Returns ANALYZER_ERR_PANIC and
+ * poisons session (if not NULL): later calls on it return ANALYZER_ERR_INVALID_STATE. */
+analyzer_status analyzer_debug_panic(analyzer_session* session);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* ANALYZER_CORE_H */

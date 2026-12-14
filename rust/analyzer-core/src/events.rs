@@ -314,7 +314,8 @@ fn invalid_utf8(_: std::str::Utf8Error) -> LineError {
 // ---------------------------------------------------------------------------
 // Field readers.
 
-fn is_id(s: &str) -> bool {
+/// Whether `s` is a valid id (docs/EVENTS.md, "Field types").
+pub fn is_id(s: &str) -> bool {
     let b = s.as_bytes();
     !b.is_empty()
         && b.len() <= MAX_ID_BYTES

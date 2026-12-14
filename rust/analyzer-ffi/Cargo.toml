@@ -1,0 +1,13 @@
+[package]
+name = "analyzer-ffi"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "C ABI over analyzer-core (P01.04). See docs/ABI.md and include/analyzer/analyzer_core.h."
+
+[lib]
+path = "src/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+analyzer-core = { path = "../analyzer-core" }

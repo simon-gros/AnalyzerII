@@ -1,0 +1,83 @@
+# Native/Rust C ABI
+
+Status: version 1 (P01.04). Header: `include/analyzer/analyzer_core.h` (plain C). Implementation: `rust/analyzer-ffi` (all `unsafe` code lives here) over the safe `AnalysisSession` in `rust/analyzer-core/src/session.rs`. C++ wrapper: `include/analyzer/pipeline.hpp` (`CoreSession`, `replay_events`). CMake builds the Rust static library with cargo and links it; no DLL is involved.
+
+## Versioning
+
+`ANALYZER_ABI_VERSION` (currently 1) is compiled into callers from the header. `analyzer_abi_version()` returns the library's version, and `analyzer_session_create` refuses any other version with `ANALYZER_ERR_VERSION_MISMATCH`. Incompatible changes bump the version. `analyzer_frame_desc` starts with `struct_size`: the library rejects descriptors smaller than version 1 (40 bytes) and ignores trailing bytes of larger ones, so fields can be appended without a version bump. `reserved` must be 0.
+
+## Handles and ownership
+
+- `analyzer_session*` is opaque. It is created by `analyzer_session_create`, owned by the caller and freed exactly once with `analyzer_session_destroy` (NULL is ignored). Using a handle after destroy is undefined behaviour.
+- Strings are passed as UTF-8 pointer and length; no NUL is needed and the library copies what it keeps. A NULL pointer is allowed only with length 0.
+- Frame pixels are borrowed for the duration of `analyzer_session_submit_frame` only; the caller keeps ownership.
+- Event text is copied into a caller-provided buffer; the library never hands out pointers to its own memory, except the static strings from `analyzer_status_name`.
+- No language-specific objects cross the boundary.
+
+## Threading
+
+One thread at a time per session. Different sessions may be used on different threads concurrently. Functions do not block and do not call back into the caller.
+
+## Calls
+
+| Function | Purpose |
+| --- | --- |
+| `analyzer_abi_version()` | Library ABI version. |
+| `analyzer_status_name(status)` | Static name of a status, for diagnostics. |
+| `analyzer_session_create(version, session_id, len, profile_id, len, mode, start_monotonic_ns, &out)` | Creates a session and queues `session.started`. Ids follow the event id rules; `mode` is live, replay or synthetic. |
+| `analyzer_session_submit_frame(s, &desc, pixels, len)` | Validates the frame ([frame contract](FRAME_CONTRACT.md) and ordering) and queues its observations. |
+| `analyzer_session_finish(s, reason, monotonic_ns)` | Queues `session.ended`; no frames are accepted afterwards. |
+| `analyzer_session_next_event(s, buffer, len, &out_len)` | Moves the next event into `buffer` (size negotiation below). |
+| `analyzer_session_destroy(s)` | Frees the session and unread events. |
+| `analyzer_debug_panic(s)` | Test hook that panics inside the library to verify containment. Release packaging (P10) may remove it. |
+
+Events are NDJSON lines following the [event stream contract](EVENTS.md); every line is validated by the producer before it is queued.
+
+## Buffer size negotiation
+
+`analyzer_session_next_event` writes one event, as UTF-8 without newline or NUL, and sets `*out_len` to its length:
+
+- No event queued: `*out_len = 0`, returns `ANALYZER_NO_EVENT`.
+- `buffer_len` too small (including a NULL buffer with length 0): nothing is consumed or written, `*out_len` = required bytes, returns `ANALYZER_ERR_BUFFER_TOO_SMALL`. Grow the buffer and call again.
+- Otherwise exactly `*out_len` bytes are written, the event is removed and `ANALYZER_OK` is returned.
+
+## Back-pressure
+
+At most 1024 events are queued; one slot is always kept for `session.ended`. When the queue is full, `submit_frame` returns `ANALYZER_ERR_QUEUE_FULL` without consuming the frame; read events and submit it again. `finish` always fits.
+
+## Status codes
+
+| Code | Value | Meaning |
+| --- | --- | --- |
+| `ANALYZER_OK` | 0 | Success. |
+| `ANALYZER_NO_EVENT` | 1 | No event queued. |
+| `ANALYZER_ERR_NULL_ARGUMENT` | -1 | A required pointer is NULL. |
+| `ANALYZER_ERR_INVALID_ARGUMENT` | -2 | Bad id, UTF-8, mode, reason, descriptor size or reserved field, or a frame id above 2^53-1. |
+| `ANALYZER_ERR_VERSION_MISMATCH` | -3 | Caller and library ABI versions differ. |
+| `ANALYZER_ERR_INVALID_FRAME` | -4 | The frame breaks the frame contract (format, size, stride, truncated pixels). |
+| `ANALYZER_ERR_OUT_OF_ORDER` | -5 | Frame id not increasing, or time earlier than the previous frame or session start. |
+| `ANALYZER_ERR_BUFFER_TOO_SMALL` | -6 | See negotiation. |
+| `ANALYZER_ERR_QUEUE_FULL` | -7 | See back-pressure. |
+| `ANALYZER_ERR_INVALID_STATE` | -8 | Session finished or poisoned. |
+| `ANALYZER_ERR_PANIC` | -9 | A panic was caught inside the library. |
+
+Rejected calls leave the session unchanged.
+
+## Panic containment
+
+Every exported function runs inside `catch_unwind`, so a Rust panic never unwinds into C or C++. The call returns `ANALYZER_ERR_PANIC` and the session is poisoned: every later call except `destroy` returns `ANALYZER_ERR_INVALID_STATE`. The panic message goes to stderr.
+
+## First analysis: mean luma
+
+Each submitted frame produces one `observation` with `signal_id` `frame.mean_luma`, `source` `pixel`, `entity_id` `capture`, `unit` `luma`, `quality` `valid`, `confidence` 1 and detector `frame_stats` v1. The value is the mean of the integer Rec. 601 luma `(77 R + 150 G + 29 B + 128) >> 8` over all pixels (row padding excluded), computed in integers and divided once in double precision, so every implementation gets the same value. `monotonic_ms` and `observed_at_ms` are the frame's `monotonic_ns` divided by 1 000 000.
+
+## Build
+
+CMake runs `cargo build -p analyzer-ffi --locked` (release for Release, dev for Debug) into `<build dir>/cargo` and links `analyzer_ffi.lib` with the system libraries reported by `cargo rustc -- --print native-static-libs`. Because Rust links the release CRT, all C++ configurations use `/MD`.
+
+## Tests
+
+- `tests/native/ffi_tests.cpp` (CTest `native.ffi`): version, status names, creation errors, NULL handling, size negotiation, frame validation, forward-compatible descriptor size, ordering, finish, back-pressure, panic containment and poisoning, and the replay pipeline.
+- The pipeline replays `tests/fixtures/replay/basic` through the ABI twice, requires identical output equal to `expected_events.ndjson`, and checks every mean luma bit-exactly against the `luma_sum` column that `tools/FixtureGen` computes independently.
+- `tests/managed/ReplayEventTests.cs` validates the same golden stream with the C# consumer and checks the same values: C++ replay to Rust analysis to C# session model, end to end.
+- `rust/analyzer-core/src/session.rs` unit-tests the session logic without the ABI.

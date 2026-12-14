@@ -1,6 +1,6 @@
-# frame_id	monotonic_ns	width	height	fnv1a64 of BGRA8 top-down pixels (computed by tools/FixtureGen, not by the decoder)
-1	0	5	3	57fea814d3ca1bca
-2	33333333	5	3	0d37608523cf7657
-3	66666666	5	3	ae2449050687e468
-5	66666666	5	3	aa401466cc64bf85
-6	200000000	6	2	9b63aa42f11e0c16
+# frame_id	monotonic_ns	width	height	fnv1a64 of BGRA8 top-down pixels	luma_sum = sum of (77R + 150G + 29B + 128) >> 8 (both computed by tools/FixtureGen, not by the code under test)
+1	0	5	3	57fea814d3ca1bca	873
+2	33333333	5	3	0d37608523cf7657	961
+3	66666666	5	3	ae2449050687e468	1050
+5	66666666	5	3	aa401466cc64bf85	1136
+6	200000000	6	2	9b63aa42f11e0c16	777

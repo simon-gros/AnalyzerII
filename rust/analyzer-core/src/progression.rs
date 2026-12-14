@@ -63,10 +63,7 @@ mod tests {
             (Some(100), Some(100)),
             (Some(101), Some(100)),
         ] {
-            assert_eq!(
-                time_to_level_seconds(current, required, Some(3600.0)),
-                None
-            );
+            assert_eq!(time_to_level_seconds(current, required, Some(3600.0)), None);
         }
         assert_eq!(
             time_to_level_seconds(Some(0), Some(u64::MAX), Some(f64::MIN_POSITIVE)),

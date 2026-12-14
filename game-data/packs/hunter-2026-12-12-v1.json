@@ -1,0 +1,3803 @@
+{
+  "schema_version": 1,
+  "pack_id": "hunter-2026-12-12-v1",
+  "edition": "forever",
+  "locale": "en-US",
+  "retrieved": "2026-12-14",
+  "as_of": "2026-12-12",
+  "source_build": "1.60.1.70755",
+  "compatibility": "reference_only_until_build_review",
+  "coverage": "partial Hunter class/companion rank schedule; incomplete talents, trainer offers, IDs and mechanics; no live character state",
+  "sources": [
+    {
+      "id": "tf-export",
+      "url": "https://talentsforever.com/export/hunter.json",
+      "title": "Talents Forever Hunter export",
+      "retrieved": "2026-12-14",
+      "as_of": "2026-12-12",
+      "build": "1.60.1.70755",
+      "license": "CC BY 4.0 for compilation/factual data; excludes Blizzard text/art",
+      "note": "Manually normalized spellbook.levels facts; base client data, later hotfixes may differ; Hunter trainer availability not fully checked."
+    },
+    {
+      "id": "wh-class",
+      "url": "https://www.wowhead.com/forever/class=3/hunter",
+      "title": "Wowhead class reference",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference; no bulk export rights asserted",
+      "note": "Class and companion mechanics."
+    },
+    {
+      "id": "wh-guide",
+      "url": "https://www.wowhead.com/forever/guide/classes/hunter/leveling-guide",
+      "title": "Wowhead Hunter leveling guide",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference; no copied prose",
+      "note": "Training and level 10 class quest."
+    },
+    {
+      "id": "wh-mm",
+      "url": "https://www.wowhead.com/forever/guide/classes/hunter/marksmanship/dps-leveling-tips",
+      "title": "Wowhead Marksmanship leveling reference",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Selected trainer-level cross-checks; discrepancies preserved."
+    },
+    {
+      "id": "wh-arcane",
+      "url": "https://www.wowhead.com/forever/spell=3044/arcane-shot",
+      "title": "Wowhead Arcane Shot",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Rank 1 spell details."
+    },
+    {
+      "id": "wh-aimed",
+      "url": "https://www.wowhead.com/forever/spell=19434/aimed-shot",
+      "title": "Wowhead Aimed Shot",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Rank 1 spell details."
+    },
+    {
+      "id": "wh-serpent",
+      "url": "https://www.wowhead.com/forever/changes/spellbook/hunter/serpent-sting",
+      "title": "Wowhead Serpent Sting spellbook comparison",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Rank 1 values; no rank-specific canonical ID assigned."
+    },
+    {
+      "id": "wh-lacerate",
+      "url": "https://www.wowhead.com/forever/spell=1299332/lacerate",
+      "title": "Wowhead Lacerate record",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Database lists ranks; trainer availability uncertain."
+    },
+    {
+      "id": "wh-deep",
+      "url": "https://www.wowhead.com/classic/news/druid-and-hunter-class-deep-dives-in-world-of-warcraft-forever-383190",
+      "title": "Wowhead class deep dive coverage",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Public factual reference",
+      "note": "Baseline Aimed Shot at 20."
+    },
+    {
+      "id": "atlas",
+      "url": "https://wowforevercompass.com/class-guides/hunter/spells-by-level/",
+      "title": "Forever Atlas trainer schedule comparison",
+      "retrieved": "2026-12-14",
+      "as_of": "2026-12-13",
+      "build": "1.60.1.71346",
+      "license": "CC BY 4.0 adapted factual data; excludes game text/art",
+      "note": "Later client comparison identifies three mismatched pet rank level values."
+    }
+  ],
+  "classes": [
+    {
+      "key": "hunter",
+      "name": "Hunter",
+      "source": "wh-class",
+      "specializations": [
+        "Beast Mastery",
+        "Marksmanship",
+        "Survival"
+      ],
+      "max_level": 60,
+      "companion_unlock": {
+        "level": 10,
+        "acquisition": "class_quest",
+        "source": "wh-guide"
+      },
+      "provider_id": 3
+    }
+  ],
+  "abilities": [
+    {
+      "key": "hunter:class:scare-beast",
+      "class_key": "hunter",
+      "name": "Scare Beast",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 14,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 46,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:mend-pet",
+      "class_key": "hunter",
+      "name": "Mend Pet",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 28,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 44,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 52,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aspect-of-the-beast",
+      "class_key": "hunter",
+      "name": "Aspect of the Beast",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 50,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aspect-of-the-hawk",
+      "class_key": "hunter",
+      "name": "Aspect of the Hawk",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 18,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 28,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 38,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 48,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aspect-of-the-wild",
+      "class_key": "hunter",
+      "name": "Aspect of the Wild",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 46,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 56,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:hunter-s-mark",
+      "class_key": "hunter",
+      "name": "Hunter's Mark",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 6,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 22,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:serpent-sting",
+      "class_key": "hunter",
+      "name": "Serpent Sting",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 4,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": {
+            "source": "wh-serpent",
+            "resource": "mana",
+            "cost_value": 15,
+            "cost_unit": "absolute",
+            "range_max_yards": 35,
+            "cast_ms": 0,
+            "duration_ms": 15000,
+            "school": "nature",
+            "total_periodic_damage": 15
+          }
+        },
+        {
+          "rank": 2,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 18,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 26,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 34,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 42,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 50,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 9,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:viper-sting",
+      "class_key": "hunter",
+      "name": "Viper Sting",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 46,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 56,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:volley",
+      "class_key": "hunter",
+      "name": "Volley",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 50,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:arcane-shot",
+      "class_key": "hunter",
+      "name": "Arcane Shot",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 6,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": 3044,
+          "detail": {
+            "source": "wh-arcane",
+            "resource": "mana",
+            "cost_value": 11,
+            "cost_unit": "percent_base",
+            "range_min_yards": 8,
+            "range_max_yards": 35,
+            "cast_ms": 0,
+            "cooldown_ms": 6000,
+            "gcd_ms": 1500,
+            "school": "arcane",
+            "base_damage": 18,
+            "requires": "ranged_weapon"
+          }
+        },
+        {
+          "rank": 2,
+          "required_level": 12,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 28,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 44,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 52,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:distracting-shot",
+      "class_key": "hunter",
+      "name": "Distracting Shot",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 50,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aimed-shot",
+      "class_key": "hunter",
+      "name": "Aimed Shot",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": 19434,
+          "detail": {
+            "source": "wh-aimed",
+            "resource": "mana",
+            "cost_value": 75,
+            "cost_unit": "absolute",
+            "range_min_yards": 8,
+            "range_max_yards": 35,
+            "cast_ms": 2000,
+            "cooldown_ms": 6000,
+            "gcd_ms": 1500,
+            "school": "physical",
+            "bonus_weapon_damage": 40,
+            "requires": "ranged_weapon",
+            "shared_cooldown_with": "Multi-Shot"
+          }
+        },
+        {
+          "rank": 2,
+          "required_level": 28,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 44,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 52,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:wing-clip",
+      "class_key": "hunter",
+      "name": "Wing Clip",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 38,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:disengage",
+      "class_key": "hunter",
+      "name": "Disengage",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 34,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 48,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:raptor-strike",
+      "class_key": "hunter",
+      "name": "Raptor Strike",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "character",
+          "acquisition": "starting",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 8,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 16,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 24,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 32,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 48,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 56,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:mongoose-bite",
+      "class_key": "hunter",
+      "name": "Mongoose Bite",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 16,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 44,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:freezing-trap",
+      "class_key": "hunter",
+      "name": "Freezing Trap",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:immolation-trap",
+      "class_key": "hunter",
+      "name": "Immolation Trap",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 16,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 26,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 46,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 56,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:explosive-trap",
+      "class_key": "hunter",
+      "name": "Explosive Trap",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 34,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 44,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 54,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "corroborated_reference",
+          "corroboration": [
+            "wh-mm"
+          ],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:talent:trueshot-aura",
+      "class_key": "hunter",
+      "name": "Trueshot Aura",
+      "tree": "Marksmanship",
+      "scope": "talent",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 25,
+          "level_scope": "character",
+          "acquisition": "talent",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 32,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:talent:counterattack",
+      "class_key": "hunter",
+      "name": "Counterattack",
+      "tree": "Survival",
+      "scope": "talent",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 25,
+          "level_scope": "character",
+          "acquisition": "talent",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 42,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 54,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:talent:summon-hawk",
+      "class_key": "hunter",
+      "name": "Summon Hawk",
+      "tree": "Beast Mastery",
+      "scope": "talent",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 25,
+          "level_scope": "character",
+          "acquisition": "talent",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 36,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 48,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 60,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:talent:sniper-shot",
+      "class_key": "hunter",
+      "name": "Sniper Shot",
+      "tree": "Marksmanship",
+      "scope": "talent",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 40,
+          "level_scope": "character",
+          "acquisition": "talent",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 48,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 58,
+          "level_scope": "character",
+          "acquisition": "talent_rank_upgrade",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:bite",
+      "class_key": "hunter",
+      "name": "Bite",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 8,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 16,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 32,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 56,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:claw",
+      "class_key": "hunter",
+      "name": "Claw",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 8,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 16,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 32,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 56,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:dash",
+      "class_key": "hunter",
+      "name": "Dash",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:dive",
+      "class_key": "hunter",
+      "name": "Dive",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:fire-resistance",
+      "class_key": "hunter",
+      "name": "Fire Resistance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:prowl",
+      "class_key": "hunter",
+      "name": "Prowl",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:frost-resistance",
+      "class_key": "hunter",
+      "name": "Frost Resistance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:arcane-resistance",
+      "class_key": "hunter",
+      "name": "Arcane Resistance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:nature-resistance",
+      "class_key": "hunter",
+      "name": "Nature Resistance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:shadow-resistance",
+      "class_key": "hunter",
+      "name": "Shadow Resistance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:great-stamina",
+      "class_key": "hunter",
+      "name": "Great Stamina",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 10,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 18,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 42,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 9,
+          "required_level": 54,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 10,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:demoralizing-screech",
+      "class_key": "hunter",
+      "name": "Demoralizing Screech",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 8,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 56,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:scorpid-poison",
+      "class_key": "hunter",
+      "name": "Scorpid Poison",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 8,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 56,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:natural-armor",
+      "class_key": "hunter",
+      "name": "Natural Armor",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 10,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 18,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 42,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 8,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 9,
+          "required_level": 54,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 10,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:cower",
+      "class_key": "hunter",
+      "name": "Cower",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 5,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 15,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 25,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 35,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 45,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 55,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:growl",
+      "class_key": "hunter",
+      "name": "Growl",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 10,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 7,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:furious-howl",
+      "class_key": "hunter",
+      "name": "Furious Howl",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 10,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 56,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:lightning-breath",
+      "class_key": "hunter",
+      "name": "Lightning Breath",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:charge",
+      "class_key": "hunter",
+      "name": "Charge",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 1,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 6,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:shell-shield",
+      "class_key": "hunter",
+      "name": "Shell Shield",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:thunderstomp",
+      "class_key": "hunter",
+      "name": "Thunderstomp",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:swipe",
+      "class_key": "hunter",
+      "name": "Swipe",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:pinch",
+      "class_key": "hunter",
+      "name": "Pinch",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:dismember",
+      "class_key": "hunter",
+      "name": "Dismember",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:tendon-rip",
+      "class_key": "hunter",
+      "name": "Tendon Rip",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:mine",
+      "class_key": "hunter",
+      "name": "Mine!",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 10,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 30,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 40,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 50,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:savage-rend",
+      "class_key": "hunter",
+      "name": "Savage Rend",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:web",
+      "class_key": "hunter",
+      "name": "Web",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:dust-cloud",
+      "class_key": "hunter",
+      "name": "Dust Cloud",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:trickster-s-dance",
+      "class_key": "hunter",
+      "name": "Trickster's Dance",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 20,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:companion:sonic-blast",
+      "class_key": "hunter",
+      "name": "Sonic Blast",
+      "tree": "Beast Training",
+      "scope": "companion",
+      "source": "tf-export",
+      "ranks": [
+        {
+          "rank": 1,
+          "required_level": 12,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 2,
+          "required_level": 24,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 3,
+          "required_level": 36,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 4,
+          "required_level": 48,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        },
+        {
+          "rank": 5,
+          "required_level": 60,
+          "level_scope": "companion",
+          "acquisition": "companion_unspecified",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aspect-of-the-monkey",
+      "class_key": "hunter",
+      "name": "Aspect of the Monkey",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 4,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:aspect-of-the-cheetah",
+      "class_key": "hunter",
+      "name": "Aspect of the Cheetah",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 20,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:eagle-eye",
+      "class_key": "hunter",
+      "name": "Eagle Eye",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 14,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:tame-beast",
+      "class_key": "hunter",
+      "name": "Tame Beast",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:call-pet",
+      "class_key": "hunter",
+      "name": "Call Pet",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:dismiss-pet",
+      "class_key": "hunter",
+      "name": "Dismiss Pet",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:feed-pet",
+      "class_key": "hunter",
+      "name": "Feed Pet",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:revive-pet",
+      "class_key": "hunter",
+      "name": "Revive Pet",
+      "tree": "Beast Mastery",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:beast-training",
+      "class_key": "hunter",
+      "name": "Beast Training",
+      "tree": "General",
+      "scope": "class",
+      "source": "wh-guide",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "quest",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:concussive-shot",
+      "class_key": "hunter",
+      "name": "Concussive Shot",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 8,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:multi-shot",
+      "class_key": "hunter",
+      "name": "Multi-Shot",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 18,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:rapid-fire",
+      "class_key": "hunter",
+      "name": "Rapid Fire",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 26,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:flare",
+      "class_key": "hunter",
+      "name": "Flare",
+      "tree": "Marksmanship",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 32,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:track-beasts",
+      "class_key": "hunter",
+      "name": "Track Beasts",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 1,
+          "level_scope": "character",
+          "acquisition": "unknown",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:track-humanoids",
+      "class_key": "hunter",
+      "name": "Track Humanoids",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 10,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:frost-trap",
+      "class_key": "hunter",
+      "name": "Frost Trap",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 28,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    },
+    {
+      "key": "hunter:class:feign-death",
+      "class_key": "hunter",
+      "name": "Feign Death",
+      "tree": "Survival",
+      "scope": "class",
+      "source": "wh-mm",
+      "ranks": [
+        {
+          "rank": 0,
+          "required_level": 30,
+          "level_scope": "character",
+          "acquisition": "trainer_candidate",
+          "confidence": "candidate_reference",
+          "corroboration": [],
+          "provider_id": null,
+          "detail": null
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "ability": "hunter:class:serpent-sting",
+      "rank": 9,
+      "source": "wh-mm",
+      "note": "Wowhead leveling guide omits the level 60 rank shown in export; availability not confirmed."
+    },
+    {
+      "ability": "hunter:class:aspect-of-the-hawk",
+      "rank": 7,
+      "source": "wh-mm",
+      "note": "Wowhead leveling guide omits the level 60 rank shown in export."
+    },
+    {
+      "ability": "hunter:talent:trueshot-aura",
+      "rank": 1,
+      "source": "wh-mm",
+      "note": "Guide lists earliest 30; export lists 25. Talent prerequisite and current eligibility unresolved."
+    },
+    {
+      "ability": "hunter:class:track-beasts",
+      "rank": 0,
+      "source": "atlas",
+      "note": "Published minimum spell level does not necessarily equal trainer offer level; no unconditional training reminder."
+    },
+    {
+      "ability": "hunter:companion:great-stamina",
+      "rank": 1,
+      "source": "atlas",
+      "note": "Export level 10 versus later client table level 1."
+    },
+    {
+      "ability": "hunter:companion:natural-armor",
+      "rank": 1,
+      "source": "atlas",
+      "note": "Export level 10 versus later client table level 1."
+    },
+    {
+      "ability": "hunter:companion:shadow-resistance",
+      "rank": 4,
+      "source": "atlas",
+      "note": "Export level 50 versus later client table level 40."
+    }
+  ]
+}

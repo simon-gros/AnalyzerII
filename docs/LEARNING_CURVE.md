@@ -68,3 +68,7 @@ P35 consumes qualified real-time observations from repeated actual character ses
 ## Ontology-driven learning inputs
 
 Use GAME_ONTOLOGY.md account/character/class/ability-rank/companion/talent scopes. P37 supplies observed trainer, learned rank and proficiency evidence; P22 provides distinct account challenges and per-character allocations; P27 supplies verified companion skill/care transitions. Source-linked class information may suggest a checklist but never mark a character's milestone complete. P35 transfers only compatible knowledge for the sole designated edition/build/ruleset.
+
+## Reference-backed progression
+
+P33.07–P33.09 prepopulate class and rank requirements in the Game Database. P35/P37 need not relearn universal, documented requirements from each character; they use compatible reference facts to propose a checklist and observed evidence to confirm actual learned ranks, prerequisites, trainer costs and outcomes. Never copy a reference candidate into completed character state. See GAME_DATABASE.md.

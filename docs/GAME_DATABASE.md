@@ -1,0 +1,35 @@
+# Game Database — offline reference knowledge and live enrichment
+
+Status: P33.07 first seed/schema and offline builder implemented; runtime integration, complete Hunter coverage and current-build validation pending.
+
+## Purpose
+
+Maintain a versioned, prepopulated single-edition knowledge base, in addition to the live OCR/event ledger and P33 cache. Class/rank requirements, documented spell mechanics, talent prerequisites, trainer locations, companion families, items, NPCs, quests, recipes and other published reference facts need not be rediscovered by OCR or repeatedly downloaded. A curated reference-data authoring workflow may operate without the game running. Live acceptance of player-facing features remains mandatory; reference compilation is an explicitly independent task.
+
+## Layers
+
+| Layer | Contents | Authority |
+| --- | --- | --- |
+| Shipped reference packs | Curated static and patch-scoped definitions, source links, ranks, requirements, mechanics, relationships | Published/reference only; exact version and scope |
+| Local generated reference DB | SQLite projection of selected immutable packs | Local lookup first; no internet required |
+| Runtime enrichment cache | P33 qualified observed-entity lookup, permitted response fields and freshness | Separate from shipped data; later validated promotion to new pack |
+| Live observations | Actual character level, learned skills, HP, cooldown, loot, etc. | Qualified observed state; never overwritten by reference |
+| P35 learning | Measured progression and compatible approved knowledge | Derived from evidence, not copied completion |
+
+Use ontology definition vs instance and character vs account boundaries. A character can meet a documented minimum level without owning a spell; an actual trainer may require a prerequisite or not offer it. Quest, talent, starter, class-trainer and companion acquisition paths differ. Missing, disputed, outdated and unsupported data remains explicit. Do not equate base cooldowns with live readiness or use reference eligibility to issue game inputs.
+
+## Current Hunter pack
+
+[Source data and builder](../game-data/README.md): 71 ability definitions, 277 rank records, 3 detailed factual spell records, 7 recorded conflicts. The dated community export is CC BY 4.0 for its data compilation, with explicit exclusions for Blizzard text/art. Wowhead contributes selected factual validation and individual spell mechanics; automated access and redistribution rights remain unverified. The first snapshot records source build 1.60.1.70755 and export date 2026-12-12, not an assertion that the current live client matches it. Some sources reflect later client builds or hotfixes. This is a partial seed, not all Hunter abilities, all talent ranks, all trainers or all pet requirements. Keep missing entries unknown and review conflicting levels. No bulk Wowhead mirroring.
+
+## Schema and lifecycle
+
+Pack identity + edition + locale + build/source date + compatibility status scope every record; sources retain URL, retrieval time, date/build and rights/access note. Typed class/ability/rank tables support level queries, acquisition, rank, level scope, optional canonical provider ID and factual structured mechanics. Rank 0 means unranked, not rank 1. Entity and relation tables support later vetted metadata (e.g. trainer teaches rank; NPC offers quest; recipe consumes item); no duplicate event engine. Unknown ID stays null. Store raw player observations only in the existing separate ledger.
+
+Author a new pack from explicitly permitted exports or curated factual source research; validate identity, schema, duplicates, levels, acquisition and evidence, compare previous pack and retain provenance. Track patch/hotfix differences as explicit revisions and conflicts, not destructive overwrite. Select a pack for a verified current build; unknown compatibility is reference-only and cannot assert training eligibility. Review the build and current trainer offers before enabling live rules. No default automatic bulk refresh. Runtime P33 checks compatible seed first, then permitted local cache, then a targeted lookup on a miss/stale field. A failed lookup does not invalidate measured observations. Offline authoring and the local DB never require game execution or OCR.
+
+## Next implementation
+
+P33.08: complete Hunter catalog systematically from licensed/authorized sources and targeted Wowhead validation: all class skills and ranks; talent dependencies; class and pet trainer offers/costs; pet families, diets and taming/training requirements; weapon/armor proficiencies; rank-specific spell parameters and mechanics. Verify patch/build and resolve conflicts; preserve missing fields. Then extend other classes, quests, items, NPCs, zones and recipes based on practical use cases and permitted datasets. Avoid copying proprietary tooltips and guide text.
+
+P33.09: integrate the offline reference reader into existing managed P33/P37/P35 workflows and reference views. Provide build-aware lookup, indexed level candidates and source details; show unresolved eligibility until live evidence. On a qualified level change, show applicable reference candidates, compare known learned state only if observed, and reconcile manual trainer visits. Demonstrate offline lookup without network, then real-game state plus reference enrichment. Keep OCR, cache and reference pack independent, with no second observation pipeline. Validate patch selection, source conflict, missing values and rollback before marking runtime acceptance.

@@ -1,0 +1,20 @@
+# Game reference database
+
+Status: first offline seed pack and SQLite authoring/query tools, 2026-12-14. This is separate from character observations and P33's live cache; runtime integration is not implemented. See [Game Database](../docs/GAME_DATABASE.md).
+
+- `packs/hunter-2026-12-12-v1.json`: normalized versioned Hunter data, 71 ability definitions, 277 rank/level records (31 companion definitions), 3 rank-specific factual mechanic records, 7 explicit uncertainty/conflict records. Partial, not a complete class catalog.
+- `schema.sql`: SQLite reference schema with sources, class/ability/rank definitions, typed entity and relation extension tables.
+- `build_database.py`: offline deterministic logical import and query (Python 3.11+ stdlib, SQLite JSON support); never overwrites an existing database or contacts a provider.
+- `test_database.py`: integrity, counts, candidate filtering, wrong edition and overwrite tests.
+
+```powershell
+python game-data/build_database.py
+python game-data/build_database.py --level 20
+python -m unittest discover -s game-data -p test_database.py
+```
+
+The query returns **candidate** ranks up to the supplied level, not verified learned, purchasable or currently ready abilities. Select an exact pack explicitly; the first pack is reference-only until build/patch review. No character state, private data, proprietary tooltips, icons, raw provider dumps, automatic scraper or input automation is included. Generated SQLite is ignored; the JSON and schema are the portable source of truth.
+
+## Attribution and scope
+
+Class/rank schedule facts adapted from [Talents Forever / Hunter export](https://talentsforever.com/export/hunter.json), generated 2026-12-12, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [license and source explanation](https://talentsforever.com/about). Changed: selected factual names, ranks, levels and classifications normalized into AnalyzerII schema. No copied tooltip text, art or icons. Game names and game intellectual property remain their respective owners' property. Selected facts verified using [Wowhead class reference](https://www.wowhead.com/forever/class=3/hunter), [leveling guide](https://www.wowhead.com/forever/guide/classes/hunter/leveling-guide), [Marksmanship guide](https://www.wowhead.com/forever/guide/classes/hunter/marksmanship/dps-leveling-tips) and individual spell pages recorded in the pack. These are source links and factual extracts, not a license to redistribute Wowhead's database. Additional provider data may be imported only with appropriate permission. No unrestricted Wowhead API or redistribution right has been established.

@@ -109,3 +109,7 @@ Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/com
 - The snapshot text is explicitly not a live metric. There is no continuous OCR/event dispatch, automatic reconnect, character verification, raw image export or external action path in this shell slice. General detector routing and session persistence remain open.
 - `Overview` and `RateChartView` implement bounded chart presentation with distinct units and gaps. The current EXP, gold and aggregate drop lines are synthetic sample data; P32 requires exact shared ledger rates and individual item series. Health and threat histories use separate qualified offline replay evidence.
 - P31, P33, P34 and P35 remain architectural specifications. Existing navigation, profile and observation contracts provide prerequisites but do not implement trials, reference requests, launcher coordination or persistent class knowledge. P35 evidence contracts and P21 boundaries remain early parallel work.
+
+## Offline Game Database
+
+P33.07–P33.09 add immutable versioned reference packs and a generated SQLite lookup projection, distinct from the existing P19 observations, runtime P33 cache and P35 learned evidence. See GAME_DATABASE.md. Resolve compatible pack data locally before network. The authoring builder is offline and separate from the planned C# runtime reader. No additional event stream; a reference requirement cannot prove learned state or trigger external inputs.

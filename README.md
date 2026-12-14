@@ -22,6 +22,10 @@ AnalyzerII supports one designated game edition only. Neutral domain terminology
 
 [Game ontology](docs/GAME_ONTOLOGY.md) establishes the neutral semantic model derived from the designated edition's published mechanics and reference database. [Gameplay use cases](docs/GAMEPLAY_USE_CASES.md) specifies 30 player-assistance workflows, including travel and service stops, trainer/rank/proficiency planning, supply contracts, reputation and trade currencies, collections and seasonal reminders, interaction explanations and recovery, companion care, equipment preparation and profession synergies. All are planned until validated in actual gameplay; shared capture, events and reference infrastructure must serve them.
 
+## Prepopulated game reference database
+
+The [Game Database](docs/GAME_DATABASE.md) provides curated edition/build-scoped offline class, ability, rank and other reference knowledge, separate from actual character observations. The first [Hunter pack](game-data/README.md) contains 71 ability definitions and 277 level/rank records plus selected Wowhead spell mechanics; coverage and build compatibility remain partial. Build a local SQLite projection without running the game or making network requests. Future P33 integration will check the local pack before cache or targeted live enrichment.
+
 ## Core learning curve
 
 AnalyzerII is intended to accumulate persistent class-specific knowledge from successive character sessions. Observed leveling milestones, ability acquisition and ranks, rotation experiments and companion progression inform versioned, level-appropriate plans for new characters of the same class. Knowledge transfer preserves evidence and uncertainty without copying character-specific achievements or totals. The learner is a foundational component, not a separate optional utility. See [Learning Curve](docs/LEARNING_CURVE.md).

@@ -119,3 +119,7 @@ Example: observed level increase → class context + verified trainer/ability re
 P08.08/P08.09 establish the live channel inventory and shared vertical slice. P01/P04/P21 maintain typed contracts, P05–P07/P13–P29 deliver domain observations, P31/P32 measure live performance/earnings, P33 resolves typed definitions, P34 verifies character context, P35 derives persistent class knowledge. P36–P40 extend coverage where the prior plan lacked specific user workflows. See GAMEPLAY_USE_CASES.md for acceptance scenarios. Neutral naming is an engineering choice, not a multi-game requirement. Do not add a generic ontology runtime or duplicate state store simply to implement this document.
 
 After each game update, review affected source facts and live profiles, mark stale rules, measure observed changes, update the versioned ontology and revalidate affected features. Keep an evidence table of published/reference versus actually observed capabilities. No current gameplay capability is claimed from this document alone.
+
+## Prepopulated definitions
+
+GAME_DATABASE.md implements the initial versioned reference projection for definition-level class and rank data. Future vetted packs add typed definitions and relationships. Actual character ownership, learned ranks, trainer offers, cooldown availability and other observed instance state remain in the canonical observation ledger. Every reference carries source/build/compatibility and explicit uncertainty.

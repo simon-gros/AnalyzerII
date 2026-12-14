@@ -81,7 +81,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P30 | TODO — educational research and reproducibility |
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P32 | PARTIAL (presentation foundation only) — P08.04 synthetic EXP/gold/aggregate-drop chart; measured ledger, exact rate engine, selectable per-item series and history TODO |
-| P33 | TODO — automatic live OCR-triggered Wowhead sheets for items, NPCs, spells/abilities and other supported entities |
+| P33 | PARTIAL — P33.07 reference seed/schema/offline builder added; P33.08 full coverage and P33.09 integration pending; live OCR-triggered enrichment TODO |
 | P34 | TODO — disabled character selector in P08.03; launcher coordinator, identity verification and recovery absent |
 | P35 | TODO — foundational evidence/knowledge contracts, persistence and transfer (start early); navigation/specification only |
 | P36 | TODO — travel, exploration and service-stop assistance |
@@ -103,6 +103,10 @@ Reviewed baseline: [878b237](https://github.com/simon-gros/AnalyzerII/commit/878
 AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence.
 
 Reviewed publisher release/system guides, edition-specific reference database and guides, and December hotfix documentation. Added GAME_ONTOLOGY.md (source register, evidence levels, typed domain model, relations, events, channel map) and GAMEPLAY_USE_CASES.md (30 proposed workflows with evidence and acceptance). P36–P40 are planned additions; existing P13/P23–P29/P35 are refined. The baseline remains P08.06, one documented real-game recording. No new capture, game access, provider API verification, code or tests occurred during this research/documentation pass. Source descriptions are not live-confirmed mechanics. Immediate priority remains P08.08/P08.09 and the first qualified OCR-to-feedback/lookup slice.
+
+## Prepopulated reference database (2026-12-14)
+
+P33.07: added game-data/schema.sql, build_database.py, test_database.py and a versioned Hunter JSON pack containing 71 definitions, 277 rank/level records, 3 selected detailed spell records and 7 unresolved conflicts. Sources: Talents Forever CC BY 4.0 data compilation and selected Wowhead factual references, not a bulk Wowhead export. The source export was viewable via web but direct download in the review environment failed (DNS); the seed is a manually normalized partial snapshot. No live game or Windows checks run. Python/SQLite tests supplied; independent execution not yet recorded. Build applicability and full Hunter coverage are not established. P33.08/P33.09 remain TODO; the live OCR pipeline is unchanged.
 
 ## Requirements expansion
 
@@ -132,7 +136,7 @@ Reviewed publisher release/system guides, edition-specific reference database an
 
 1. P08.08 / P02–P04: use GAME_ONTOLOGY.md and UC channel inventory to attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
 2. P08.09 / P05–P07 / P09 / P11: implement one continuous capture → qualified observation → state/event → dashboard → live notification vertical slice using existing infrastructure. Start with a visible, verifiable numeric or state field, then extend to health/cooldown/threat and observed progression/loot. Reuse a persistent bounded OCR worker, invalidate stale evidence and demonstrate stop/recovery. Prioritize this over more offline-only UI work.
-3. P33.01–P33.04 / P17: connect the first real OCR-recognized item to an edition-specific Wowhead reference sheet; add NPC, spell/ability and other supported observed entity types incrementally. Verify permitted access; cache, coalesce, keep observed data independent and show link/manual fallback when unavailable.
+3. P33.07–P33.09: expand curated reference packs and integrate local-first resolution in parallel; P33.01–P33.04 / P17: connect the first real OCR-recognized item to an edition-specific Wowhead reference sheet; add NPC, spell/ability and other supported observed entity types incrementally. Verify permitted access; cache, coalesce, keep observed data independent and show link/manual fallback when unavailable.
 4. P16/P17/P19/P32 and P35.01–P35.03: feed actual live events into the shared ledger, real-time rates and class learning evidence. Add live scenario-specific rules, notifications and contextual guidance; continue early P21 reuse and P30 reproducibility work.
 5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules and P36–P40 using GAMEPLAY_USE_CASES.md, not isolated speculative infrastructure.
 

@@ -68,3 +68,7 @@ Start with a genuine OCR-observed item in an authorized running game; show autom
 ## Ontology mapping and edition coverage
 
 The designated edition has a publicly accessible, separately scoped Wowhead database and tools (see S12 in GAME_ONTOLOGY.md). That establishes reference categories, not a supported programmatic API. Extend typed definitions as needed for trainer ranks, weapon skills, talents/perks, factions/reputation requirements, currencies, supply contracts, travel nodes, collection eligibility and event periods. Use only permitted, on-demand lookup for observed or user-selected context; preserve source/date and build compatibility. Never treat a reference record as observed ownership, unlocked travel, current NPC availability, actual currency or a completed objective.
+
+## Prepopulated Game Database (P33.07–P33.09)
+
+Owner direction: add curated versioned offline reference knowledge, without requiring the game or OCR to populate stable class/spell facts. This is distinct from runtime observation-triggered enrichment. See [Game Database](GAME_DATABASE.md) and [initial Hunter pack](../game-data/README.md). Resolve compatible local seed first, then permitted cache, then targeted provider lookup. Use authorized/licensed data exports or curated factual research, retaining source/build/date and access rights; no bulk Wowhead mirroring. Reference-only minimum level does not establish trainer eligibility or actual learned state. The earlier on-demand-only constraint applies to runtime provider requests, not independent vetted seed-pack authoring.

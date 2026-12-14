@@ -10,12 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   native:
-    name: C++ (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    name: C++
+    runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -23,12 +19,8 @@ jobs:
       - run: cmake --build build/native --config Release
       - run: ctest --test-dir build/native -C Release --output-on-failure
   rust:
-    name: Rust (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    name: Rust
+    runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -37,12 +29,8 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
   managed:
-    name: C# (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os }}
+    name: C#
+    runs-on: windows-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -50,5 +38,4 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release
-      - if: runner.os == 'Windows'
-        run: dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+      - run: dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release

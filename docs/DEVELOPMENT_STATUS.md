@@ -13,9 +13,9 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | Phase | Status |
 | --- | --- |
 | P00.01 | WAIVED — hosted CI billing investigation, by owner instruction |
-| P00.02 | DONE on Windows; Linux NOT RUN (no local Linux environment; hosted CI not run, billing) |
-| P00.03 | DONE on Windows (scripts/check.ps1); scripts/check.sh written but NOT RUN (no Linux or bash available) |
-| P00.04 | DONE on Windows - Release/Debug artifact layout and artifacts/check report convention; CI workflow not yet switched (hosted runs unavailable, billing) |
+| P00.02 | DONE - local Windows build and tests (Windows-only project, owner decision 2026-12-14) |
+| P00.03 | DONE - scripts/check.ps1 one-command checks, toolchain versions recorded |
+| P00.04 | DONE - Release/Debug artifact layout and artifacts/check report convention; CI not yet switched to the script (hosted runs unavailable, billing) |
 | P01–P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -64,9 +64,11 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 2026-12-14: owner designated learning from leveling and reuse of class-specific knowledge for future characters as a core design requirement. Added P35 and docs/LEARNING_CURVE.md, early shared evidence/knowledge architecture, level/skill/rotation/companion progression, transfer validation and dashboard. Specification only; implementation and measured transfer results pending. Billing exception preserved.
 
+2026-12-14: owner decision - AnalyzerII is built on Windows, for Windows; there will be no Linux build. Removed scripts/check.sh and the ubuntu-latest CI jobs (all CI jobs now run on windows-latest only, desktop build unconditional), Linux prerequisites and wording in README.md, docs/DEVELOPMENT.md and docs/MASTER_ROADMAP.md (P00.02, P10.03). P00.02-P00.04 are complete; earlier handoff entries that list Linux as NOT RUN are superseded.
+
 ## Next task
 
-P01.01: define the frame descriptor (BGRA8, dimensions, stride, frame ID, monotonic clock), region coordinates and safe bounds; reject overflow/truncation, with tests in each language that owns it. Then P01.02-P01.03. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. Linux verification of P00.02-P00.04 (first run of scripts/check.sh) remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P01.01: define the frame descriptor (BGRA8, dimensions, stride, frame ID, monotonic clock), region coordinates and safe bounds; reject overflow/truncation, with tests in each language that owns it. Then P01.02-P01.03. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
 
 - Date / task ID / branch or commit: 2026-12-14 / P00.04 / main

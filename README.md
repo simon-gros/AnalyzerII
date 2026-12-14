@@ -1,6 +1,6 @@
 # AnalyzerII
 
-AnalyzerII is a Windows-first, profile-driven client observation and session analytics application, with portable offline replay and analysis components. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
+AnalyzerII is a Windows-only, profile-driven client observation and session analytics application with offline replay and analysis components. It is built on Windows, for Windows. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
 
 ## Purpose & scope
 

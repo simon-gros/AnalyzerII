@@ -1,28 +1,23 @@
 # Development
 
-Windows 11 x64 is the primary desktop target. Portable C++ and Rust components and the managed core are also checked on Linux.
+AnalyzerII is built on Windows, for Windows. Windows 11 x64 is the only supported build and target platform; there is no Linux or macOS build.
 
 ## Prerequisites
 
-Visual Studio 2022 or newer with Desktop development with C++, Windows SDK, CMake 3.25+, Ninja, Rust via rustup (stable with rustfmt and Clippy), and .NET SDK 11.0.101 or a later 11.0 feature band (pinned in `global.json`; projects target `net11.0`). On Linux use GCC or Clang with C++23 support.
+Visual Studio 2022 or newer with Desktop development with C++, Windows SDK, CMake 3.25+, Ninja, Rust via rustup (stable with rustfmt and Clippy), and .NET SDK 11.0.101 or a later 11.0 feature band (pinned in `global.json`; projects target `net11.0`).
 
 ## One-command checks
 
 From the repository root:
 
 ```powershell
-.\scripts\check.ps1                          # Windows: native, Rust, managed smoke, WPF desktop build (Release)
+.\scripts\check.ps1                          # native, Rust, managed smoke, WPF desktop build (Release)
 .\scripts\check.ps1 -Only rust,managed
 .\scripts\check.ps1 -Configuration Debug     # Debug native and .NET builds
 .\scripts\check.ps1 -Clean                   # delete the selected native build directory first
 ```
 
-```sh
-scripts/check.sh                             # Linux: native, Rust, managed smoke (no WPF), Release
-scripts/check.sh --debug --clean native
-```
-
-Both print the toolchain versions, run every selected step, print a pass/fail summary, write the reports described under "Artifacts and reports" and exit 1 if any step failed or the summary could not be written. `check.ps1` runs on Windows PowerShell 5.1 or later, enters the Visual Studio x64 developer environment automatically when `cl.exe` is not on PATH, and restores the caller's environment afterwards.
+It prints the toolchain versions, run every selected step, print a pass/fail summary, write the reports described under "Artifacts and reports" and exits 1 if any step failed or the summary could not be written. It runs on Windows PowerShell 5.1 or later, enters the Visual Studio x64 developer environment automatically when `cl.exe` is not on PATH, and restores the caller's environment afterwards.
 
 ## Artifacts and reports
 
@@ -44,17 +39,18 @@ All generated output is untracked (see `.gitignore`). Configurations are `Releas
 
 Rust tests and the managed smoke test do not produce JUnit; their logs and exit codes in `summary.json` are authoritative. A run is passed only when `summary.json` reports `"result": "pass"`; a missing or unreadable summary counts as failed.
 
-CI convention: each job should run the check script for its component and platform and upload `artifacts/check/` as a build artifact named `check-<os>-<component>`, so hosted and local results use the same format. The workflow is not yet switched over because hosted runs are currently unavailable (billing) and could not be verified. Mandatory unit-test jobs must not download models or other large assets; anything that needs them belongs in a separately labelled optional job.
+CI convention: each job should run `scripts/check.ps1 -Only <component>` and upload `artifacts/check/` as a build artifact named `check-<component>`, so hosted and local results use the same format. The workflow is not yet switched over because hosted runs are currently unavailable (billing) and could not be verified. Mandatory unit-test jobs must not download models or other large assets; anything that needs them belongs in a separately labelled optional job.
 ## Toolchain versions
 
 Pinned in the repository: Rust `stable` with rustfmt and Clippy (`rust-toolchain.toml`), .NET SDK 11.0.101 with `latestFeature` roll-forward (`global.json`), C++23, CMake 3.25 minimum (`CMakeLists.txt`).
 
-Last verified locally (Windows 11 x64, 2026-12-14): CMake 4.3.1-msvc1, Ninja 1.13.2, MSVC 19.52.37032 (toolset 14.52.37025, Visual Studio 18), Windows SDK 10.0.28000.0, rustc/cargo 1.100.1, rustfmt 1.11.0, Clippy 0.1.100, .NET SDK 11.0.101. Linux versions are not yet recorded.
+Last verified locally (Windows 11 x64, 2026-12-14): CMake 4.3.1-msvc1, Ninja 1.13.2, MSVC 19.52.37032 (toolset 14.52.37025, Visual Studio 18), Windows SDK 10.0.28000.0, rustc/cargo 1.100.1, rustfmt 1.11.0, Clippy 0.1.100, .NET SDK 11.0.101.
 
 ## Individual commands
-Run from repository root in a developer terminal:
 
-```sh
+Run from the repository root in a Visual Studio x64 Developer PowerShell:
+
+```powershell
 cmake --preset default
 cmake --build --preset default
 ctest --preset default
@@ -62,11 +58,6 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release
-```
-
-On Windows:
-
-```powershell
 dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 ```

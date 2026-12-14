@@ -21,7 +21,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P01.03 | DONE - offline replay: strict BMP decoder, versioned manifest, deterministic player, analyzer-replay tool |
 | P01.04 | DONE - versioned C ABI (rust/analyzer-ffi, analyzer_core.h), C++ CoreSession, cross-language tests |
 | P01 gate | DONE - identical replay input gives identical ordered events (golden file, C++ and C# checks); invalid frames rejected; replay needs no external application or OCR download |
-| P02-P09 | TODO |
+| P02.01 | DONE - CaptureBackend interface, ReplayCaptureBackend, window discovery/selection, per-monitor DPI v2 |
+| P02.02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -73,8 +74,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P01 is complete. Next, per the roadmap sequence: start P21.01/P21.02 (reuse/provenance audit and shared interface design), P35.01-P35.03 (class evidence and knowledge contracts on top of docs/EVENTS.md) and P30 experiment design alongside P02.01 (C++ Frame/Region/Backend abstractions, selectable windows, physical client pixels with per-monitor DPI) and P04 profile schema. P08.01/P08.02 may proceed in parallel with P02 now that the data contracts are stable. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P02.02: Windows.Graphics.Capture backend implementing CaptureBackend (D3D11 frame acquisition, resize recovery, GPU staging, device loss), with a benchmark and live tests on a window the test creates itself. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P02.01 / main
+- State: DONE.
+- Changes and paths: docs/CAPTURE.md. include/analyzer/capture.hpp + src/native/capture.cpp: CaptureBackend (client_size, grab(region) without clipping, grab_client), CaptureError, ReplayCaptureBackend over ReplaySource, monotonic_now_ns (QPC). include/analyzer/windows.hpp + src/native/windows.cpp: list_windows (visible, uncloaked, unowned, titled), describe_window, WindowQuery with ASCII case folding, matches/select_window (pure; ambiguous instead of guessing), enable_per_monitor_dpi_awareness. frame.hpp: OwnedFrame and copy_region; ReplayFrame is now an alias of OwnedFrame. analyzer_native links user32 and dwmapi. docs/CROSS_GAME_REUSE.md gains a reuse log entry (reference to ClientAnalyzer src/capture at b5c2660, independently reimplemented).
+- Commands and observed results: .\scripts\check.ps1 -Clean -> all steps pass; CTest 6/6 including native.capture. The live test window on this machine: DPI 168 (175% scaling), client measured exactly 320 x 200 physical pixels; minimized windows are not selected; describe_window returns nothing after destroy.
+- Acceptance criteria evidence: frame/region/backend abstractions exist and replay runs through them; selectable windows are enumerated with physical client sizes and per-monitor DPI.
+- Risks / skipped tests / blockers: no live pixel backend yet (P02.02/P02.03), so the P02 gate is not run. /WX caught a narrowing wstring-to-string conversion in the new test before it ran. Hosted CI not run (billing).
+- Next unblocked task: P02.02.
 
 - Date / task ID / branch or commit: 2026-12-14 / P01.04 and P01 gate / main
 - State: DONE.

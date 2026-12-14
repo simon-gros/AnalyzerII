@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace analyzer {
 
@@ -86,5 +87,16 @@ struct RegionView {
 // Returns a view only when both the frame and the region validate.
 [[nodiscard]] std::optional<RegionView> view_region(const FrameDescriptor& frame, std::span<const std::byte> pixels,
                                                     const Region& region) noexcept;
+
+// A frame together with its pixels (BGRA8, stride descriptor.stride_bytes).
+struct OwnedFrame {
+    FrameDescriptor descriptor;
+    std::vector<std::byte> pixels;
+};
+
+// Copies a region into a new tightly packed frame (stride = width * 4) with the same id and
+// timestamp. Returns nullopt unless both the frame and the region are valid; never clips.
+[[nodiscard]] std::optional<OwnedFrame> copy_region(const FrameDescriptor& frame, std::span<const std::byte> pixels,
+                                                    const Region& region);
 
 } // namespace analyzer

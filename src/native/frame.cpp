@@ -1,4 +1,5 @@
 #include "analyzer/frame.hpp"
+#include <cstring>
 
 namespace analyzer {
 
@@ -77,6 +78,22 @@ std::optional<RegionView> view_region(const FrameDescriptor& frame, std::span<co
     const std::uint64_t offset = std::uint64_t(region.y) * frame.stride_bytes + std::uint64_t(region.x) * kBytesPerPixelBgra8;
     return RegionView{pixels.data() + offset, static_cast<std::uint32_t>(region.width),
                       static_cast<std::uint32_t>(region.height), frame.stride_bytes};
+}
+
+std::optional<OwnedFrame> copy_region(const FrameDescriptor& frame, std::span<const std::byte> pixels,
+                                      const Region& region) {
+    const auto view = view_region(frame, pixels, region);
+    if (!view) return std::nullopt;
+    OwnedFrame out;
+    out.descriptor = frame;
+    out.descriptor.width = view->width;
+    out.descriptor.height = view->height;
+    out.descriptor.stride_bytes = view->width * kBytesPerPixelBgra8;
+    const std::size_t row = out.descriptor.stride_bytes;
+    out.pixels.resize(row * view->height);
+    for (std::uint32_t y = 0; y < view->height; ++y)
+        std::memcpy(out.pixels.data() + y * row, view->data + std::size_t{y} * view->stride_bytes, row);
+    return out;
 }
 
 } // namespace analyzer

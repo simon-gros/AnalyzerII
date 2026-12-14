@@ -36,3 +36,7 @@ Source-level reference audit, 2026-12-14: https://github.com/simon-gros/ClientAn
 - Roadmap task ID, commit and verification status:
 
 Do not change ClientAnalyzer or introduce a shared external repository/package without explicit owner approval. Build reusable modules within AnalyzerII first; validate with two different synthetic profiles before proposing external extraction. Preserve current C++23, Rust 2024 and C#/.NET 11 development baseline. Keep GitHub Actions billing failures nonblocking and verify locally.
+
+## Reuse log
+
+- 2026-12-14, P02.01: capture backend interface and window discovery designed with reference to ClientAnalyzer src/capture/Backend.h, Window.h, Window.cpp at b5c2660 (same owner). Class: independently reimplement; no source copied. Differences and tests are recorded in docs/CAPTURE.md.

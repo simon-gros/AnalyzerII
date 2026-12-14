@@ -48,10 +48,7 @@ struct ManifestIssue {
 // A file name is accepted only if it names a file directly inside the replay directory.
 [[nodiscard]] bool is_plain_file_name(std::string_view name) noexcept;
 
-struct ReplayFrame {
-    FrameDescriptor descriptor;
-    std::vector<std::byte> pixels; // BGRA8, stride descriptor.stride_bytes
-};
+using ReplayFrame = OwnedFrame;
 
 enum class ReplayError : std::uint32_t {
     io_error = 1,

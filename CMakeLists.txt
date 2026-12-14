@@ -40,8 +40,10 @@ target_include_directories(analyzer_ffi INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/i
 # From `cargo rustc -- --print native-static-libs`.
 target_link_libraries(analyzer_ffi INTERFACE kernel32 ntdll userenv ws2_32 dbghelp synchronization)
 add_dependencies(analyzer_ffi analyzer_ffi_cargo)
-add_library(analyzer_native STATIC src/native/snapshot.cpp src/native/frame.cpp src/native/bmp.cpp src/native/replay.cpp)
+add_library(analyzer_native STATIC src/native/snapshot.cpp src/native/frame.cpp src/native/bmp.cpp src/native/replay.cpp
+  src/native/capture.cpp src/native/windows.cpp)
 target_include_directories(analyzer_native PUBLIC include)
+target_link_libraries(analyzer_native PUBLIC user32 dwmapi)
 add_library(analyzer_pipeline STATIC src/native/pipeline.cpp)
 target_link_libraries(analyzer_pipeline PUBLIC analyzer_native analyzer_ffi)
 add_executable(analyzer-replay tools/replay.cpp)
@@ -59,6 +61,9 @@ if(BUILD_TESTING)
   add_executable(ffi-tests tests/native/ffi_tests.cpp)
   target_link_libraries(ffi-tests PRIVATE analyzer_pipeline)
   add_test(NAME native.ffi COMMAND ffi-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/replay/basic)
+  add_executable(capture-tests tests/native/capture_tests.cpp)
+  target_link_libraries(capture-tests PRIVATE analyzer_native)
+  add_test(NAME native.capture COMMAND capture-tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/replay/basic)
   add_test(NAME native.replay_tool COMMAND analyzer-replay ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/replay/basic)
   set_tests_properties(native.replay_tool PROPERTIES PASS_REGULAR_EXPRESSION "9b63aa42f11e0c16[
 ]+end_of_stream")

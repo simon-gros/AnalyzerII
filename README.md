@@ -39,3 +39,4 @@ Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, in
 - [Event stream contract](docs/EVENTS.md) — NDJSON observation and session events, strict validation and stream rules.
 - [Offline replay](docs/REPLAY.md) — replay manifests, BMP decoding and deterministic playback.
 - [Native/Rust C ABI](docs/ABI.md) — session handles, ownership, buffer negotiation, back-pressure and panic containment.
+- [Capture](docs/CAPTURE.md) — capture backend interface, window discovery and DPI handling.

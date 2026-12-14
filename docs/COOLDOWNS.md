@@ -21,3 +21,13 @@ P05.02 owns recognition and shared cooldown/resource/casting distinctions; this 
 - `ready_now()` is display-only: explicitly ready locally, shared lockout explicitly clear, resources sufficient and cast idle. Any missing or blocking context returns false without reclassifying the local ability. No command, scheduler or alert is emitted.
 
 Run `cargo test --locked --offline -p analyzer-core cooldown::recognition` for synthetic BGRA panels and injected OCR analyses. These tests do not establish accuracy on real layouts.
+
+## Offline ability board v1 (P05.03)
+
+Open **Ability replay** from the main window. Choose **Synthetic demo** explicitly or open an ability replay JSON file, then Play. This is not a capture recording reader or a live feed. Pause freezes replay time. Restart keeps the current priority order. The first ready tile in display order is suggested; use Raise priority to move an ability up one place. Manual activity or unknown activity suppresses suggestions and alerts. No scheduler, live activity monitor, input, or external notification is connected.
+
+The Rust worker converts each `recognition::Reading` to an owned `presentation::Tile`. At 250 ms intervals, collect the same set of stable IDs and an independently known manual-activity flag (`null` if unknown) into `Tick` values. `presentation::replay_json` serializes the v1 envelope. The producer owns file I/O. Emit a snapshot even when a frame is missed so stale state can take effect. Last observed milliseconds are diagnostic; estimated milliseconds are projected separately. The desktop never infers readiness from either. The status shows one reason, prioritizing missing/stale/uncertain evidence, shared cooldown, resources, then casting.
+
+The WPF view loads at most 4 MiB, 1..14400 ticks and 1..32 unique abilities per tick. The UI dispatcher advances by one recorded tick per interval without skipping; a busy UI can slow playback. Priority changes last only for this loaded replay. Visual and local system-sound previews are opt-in, off by default. Only a newly ready top suggestion can alert, never loading, changing priority or replaying a sustained ready state. Replay data is for display, not authorization.
+
+The synthetic demo is generated from Rust tracker snapshots with scripted context, not live recognition. Run `cargo run --offline --locked -p analyzer-core --example ability_demo` to verify the checked-in fixture; append `-- --write` only when intentionally regenerating it. Managed smoke tests consume the same file. Live session routing and reliable activity sensing remain separate work.

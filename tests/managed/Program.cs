@@ -13,12 +13,13 @@ var replayObservations = ReplayEventTests.Run(failures);
 var profileChecks = ProfileTests.Run(failures);
 var calibrationChecks = CalibrationTests.Run(failures);
 var ocrPreviewChecks = OcrPreviewTests.Run(failures);
+var abilityChecks = AbilityTests.Run(failures);
 var catalogChecks = ProfileCatalogTests.Run(failures);
 
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks).");
 
 static int MeasurementContract(List<string> failures)
 {

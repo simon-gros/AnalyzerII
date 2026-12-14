@@ -6,4 +6,4 @@ rust-version = "1.85"
 
 [dependencies]
 analyzer-core = { path = "../analyzer-core" }
-windows = { version = "0.62.2", features = ["Foundation", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }
+windows = { version = "0.101.0", features = ["Foundation", "Globalization", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }

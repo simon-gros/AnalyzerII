@@ -1,9 +1,10 @@
 //! Per-ability cooldown model v1. One tracker per ability per capture epoch.
-//! No clock reads, image retention, scheduling or execution. See docs/COOLDOWNS.md.
+//! The tracker reads no clock and retains no images. Scheduling is isolated in simulation. See docs/COOLDOWNS.md.
 use crate::frame::{FrameDescriptor, OrderError};
 
 pub mod presentation;
 pub mod recognition;
+pub mod simulation;
 
 pub const VERSION: u32 = 1;
 const NS_PER_MS: u64 = 1_000_000;

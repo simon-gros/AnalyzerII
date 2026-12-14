@@ -37,6 +37,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P30 | TODO — educational research and reproducibility |
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P32 | TODO — unified OCR EXP, gold and individual drops/hour dashboard |
+| P33 | TODO — external reference database, rarity/drop rates and contextual tips |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -50,6 +51,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 2026-12-14: added P31 MaxDPS and docs/MAXDPS.md, with fixed-window DPS, observed rotation timelines, matched repeated trials, post-trial analysis and offline simulation. Specification only; no implementation or live accuracy claimed. Existing roadmap priorities and billing exception remain unchanged.
 
 2026-12-14: added P32 and docs/EARNINGS_DASHBOARD.md, consolidating existing progression, currency and loot requirements into a mandatory multicolored Overview chart, individual item rate series and historical analytics. Specification only; implementation and OCR validation pending. Billing exception preserved.
+
+2026-12-14: added P33 and docs/REFERENCE_DATA.md, with Wowhead-first edition-specific references, permitted data integration, identity resolution, source-specific drop rates, rarity, contextual tips and offline caching. Public database and tooltip documentation verified; unrestricted structured API/access rights not verified. Implementation and permitted integration validation pending. Billing exception preserved.
 
 ## Next task
 

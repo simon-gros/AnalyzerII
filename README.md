@@ -16,10 +16,11 @@ The initial milestone is a buildable development scaffold. Live capture, recogni
 
 ## Planned capabilities
 
-Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, unified OCR EXP/hour, gold/hour and individual item drops/hour multicolored dashboard, status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
+Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, unified OCR EXP/hour, gold/hour and individual item drops/hour multicolored dashboard, edition-specific reference database enrichment (item quality, source drop rates, acquisition tips), status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
 
 ## Development roadmap
 
+- [Reference Data](docs/REFERENCE_DATA.md) — Wowhead reference integration, item metadata, source probabilities and contextual tips.
 - [Earnings Dashboard](docs/EARNINGS_DASHBOARD.md) — OCR-derived experience, gold and individual drop rates with layered charts.
 - [MaxDPS](docs/MAXDPS.md) — controlled target-dummy trials, DPS and rotation analysis.
 - [Research applications](docs/RESEARCH_APPLICATIONS.md) — domain-specific educational experiments and rationale.

@@ -16,6 +16,8 @@ MaxDPS shares P17/P27 combat events and P19 session storage. C++ supplies captur
 
 P32 Earnings Dashboard consumes the shared P16/P17 event ledger and P19 time semantics; Rust recognizes and reconciles OCR events and calculates pure rate samples, while C# renders synchronized multi-unit chart series, filters and history. No parallel capture or event bus. See [Earnings Dashboard](EARNINGS_DASHBOARD.md).
 
+P33 adds an asynchronous, provider-neutral reference enrichment service, with C# owning permitted network/cache operations and Rust owning pure identity/statistics. Reference records join observed events by edition-scoped item identity, never mutate measured totals, and do not block capture/OCR. See [Reference Data](REFERENCE_DATA.md).
+
 ## Data flow
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
@@ -43,5 +45,5 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P32 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P33 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

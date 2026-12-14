@@ -14,6 +14,7 @@ The following research directions complement the generic predecessor audit. They
 | UI presets and ruleset variation | How robust are recognition methods across presentation, accessibility and rule changes? | Compatibility matrix, layout variants, unsupported-state reporting | P29 |
 | MaxDPS target-dummy experiments | How do ability sequencing and timing affect measured sustained DPS under matched conditions? | Repeated baseline/candidate trials, ability timelines, variance and retrospective coaching | P31 |
 | Earnings and individual-drop rates | How can heterogeneous OCR observations be reconciled into comparable time series without double counting? | Synchronized EXP, gold and selectable per-item rate curves, coverage and historical comparisons | P32 |
+| Reference enrichment and drop probabilities | How can source-specific external estimates and locally observed loot be compared with transparent provenance and uncertainty? | Edition-safe item identity, acquisition context, sample-size-aware comparisons and offline fixtures | P33 |
 | Reproducible research | How can the above results be independently verified and taught? | Offline labs, documented experiments and benchmark procedures | P30 |
 
 ## Experiment templates

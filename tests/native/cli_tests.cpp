@@ -1,0 +1,89 @@
+#include "capture_cli.hpp"
+#include "analyzer/capture.hpp"
+#include "analyzer/windows.hpp"
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <dwmapi.h>
+#include <iostream>
+#include <stdexcept>
+
+namespace {
+using namespace analyzer;
+namespace fs = std::filesystem;
+void check(bool value, const char* message) {
+    if (!value) throw std::runtime_error(message);
+}
+
+LRESULT CALLBACK paint(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg != WM_PRINTCLIENT && msg != WM_PAINT) return DefWindowProcW(hwnd, msg, wp, lp);
+    PAINTSTRUCT ps{};
+    auto dc = msg == WM_PAINT ? BeginPaint(hwnd, &ps) : reinterpret_cast<HDC>(wp);
+    RECT area{0, 0, 160, 100};
+    FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+    RECT marker{0, 0, 20, 10};
+    SetDCBrushColor(dc, RGB(255, 0, 0));
+    FillRect(dc, &marker, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+    if (msg == WM_PAINT) EndPaint(hwnd, &ps);
+    return 0;
+}
+
+void exercise(const fs::path& temp) {
+    auto run = [&](std::initializer_list<std::wstring_view> args, const wchar_t* name) {
+        return cli::capture({args.begin(), args.size()}, temp / name);
+    };
+    check(run({L"shot"}, L"bad") == 2, "no implicit target");
+    check(run({L"record", L"0", L"gdi", L"x", L"y"}, L"bad") == 2, "zero count");
+    check(run({L"record", L"10001", L"gdi", L"x", L"y"}, L"bad") == 2, "limit");
+    check(run({L"bench", L"1x", L"wgc", L"x", L"y"}, L"bad") == 2, "malformed count");
+    check(run({L"shot", L"other", L"x", L"y"}, L"bad") == 2, "unknown source");
+    check(run({L"shot", L"gdi", L"cli-tests.exe", L"CaptureCliFixture", L""}, L"bad") == 2, "empty title");
+    check(run({L"shot", L"gdi", L"cli-tests.exe", L"NoSuchFixture"}, L"bad") == 1, "missing window");
+    check(run({L"bench", L"2", L"gdi", L"cli-tests.exe", L"CaptureCliFixture"}, L"bench") == 0, "bench");
+    check(fs::is_empty(temp), "no output for failures or bench");
+    check(run({L"shot", L"gdi", L"cli-tests.exe", L"CaptureCliFixture", L"Synthetic"}, L"shot") == 0, "shot");
+    check(run({L"record", L"3", L"gdi", L"cli-tests.exe", L"CaptureCliFixture"}, L"record") == 0, "record");
+    for (const auto& [folder, count] : {std::pair{L"shot", 1u}, std::pair{L"record", 3u}}) {
+        const auto root = fs::directory_iterator(temp / folder)->path();
+        auto source = ReplaySource::open(root);
+        check(source && source->entries().size() == count, "manifest count");
+        for (unsigned i = 0; i < count; ++i) {
+            auto frame = source->load(i);
+            check(frame && frame->descriptor.frame_id == i + 1 && frame->descriptor.width == 160 &&
+                  frame->descriptor.height == 100, "recorded descriptor");
+            const auto& p = frame->pixels;
+            check(p[0] == std::byte{} && p[1] == std::byte{} && p[2] == std::byte{255} &&
+                  p[3] == std::byte{255} && p.back() == std::byte{255} && p[p.size() - 4] == std::byte{255},
+                  "BGRA, orientation and alpha");
+        }
+        check(run({L"replay", root.native()}, L"unused") == 0, "CLI round trip");
+    }
+}
+} // namespace
+
+int main() {
+    if (!enable_per_monitor_dpi_awareness()) return 1;
+    WNDCLASSW cls{};
+    cls.lpfnWndProc = paint;
+    cls.hInstance = GetModuleHandleW(nullptr);
+    cls.lpszClassName = L"CaptureCliFixture";
+    if (!RegisterClassW(&cls)) return 1;
+    auto temp = fs::temp_directory_path() / (L"Analyzer CLI test \u017e-" + std::to_wstring(monotonic_now_ns()));
+    if (!fs::create_directory(temp)) return 1;
+    auto hwnd = CreateWindowExW(WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW, cls.lpszClassName,
+                                L"Synthetic CLI", WS_POPUP, 100, 100, 160, 100, nullptr, nullptr, cls.hInstance, nullptr);
+    int result = 0;
+    try {
+        check(hwnd != nullptr, "fixture window");
+        ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        UpdateWindow(hwnd);
+        DwmFlush();
+        exercise(temp);
+    } catch (const std::exception& e) {
+        std::cerr << "FAILED: " << e.what() << '\n';
+        result = 1;
+    }
+    if (hwnd) DestroyWindow(hwnd);
+    fs::remove_all(temp);
+    return result;
+}

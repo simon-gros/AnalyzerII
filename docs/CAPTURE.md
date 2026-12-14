@@ -1,6 +1,6 @@
 # Capture
 
-Status: P02.01-P02.04 implemented. CLI follows in P02.05.
+Status: P02.01-P02.05 implemented. Full P02 acceptance matrix and soak pending.
 
 ## Backend interface
 
@@ -59,11 +59,33 @@ CaptureSession (include/analyzer/capture_session.hpp) is a caller-driven, full-c
 
 CTest native.session uses temporary real windows, a GDI acquisition and an injected frame source with controlled timestamps, resource counters, cancellation and synthetic retry times.
 
+## Capture CLI (P02.05)
+
+Release examples from the checkout root (PowerShell). Replace the example selector with one authorized window from the local list. Window titles may be private; do not share raw listings.
+
+~~~powershell
+$cli = '.\build\native\analyzer-capture.exe'
+& $cli info
+& $cli backends
+& $cli windows
+& $cli shot wgc Example.exe ExampleClass 'Example title'
+& $cli record 30 wgc Example.exe ExampleClass 'Example title'
+& $cli bench 60 gdi Example.exe ExampleClass
+& $cli replay '.\tests\fixtures\replay\basic'
+~~~
+
+- info prints frame and format limits. backends probes WGC support, not target usability. windows prints tab-separated metadata in UTF-8. No pixels are saved by these commands.
+- Live syntax: shot SOURCE EXE CLASS [TITLE], or record/bench COUNT SOURCE EXE CLASS [TITLE]. Source must be wgc, gdi or desktop. Count is 1?10000. Quote arguments containing spaces. Title is a nonempty substring if supplied. No automatic fallback or retargeting: selection and capture errors end the command. No new frame for 10 seconds between polls also ends it; this does not interrupt an OS call. A static WGC window may not produce the requested count.
+- Only shot and record write images. Each creates a new directory under %LOCALAPPDATA%\AnalyzerII\recordings on the first frame and prints directory= followed by its path. No selector metadata is written. Both produce a v1 replay manifest and top-down BMP V4 files with explicit BGRA masks. The 2 GiB pixel budget is per invocation. Completed frames are flushed to the manifest after their image closes. An error may leave partial output; inspect and remove private files locally when no longer needed.
+- replay DIRECTORY is offline and shares the analyzer-replay frame digest output. Use the directory printed above, not an individual BMP file.
+- bench does not write frames. delivered_fps includes startup and waits; first_poll_ms and nearest-rank p50/p95 measure successful full-client polls only. GDI acquisitions may contain identical pixels. These are delivery metrics, not the target's render rate. For shot/record, elapsed time also includes file writes.
+- Exit codes: 0 success, 1 operational failure, 2 invalid syntax. Use --help for a short reference.
+
 ## Tests
 
 `tests/native/capture_tests.cpp` (CTest `native.capture`): region copies, the replay backend against `expected.tsv` (full and partial grabs, no clipping, end of stream), window matching and selection (case rules, minimized and empty windows, ambiguity), the monotonic clock, and live discovery of a window the test creates itself, positioned off-screen and never activated, sized to a 320 x 200 physical client area, then minimized and destroyed. On the development machine (2026-12-14) it reported DPI 168 (175% scaling) with the client measured at exactly 320 x 200.
 
-The P02 gate (window movement and resize, 100/125/150/175% DPI, multiple monitors, covered and minimized windows, 1080p/1440p/4K, 30-minute soak) needs the live backends and is not yet run.
+The P02 gate (window movement and resize, 100/125/150/175% DPI, multiple monitors, covered and minimized windows, 1080p/1440p/4K, 30-minute soak) has not yet been run in full.
 
 ## Provenance
 

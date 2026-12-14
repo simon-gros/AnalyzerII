@@ -18,6 +18,10 @@ AnalyzerII is intended to accumulate persistent class-specific knowledge from su
 
 The initial milestone is a buildable development scaffold. Live capture, recognition, profile calibration, and desktop integration are subsequent milestones. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
 
+## Capture CLI
+
+After a Release build, run `build\native\analyzer-capture.exe --help`. See the [capture guide](docs/CAPTURE.md#capture-cli-p0205) for explicit window selection, local screenshots and recordings, offline replay and benchmarking.
+
 ## Planned capabilities
 
 Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, unified OCR EXP/hour, gold/hour and individual item drops/hour multicolored dashboard, edition-specific reference database enrichment (item quality, source drop rates, acquisition tips), status effects, AFK and capture-health monitoring, session efficiency/history, native notifications, connectivity recovery and Battle.net launcher-to-designated-character login. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.

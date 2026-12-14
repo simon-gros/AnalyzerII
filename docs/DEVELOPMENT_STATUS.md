@@ -25,7 +25,9 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.02 | DONE - WGC backend, live tests and benchmark |
 | P02.03 | DONE - explicit GDI and desktop fallback with visibility checks |
 | P02.04 | DONE - capture lifecycle, cancellation and bounded recovery |
-| P02.05-P09 | TODO |
+| P02.05 | DONE - analyzer-capture CLI and replay-compatible local output |
+| P02 gate | PENDING - full window, display, resolution and soak matrix |
+| P03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -77,8 +79,14 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P02.05: CLI windows, backends, shot, record, replay, bench and info. Keep recording opt-in and local. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P02 gate: run the capture acceptance matrix and 30-minute soak with synthetic windows; monitor the previously observed WGC shutdown stall. Document unavailable display configurations separately. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P02.05 / main: DONE. Added analyzer-capture in tools/capture*.cpp and capture_cli.hpp, shared replay_output.hpp with analyzer-replay, CMake targets, tests/native/cli_tests.cpp and docs/CAPTURE.md usage.
+- .\scripts\check.ps1 passed all eight Release steps (11/11 native, 17/17 Rust, managed smoke and WPF build). CLI test used a temporary synthetic GDI window for shot, record (3 frames), bench and replay; verified BGRA orientation, manifest order, Unicode path, invalid input and no bench output. Ran info, backends, windows (count only), --help and compared replay against analyzer-replay on all five basic fixture frames: identical output.
+- Limits: local uncompressed recording capped at 2 GiB pixel data. Explicit capture only. No full P02 acceptance claim. Hosted CI not run (billing).
+- Next: P02 gate.
+
 
 - 2026-12-14 / P02.04 / main: DONE. Added capture_session.hpp/cpp, selectable-window guard, native.session and CMake wiring. See docs/CAPTURE.md for lifecycle and retry semantics. WGC now retains complete shrink frames rather than waiting for another repaint.
 - Initial tests exposed a static-window shrink timeout and an unready GDI fixture. Added explicit fixture painting and compositor synchronization. A standalone WGC run also stalled after printing its timings and was stopped. CTest --repeat until-fail:5 then passed five runs each of native.session and native.wgc. Added title-drift coverage; final .\scripts\check.ps1 passed all eight Release steps (9/9 native, 17/17 Rust, managed smoke and WPF build).

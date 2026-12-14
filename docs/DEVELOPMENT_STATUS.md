@@ -81,7 +81,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P30 | TODO — educational research and reproducibility |
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P32 | PARTIAL (presentation foundation only) — P08.04 synthetic EXP/gold/aggregate-drop chart; measured ledger, exact rate engine, selectable per-item series and history TODO |
-| P33 | PARTIAL — P33.07 reference seed/schema/offline builder added; P33.08 full coverage and P33.09 integration pending; live OCR-triggered enrichment TODO |
+| P33 | PARTIAL — P33.07 reference seed/schema/offline builder added; P33.08 partial — High Order Skyborne starter-region pack added; P33.09 integration pending; live OCR-triggered enrichment TODO |
 | P34 | TODO — disabled character selector in P08.03; launcher coordinator, identity verification and recovery absent |
 | P35 | TODO — foundational evidence/knowledge contracts, persistence and transfer (start early); navigation/specification only |
 | P36 | TODO — travel, exploration and service-stop assistance |
@@ -107,6 +107,10 @@ Reviewed publisher release/system guides, edition-specific reference database an
 ## Prepopulated reference database (2026-12-14)
 
 P33.07: added game-data/schema.sql, build_database.py, test_database.py and a versioned Hunter JSON pack containing 71 definitions, 277 rank/level records, 3 selected detailed spell records and 7 unresolved conflicts. Sources: Talents Forever CC BY 4.0 data compilation and selected Wowhead factual references, not a bulk Wowhead export. The source export was viewable via web but direct download in the review environment failed (DNS); the seed is a manually normalized partial snapshot. No live game or Windows checks run. Python/SQLite tests supplied; independent execution not yet recorded. Build applicability and full Hunter coverage are not established. P33.08/P33.09 remain TODO; the live OCR pipeline is unchanged.
+
+## Starter-region data expansion (2026-12-14)
+
+P33.08: 220 definitions (93 quests, 85 NPCs/quest targets, 20 areas, 4 zones, 4 racial abilities, 3 travel nodes, 9 items, one race and one faction), 269 relations and 36 source records; 21 quests have confirmed Wowhead IDs. Added skyborne-alliance-zephras-2026-12-14-v1, source-specific quest details and distinct Hunter taming chain IDs, Alliance racial mechanics, trainer/service records and travel handoff. Added offline entity query and regression coverage; existing Hunter pack unchanged. Static record/relationship validation performed before commit; Python/SQLite execution not performed because this review environment cannot retrieve the GitHub files into its local execution environment (DNS failure). No live game or Windows checks. Build compatibility remains unverified. See docs/SKYBORNE_STARTER_DATA.md.
 
 ## Requirements expansion
 

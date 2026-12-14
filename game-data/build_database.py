@@ -55,14 +55,46 @@ def query(path, pack, level):
             raise ValueError("Unknown pack")
         return [dict(row) for row in db.execute("SELECT * FROM training_candidates WHERE pack_id=? AND required_level<=? ORDER BY required_level,name,rank", (pack,level))]
 
+def query_entities(path, pack, kind=None, name=None, level=None):
+    """Read curated entity definitions; level filters quests by known minimum or nominal level.
+    Nominal level is not eligibility. Unknown levels remain available in unfiltered queries.
+    """
+    if level is not None and (kind != "quest" or not 1 <= level <= 60):
+        raise ValueError("Quest level filter requires --kind quest and level 1–60")
+    with sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True) as db:
+        db.row_factory = sqlite3.Row
+        if not db.execute("SELECT 1 FROM pack WHERE id=?", (pack,)).fetchone():
+            raise ValueError("Unknown pack")
+        sql = "SELECT e.*, p.compatibility, s.url AS source_url FROM entity_definition e JOIN pack p ON p.id=e.pack_id JOIN source s ON s.pack_id=e.pack_id AND s.id=e.source_id WHERE e.pack_id=?"
+        args = [pack]
+        if kind is not None:
+            sql += " AND e.kind=?"
+            args.append(kind)
+        if name is not None:
+            sql += " AND instr(lower(e.name),lower(?))>0"
+            args.append(name)
+        if level is not None:
+            sql += " AND COALESCE(json_extract(e.metadata,'$.minimum_level'),json_extract(e.metadata,'$.quest_level'))<=?"
+            args.append(level)
+        sql += " ORDER BY e.kind, e.name, e.key"
+        rows = [dict(row) for row in db.execute(sql,args)]
+        for row in rows:
+            row["metadata"] = json.loads(row["metadata"])
+        return rows
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--output", type=Path, default=ROOT / "reference.sqlite")
     ap.add_argument("--pack", type=Path, action="append", help="Repeat to add curated packs")
     ap.add_argument("--level", type=int, help="Query candidate trainer ranks instead of building")
     ap.add_argument("--pack-id", default="hunter-2026-12-12-v1")
+    ap.add_argument("--entities", action="store_true", help="Query curated reference entities")
+    ap.add_argument("--kind", help="Entity kind, e.g. quest, npc, area, racial_ability")
+    ap.add_argument("--name", help="Case-insensitive entity name substring")
     args = ap.parse_args()
-    if args.level is not None:
+    if args.entities:
+        print(json.dumps(query_entities(args.output,args.pack_id,args.kind,args.name,args.level),ensure_ascii=False,indent=2))
+    elif args.level is not None:
         print(json.dumps(query(args.output,args.pack_id,args.level),ensure_ascii=False,indent=2))
     else:
         build(args.output, args.pack or sorted((ROOT/"packs").glob("*.json")))

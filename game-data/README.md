@@ -18,3 +18,17 @@ The query returns **candidate** ranks up to the supplied level, not verified lea
 ## Attribution and scope
 
 Class/rank schedule facts adapted from [Talents Forever / Hunter export](https://talentsforever.com/export/hunter.json), generated 2026-12-12, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); [license and source explanation](https://talentsforever.com/about). Changed: selected factual names, ranks, levels and classifications normalized into AnalyzerII schema. No copied tooltip text, art or icons. Game names and game intellectual property remain their respective owners' property. Selected facts verified using [Wowhead class reference](https://www.wowhead.com/forever/class=3/hunter), [leveling guide](https://www.wowhead.com/forever/guide/classes/hunter/leveling-guide), [Marksmanship guide](https://www.wowhead.com/forever/guide/classes/hunter/marksmanship/dps-leveling-tips) and individual spell pages recorded in the pack. These are source links and factual extracts, not a license to redistribute Wowhead's database. Additional provider data may be imported only with appropriate permission. No unrestricted Wowhead API or redistribution right has been established.
+
+## High Order Skyborne Hunter starting region
+
+`packs/skyborne-alliance-zephras-2026-12-14-v1.json`: 220 definitions (93 quests, 85 NPCs/quest targets, 20 areas, 4 zones, 4 racial abilities, 3 travel nodes, 9 items, one race and one faction), 269 relations and 36 source records; 21 quests have confirmed Wowhead IDs. Covers the island's nominal 1–12 leveling range and the Alliance departure handoff, with a scope target of about level 15. Quest levels and actual minimum requirements are distinct; unknown IDs, rewards, requirements and exact NPC locations remain null or absent. Sequence edges are not automatically hard prerequisites. No character-state or live access claims.
+
+Build both packs with a fresh output filename if a previous database exists:
+
+```powershell
+python game-data/build_database.py --output game-data/reference-v2.sqlite
+python game-data/build_database.py --output game-data/reference-v2.sqlite --pack-id skyborne-alliance-zephras-2026-12-14-v1 --entities --kind quest --level 10
+python game-data/build_database.py --output game-data/reference-v2.sqlite --pack-id skyborne-alliance-zephras-2026-12-14-v1 --entities --kind npc --name Quickgale
+```
+
+Level-filtered queries use the minimum level when documented, otherwise nominal quest level; this is a reference filter, not an eligibility check. Missing levels are excluded only from filtered results. See the [starter-region data guide](../docs/SKYBORNE_STARTER_DATA.md). Source links and field-level limitations are stored in the pack. No copied quest dialogue, proprietary imagery, bulk provider export or live observations.

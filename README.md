@@ -97,3 +97,4 @@ Beyond the implemented slices, the roadmap requires continuous calibrated captur
 - [Live gameplay](docs/LIVE_GAMEPLAY.md) — primary development workflow, continuous analysis, proactive feedback, representative session validation and acceptance criteria.
 
 - [Game ontology](docs/GAME_ONTOLOGY.md) and [Gameplay use cases](docs/GAMEPLAY_USE_CASES.md) — source-backed single-edition domain model and roadmap expansion P36–P40.
+- [High Order starting-region data](docs/SKYBORNE_STARTER_DATA.md) — populated Alliance Hunter starting-zone reference pack, quest and NPC relations, racial abilities and departure handoff.

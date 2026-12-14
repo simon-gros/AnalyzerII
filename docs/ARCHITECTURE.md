@@ -4,8 +4,8 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 
 | Layer | Language | Responsibility |
 | --- | --- | --- |
-| Native | C++23 | Capture abstractions, frame buffers, region geometry, offline replay, performance instrumentation |
-| Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, profile validation, rule evaluation, fishing catch recognition, event deduplication |
+| Native | C++23 | Capture abstractions, frame buffers, region geometry, offline replay, native diagnostics and performance instrumentation |
+| Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, generic locators, profile validation, typed rule evaluation, activity detectors, capture-health checks and event deduplication |
 | Presentation | C# / WPF | Session lifecycle, dashboard, charts, settings, accessible notifications, export |
 
 ## Data flow
@@ -23,13 +23,17 @@ The first development baseline contains independent language smoke tests and a m
 - Keep data local by default. Persist user data only with explicit opt-in; redact personal text in diagnostic reports.
 - Offline fixtures are the reference for regression tests. Uncalibrated regions and unavailable observations must not generate confident alerts.
 
+## Reusable cross-application boundaries
+
+P21 defines reusable C++ capture/replay, Rust analysis and .NET session/infrastructure libraries inside AnalyzerII, with target-specific semantics isolated in declarative profiles and adapter modules. The [reuse inventory](CROSS_GAME_REUSE.md) records source candidates, constraints and acceptance dependencies. Shared repository extraction or predecessor modification requires separate owner approval.
+
 ## Delivery sequence
 
 The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level implementation and acceptance criteria.
 
-1. Build scaffold and green CI.
+1. Verify builds and tests locally; hosted CI billing nonexecution is nonblocking per owner instruction. Begin the reuse/provenance audit and shared interfaces early.
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration and accessibility.
-6. Profiling, resilience tests and packaging.
+5. Session metrics, dashboard integration, accessibility and P11–P21 features according to their dependencies.
+6. Profiling, resilience tests and packaging after all feature gates.

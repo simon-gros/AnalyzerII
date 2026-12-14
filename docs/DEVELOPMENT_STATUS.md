@@ -18,15 +18,25 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
+| P14 | TODO — dynamic interface discovery |
+| P15 | TODO — inventory, resources and supplies |
+| P16 | TODO — experience, progression and goals |
+| P17 | TODO — loot, currency and combat analytics |
+| P18 | TODO — AFK and capture/activity health |
+| P19 | TODO — efficiency and historical statistics |
+| P20 | TODO — buffs, debuffs and status effects |
+| P21 | TODO — cross-application engine/reuse audit (start early) |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
 
 2026-12-14: roadmap extended with P11 Windows native notifications and tray integration, P12 predecessor-style internet cutoff monitoring and relog recovery, and P13 OCR fishing catch recognition and dashboard analytics. Documentation only; implementation and tests are pending. Existing task identifiers and immediate P00 priority retained.
 
+2026-12-14: owner requested all cross-game reuse audit findings be incorporated. Added P14–P21, source mapping in docs/CROSS_GAME_REUSE.md, expanded dashboard and release acceptance. The audit is source-level only; implementation, licensing review and benchmarks remain pending. Existing IDs and hosted CI billing exception preserved.
+
 ## Next task
 
-P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02 early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 
 ## Handoff log template
 

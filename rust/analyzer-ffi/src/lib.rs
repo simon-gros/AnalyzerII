@@ -334,6 +334,57 @@ pub unsafe extern "C" fn analyzer_profile_resolve(
     buffer_len: usize,
     out_len: *mut usize,
 ) -> AnalyzerStatus {
+    // SAFETY: identical pointer contract to json_call.
+    unsafe {
+        json_call(
+            abi_version,
+            request,
+            request_len,
+            buffer,
+            buffer_len,
+            out_len,
+            profile::resolve_json,
+        )
+    }
+}
+
+/// Evaluate an offline health replay. Same size negotiation as profile resolution.
+/// # Safety
+/// Request readable for request_len bytes; out_len writable; buffer writable for
+/// buffer_len bytes or null for a zero-length size query. Buffers must not alias.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_health_replay(
+    abi_version: u32,
+    request: *const c_char,
+    request_len: usize,
+    buffer: *mut c_char,
+    buffer_len: usize,
+    out_len: *mut usize,
+) -> AnalyzerStatus {
+    // SAFETY: identical pointer contract to json_call.
+    unsafe {
+        json_call(
+            abi_version,
+            request,
+            request_len,
+            buffer,
+            buffer_len,
+            out_len,
+            |bytes| analyzer_core::health::dashboard::evaluate(bytes).map_err(|_| ()),
+        )
+    }
+}
+
+// SAFETY: caller provides readable request and disjoint writable output and length.
+unsafe fn json_call(
+    abi_version: u32,
+    request: *const c_char,
+    request_len: usize,
+    buffer: *mut c_char,
+    buffer_len: usize,
+    out_len: *mut usize,
+    resolve: fn(&[u8]) -> Result<String, ()>,
+) -> AnalyzerStatus {
     guarded(|| {
         if out_len.is_null() || request.is_null() || (buffer.is_null() && buffer_len != 0) {
             return ANALYZER_ERR_NULL_ARGUMENT;
@@ -348,7 +399,7 @@ pub unsafe extern "C" fn analyzer_profile_resolve(
                 return ANALYZER_ERR_INVALID_ARGUMENT;
             }
             let bytes = std::slice::from_raw_parts(request.cast::<u8>(), request_len);
-            let Ok(result) = profile::resolve_json(bytes) else {
+            let Ok(result) = resolve(bytes) else {
                 return ANALYZER_ERR_INVALID_ARGUMENT;
             };
             *out_len = result.len();

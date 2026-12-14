@@ -13,5 +13,6 @@
     <ProjectReference Include="../AnalyzerII.Core/AnalyzerII.Core.csproj" />
     <None Include="$(AnalyzerFfiDll)" Condition="Exists('$(AnalyzerFfiDll)')" Link="analyzer_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../tests/fixtures/abilities/demo.json" Link="ability-demo.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../tests/fixtures/health/demo.json" Link="health-demo.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

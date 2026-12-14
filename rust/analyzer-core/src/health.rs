@@ -9,6 +9,7 @@ use crate::{
     pixels::{Anchor, Color, Template, Visible},
 };
 
+pub mod dashboard;
 pub mod reconcile;
 
 pub const VERSION: u32 = 1;

@@ -4,6 +4,9 @@ public partial class MainWindow : System.Windows.Window
 {
     public MainWindow() => InitializeComponent();
 
+    private void OnHealth(object sender, System.Windows.RoutedEventArgs e) =>
+        new Health.HealthWindow { Owner = this }.Show();
+
     private void OnAbilities(object sender, System.Windows.RoutedEventArgs e) =>
         new Abilities.AbilityWindow { Owner = this }.Show();
 

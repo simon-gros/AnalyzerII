@@ -7,7 +7,9 @@ description = "C ABI over analyzer-core (P01.04). See docs/ABI.md and include/an
 
 [lib]
 path = "src/lib.rs"
-crate-type = ["staticlib", "rlib"]
+crate-type = ["staticlib", "cdylib", "rlib"]
 
 [dependencies]
 analyzer-core = { path = "../analyzer-core" }
+serde = "1"
+serde_json = "1"

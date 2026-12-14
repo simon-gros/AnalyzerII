@@ -81,3 +81,24 @@ CMake runs `cargo build -p analyzer-ffi --locked` (release for Release, dev for 
 - The pipeline replays `tests/fixtures/replay/basic` through the ABI twice, requires identical output equal to `expected_events.ndjson`, and checks every mean luma bit-exactly against the `luma_sum` column that `tools/FixtureGen` computes independently.
 - `tests/managed/ReplayEventTests.cs` validates the same golden stream with the C# consumer and checks the same values: C++ replay to Rust analysis to C# session model, end to end.
 - `rust/analyzer-core/src/session.rs` unit-tests the session logic without the ABI.
+## Profile resolution (P04.03)
+
+`analyzer_profile_resolve(abi_version, request, request_len, buffer, buffer_len, &out_len)` was added in ABI version 1. It is additive: a caller that needs it fails at load time against an older library. It is pure, needs no session, and is safe to call from any thread. analyzer-ffi is now also built as `analyzer_ffi.dll` (cdylib) next to the static library, for managed callers (`AnalyzerII.Core.Profiles.ProfileResolver`).
+
+Request (UTF-8 JSON, at most 16 MiB, unknown keys rejected):
+
+```json
+{ "catalog": [{ "name": "demo/base.json", "text": "<profile JSON as a string>" }],
+  "id": "demo-scaled",
+  "local": { "name": "local/demo.json", "text": "..." },
+  "target": { "width": 2560, "height": 1440, "uiScalePercent": 100 } }
+```
+
+`local` and `target` are optional. Documents are passed as strings so the resolver sees the original bytes (duplicate keys stay detectable). Result (UTF-8 JSON, no NUL):
+
+- `{"ok": false, "error": {"path", "message", "source"}}`: resolution or validation failed (profiles/README.md).
+- `{"ok": true, "chain": [...], "baseDigest": "fnv1a64:...", "profile": {...merged profile...}, "layout": {...} | null, "layoutError": {...} | null}`. `layout` has `target`, `exact`, `scaleNum`, `scaleDen`, `anchors` (`id`, `x`, `y`, `rgb`, `tolerance`) and `regions` (`id`, `x`, `y`, `width`, `height`, `anchors` as ids), all in client pixels. Without a target, both layout fields are null.
+
+Status: `ANALYZER_OK` for every well-formed request, including profile and layout errors, which are data. `ANALYZER_ERR_NULL_ARGUMENT`, `ANALYZER_ERR_VERSION_MISMATCH`, or `ANALYZER_ERR_INVALID_ARGUMENT` for malformed JSON, unknown keys or an oversized request (`*out_len` = 0). Buffer negotiation as for events: on `ANALYZER_ERR_BUFFER_TOO_SMALL` nothing is written and `*out_len` is the required size. The call recomputes, so retry with the same request. Panics return `ANALYZER_ERR_PANIC`.
+
+Tests: `rust/analyzer-ffi/src/profile.rs` (request/result shape, error data, malformed requests) and `tests/managed/ProfileTests.cs` through P/Invoke (chain, scaled layout equal to the shared fixture, reference identity, fixed-profile refusal, pinned and stale local overrides, unchanged baseline, version mismatch, malformed request, negotiation from empty and tiny buffers). The smoke test requires the native step first, because it copies the DLL from `build/native[-debug]/cargo/<config>/`.

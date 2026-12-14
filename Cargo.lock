@@ -79,6 +79,8 @@ name = "analyzer-ffi"
 version = "0.1.0"
 dependencies = [
  "analyzer-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

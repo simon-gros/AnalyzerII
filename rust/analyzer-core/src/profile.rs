@@ -1,6 +1,6 @@
 //! Profile v2: parse untrusted configuration before exposing any detector settings.
 use crate::frame::{MAX_FRAME_DIMENSION, Region};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 mod layers;
@@ -27,7 +27,7 @@ fn error(path: &str, message: &str) -> Error {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Profile {
     pub schema_version: u32,
@@ -41,13 +41,13 @@ pub struct Profile {
     pub regions: Vec<Field>,
     pub detectors: Vec<Detector>,
 }
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Source {
     Replay,
     Live,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Reference {
     pub width: u32,
@@ -57,7 +57,7 @@ pub struct Reference {
 /// How geometry follows the target client: `fixed` (default) accepts only the reference;
 /// the others scale element offsets and sizes by the UI scale ratio, optionally multiplied by
 /// the client height ratio or the smaller of the width and height ratios.
-#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Scaling {
     #[default]
@@ -67,7 +67,7 @@ pub enum Scaling {
     UiScaleFit,
 }
 /// The client-rectangle point an element keeps its scaled offset from.
-#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Attach {
     #[default]
@@ -81,7 +81,7 @@ pub enum Attach {
     Bottom,
     BottomRight,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
     pub id: String,
@@ -92,7 +92,7 @@ pub struct Anchor {
     pub rgb: [u8; 3],
     pub tolerance: u8,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Field {
     pub id: String,
@@ -114,14 +114,14 @@ impl Field {
         }
     }
 }
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Kind {
     OcrNumber,
     ColorCoverage,
     IconPresence,
 }
-#[derive(Debug, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum Unit {
     Count,
@@ -129,7 +129,7 @@ pub enum Unit {
     Milliseconds,
     Boolean,
 }
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Detector {
     pub id: String,

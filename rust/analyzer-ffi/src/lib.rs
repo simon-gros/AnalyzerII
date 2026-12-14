@@ -10,6 +10,8 @@ use analyzer_core::session::{AnalysisSession, SessionConfig, SessionError};
 use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+mod profile;
+
 pub const ANALYZER_ABI_VERSION: u32 = 1;
 
 pub type AnalyzerStatus = i32;
@@ -311,6 +313,52 @@ pub unsafe extern "C" fn analyzer_session_next_event(
             ANALYZER_OK
         })
     }
+}
+
+/// Resolves a profile catalog (and optional local override and target) to JSON.
+/// `request` is UTF-8 JSON of at most 16 MiB; see docs/ABI.md "Profile resolution". Profile and
+/// layout problems are reported in the result with `ANALYZER_OK`; a malformed request returns
+/// `ANALYZER_ERR_INVALID_ARGUMENT` with `*out_len` = 0. Size negotiation as for events: when
+/// `buffer_len` is too small nothing is written, `*out_len` is the required size and
+/// `ANALYZER_ERR_BUFFER_TOO_SMALL` is returned. The call is pure and repeatable.
+///
+/// # Safety
+/// `request` readable for `request_len` bytes; `out_len` writable; `buffer` null only if
+/// `buffer_len` is 0, otherwise writable for `buffer_len` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_profile_resolve(
+    abi_version: u32,
+    request: *const c_char,
+    request_len: usize,
+    buffer: *mut c_char,
+    buffer_len: usize,
+    out_len: *mut usize,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if out_len.is_null() || request.is_null() || (buffer.is_null() && buffer_len != 0) {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if abi_version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        // SAFETY: per the contract.
+        unsafe {
+            *out_len = 0;
+            if request_len > profile::MAX_REQUEST {
+                return ANALYZER_ERR_INVALID_ARGUMENT;
+            }
+            let bytes = std::slice::from_raw_parts(request.cast::<u8>(), request_len);
+            let Ok(result) = profile::resolve_json(bytes) else {
+                return ANALYZER_ERR_INVALID_ARGUMENT;
+            };
+            *out_len = result.len();
+            if buffer_len < result.len() {
+                return ANALYZER_ERR_BUFFER_TOO_SMALL;
+            }
+            std::ptr::copy_nonoverlapping(result.as_ptr(), buffer.cast::<u8>(), result.len());
+        }
+        ANALYZER_OK
+    })
 }
 
 /// Test hook for panic containment: panics inside the library. Returns `ANALYZER_ERR_PANIC`

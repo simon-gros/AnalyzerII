@@ -80,6 +80,14 @@ analyzer_status analyzer_session_finish(analyzer_session* session, uint32_t reas
 analyzer_status analyzer_session_next_event(analyzer_session* session, char* buffer, size_t buffer_len,
                                             size_t* out_len);
 
+/* Profile resolution (P04.03, additive in ABI version 1): request is UTF-8 JSON (<= 16 MiB,
+ * see docs/ABI.md). Writes a UTF-8 JSON result without NUL. Profile and layout problems are
+ * reported inside the result with ANALYZER_OK; a malformed request returns
+ * ANALYZER_ERR_INVALID_ARGUMENT with *out_len = 0. If buffer_len is too small: nothing is
+ * written, *out_len = required size, ANALYZER_ERR_BUFFER_TOO_SMALL. Pure; no session needed. */
+analyzer_status analyzer_profile_resolve(uint32_t abi_version, const char* request, size_t request_len,
+                                         char* buffer, size_t buffer_len, size_t* out_len);
+
 /* Test hook: panics inside the library to prove containment. Returns ANALYZER_ERR_PANIC and
  * poisons session (if not NULL): later calls on it return ANALYZER_ERR_INVALID_STATE. */
 analyzer_status analyzer_debug_panic(analyzer_session* session);

@@ -5,10 +5,10 @@
 //! inputs give equal outputs and the reference target maps onto itself exactly.
 use super::{Attach, Error, Profile, Scaling, check};
 use crate::frame::{MAX_FRAME_DIMENSION, Region};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Physical client size and the user's UI scale setting the layout is resolved for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Target {
     pub width: u32,

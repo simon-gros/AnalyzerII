@@ -10,11 +10,12 @@ var failures = new List<string>();
 var measurementCases = MeasurementContract(failures);
 var eventCases = EventTests.Run(failures);
 var replayObservations = ReplayEventTests.Run(failures);
+var profileChecks = ProfileTests.Run(failures);
 
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks).");
 
 static int MeasurementContract(List<string> failures)
 {

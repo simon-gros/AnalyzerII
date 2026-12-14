@@ -34,12 +34,12 @@ internal static class OverviewTests
         var chart = sample.Chart;
         Check(chart.Series.Select(s => s.Id).SequenceEqual(["exp", "gold", "drops"]), "default series order");
         Check(chart.Series.Select(s => s.Unit).Distinct().Count() == 3, "independent unit axes");
-        Check(chart.Series.All(s => s.Points.Length == chart.SpanMinutes) && chart.SpanMinutes == 15, "15-minute span, one point per minute");
+        Check(chart.Series.All(s => s.Points.Length == chart.Span) && chart.Span == 15, "15-minute span, one point per minute");
         Check(chart.Series.All(s => s.Points[6] is null && s.Points[7] is null), "gap is null, not zero");
         Check(chart.Series.All(s => s.Points.Where(p => p is not null).All(p => p > 0 && double.IsFinite(p!.Value))), "known points are positive and finite");
-        Check(chart.Series.Length <= RateChart.MaxSeries && chart.SpanMinutes <= RateChart.MaxPoints, "chart bounded");
+        Check(chart.Series.Length <= RateChart.MaxSeries && chart.Span <= RateChart.MaxPoints, "chart bounded");
         Check(sample.Timeline.Select(e => e.Minute).SequenceEqual(sample.Timeline.Select(e => e.Minute).Order())
-              && sample.Timeline.All(e => e.Minute >= 0 && e.Minute < chart.SpanMinutes), "timeline ordered inside the span");
+              && sample.Timeline.All(e => e.Minute >= 0 && e.Minute < chart.Span), "timeline ordered inside the span");
 
         // Axis maths.
         (double?[] Values, double Expected)[] nice =

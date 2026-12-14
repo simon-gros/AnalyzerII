@@ -23,13 +23,37 @@ public sealed record OverviewTile(string Id, string Title, string? Value, string
 /// <summary>
 /// One rate series sampled once per minute. A null point is a gap (no valid observation), not zero.
 /// </summary>
-public sealed record RateSeries(string Id, string Label, string Unit, double?[] Points);
-
-/// <summary>Common time axis: point i is minute i of the span. Series keep independent unit axes.</summary>
-public sealed record RateChart(int SpanMinutes, RateSeries[] Series)
+public sealed record RateSeries(string Id, string Label, string Unit, double?[] Points)
 {
-    public const int MaxSeries = 8;
+    // The sub-basis-point marker is a plotting position, not a measured midpoint.
+    public string PointLabel(int index, IFormatProvider culture) => Points[index] switch
+    {
+        null => "no data (gap)",
+        double v when Unit == "HP %" && v is > 0 and < 0.01 => "<" + 0.01.ToString("0.00", culture) + " HP %",
+        double v => v.ToString(Unit == "HP %" ? "0.##" : "N1", culture) + " " + Unit
+    };
+}
+
+/// <summary>
+/// Common time axis: point i is at <see cref="StartSeconds"/> + i x <see cref="StepSeconds"/>.
+/// Without <see cref="SharedMax"/> every series keeps its own unit axis (P32: unlike units are never
+/// drawn on one scale). With it, all series share one 0..SharedMax axis in the first series' unit,
+/// which callers may only use when every series has that unit (for example HP percent).
+/// </summary>
+public sealed record RateChart(int Span, RateSeries[] Series, double StepSeconds = 60, double StartSeconds = 0,
+    double? SharedMax = null, string Name = "Rate chart")
+{
+    public const int MaxSeries = 9;
     public const int MaxPoints = 240;
+
+    /// <summary>Axis label for point <paramref name="index"/>: minutes for minute steps, seconds otherwise.</summary>
+    public string TimeLabel(int index, IFormatProvider? culture = null)
+    {
+        var seconds = StartSeconds + index * StepSeconds;
+        return StepSeconds >= 60 && seconds % 60 == 0
+            ? string.Format(culture, "{0:0} min", seconds / 60)
+            : string.Format(culture, "{0:0.#} s", seconds);
+    }
 }
 
 public sealed record TimelineEntry(int Minute, string Text);

@@ -33,6 +33,10 @@ public partial class HealthWindow : Window
         Clock.Text = $"{index / 2m:0.0} / {(frames.Length - 1) / 2m:0.0} s";
         Cards.ItemsSource = frames[index];
         var alerts = frames[index].Where(c => c.Alert).Select(c => c.Id).ToArray();
+        var trend = HealthTrend.Build(frames, index);
+        Trend.Chart = trend.Chart;
+        TrendNote.Text = "One shared 0-100% scale. Gaps are frames where an entity was absent, stale or had no readable percentage."
+            + (trend.OmittedEntities > 0 ? $" {trend.OmittedEntities} more entities are not charted (limit {HealthTrend.MaxEntities})." : "");
         Notice.Text = alerts.Length > 0 ? "Low health: " + string.Join(", ", alerts) : frames[index].Length == 0 ? "No visible entities" : "No new threshold crossing";
     }
     private async void Demo(object sender, RoutedEventArgs e) => await Load(Path.Combine(AppContext.BaseDirectory,"health-demo.json"), "Synthetic demo · not live readings");

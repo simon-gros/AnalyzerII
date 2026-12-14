@@ -18,6 +18,8 @@ var preferenceChecks = PreferencesTests.Run(failures);
 var navigationChecks = NavigationTests.Run(failures);
 var overviewChecks = OverviewTests.Run(failures);
 var eventLogChecks = EventLogTests.Run(failures);
+var trendChecks = HealthTrendTests.Run(failures);
+var abilitySortChecks = AbilitySortTests.Run(failures);
 var shellChecks = ShellTests.Run(failures);
 var threatChecks = ThreatTests.Run(failures);
 var healthChecks = HealthTests.Run(failures);
@@ -27,7 +29,7 @@ var catalogChecks = ProfileCatalogTests.Run(failures);
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks, {trendChecks} health trend checks, {abilitySortChecks} ability sort checks).");
 
 static int MeasurementContract(List<string> failures)
 {

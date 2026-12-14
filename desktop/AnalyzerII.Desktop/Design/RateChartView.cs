@@ -9,10 +9,12 @@ using System.Windows.Media;
 namespace AnalyzerII.Desktop;
 
 /// <summary>
-/// P32 layered rate chart: one common minute axis, one labelled unit axis per series (first on
-/// the left, the rest on the right), distinct colour and dash per series, legend toggles, and a
-/// readout with exact values for the minute under the mouse or keyboard cursor. Gaps break the
-/// line and are shaded; they are never drawn as zero. Unlike units are never stacked.
+/// Layered time-series chart (P32 rates, P08.05 health trend): one common time axis, one labelled
+/// unit axis per series (first left, rest right) or one shared axis when the chart declares
+/// SharedMax, distinct colour and dash per series, legend toggles, and a readout with exact values
+/// for the point under the mouse or keyboard cursor. Gaps break the line and are shaded; they are
+/// never drawn as zero. Unlike units are never stacked. Updating the chart with the same series
+/// keeps legend choices and the cursor, so live or playing data does not reset the view.
 /// </summary>
 public sealed class RateChartView : DockPanel
 {
@@ -39,17 +41,30 @@ public sealed class RateChartView : DockPanel
     }
 
     internal HashSet<string> Hidden { get; } = [];
+    private string? signature;
 
     private void Rebuild()
     {
-        legend.Children.Clear();
-        Hidden.Clear();
-        plot.Selected = null;
         var chart = Chart;
+        var next = chart is null ? null : string.Join("\n", chart.Series.Select(s => $"{s.Id}\t{s.Label}\t{s.Unit}"));
+        if (chart is not null && next == signature)
+        {
+            // Same series: refresh data only.
+            if (plot.Selected is int sel) plot.Selected = Math.Min(sel, chart.Span - 1);
+            AutomationProperties.SetName(plot, Summary(chart));
+            if (plot.Selected is not null) ShowPoint(plot.Selected);
+            plot.InvalidateVisual();
+            return;
+        }
+        signature = next;
+        legend.Children.Clear();
+        if (chart is null) Hidden.Clear();
+        else Hidden.IntersectWith(chart.Series.Select(s => s.Id));
+        plot.Selected = null;
         if (chart is null)
         {
             readout.Text = "";
-            AutomationProperties.SetName(plot, "Rate chart, no data");
+            AutomationProperties.SetName(plot, (EmptyName ?? "Rate chart") + ", no data");
             plot.InvalidateVisual();
             return;
         }
@@ -60,14 +75,14 @@ public sealed class RateChartView : DockPanel
             swatch.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, SeriesKey(i));
             var box = new CheckBox
             {
-                IsChecked = true,
+                IsChecked = !Hidden.Contains(series.Id),
                 Margin = new Thickness(0, 0, 18, 0),
                 Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { swatch, new TextBlock { Text = $"{series.Label} ({series.Unit})" } } },
             };
             AutomationProperties.SetName(box, $"Show {series.Label} ({series.Unit})");
             var id = series.Id;
-            box.Checked += (_, _) => { Hidden.Remove(id); ShowMinute(plot.Selected); plot.InvalidateVisual(); };
-            box.Unchecked += (_, _) => { Hidden.Add(id); ShowMinute(plot.Selected); plot.InvalidateVisual(); };
+            box.Checked += (_, _) => { Hidden.Remove(id); ShowPoint(plot.Selected); plot.InvalidateVisual(); };
+            box.Unchecked += (_, _) => { Hidden.Add(id); ShowPoint(plot.Selected); plot.InvalidateVisual(); };
             legend.Children.Add(box);
         }
         AutomationProperties.SetName(plot, Summary(chart));
@@ -75,26 +90,39 @@ public sealed class RateChartView : DockPanel
         plot.InvalidateVisual();
     }
 
-    internal static string SeriesKey(int index) => index switch { 0 => "Ui.SeriesExp", 1 => "Ui.SeriesGold", _ => "Ui.SeriesDrops" };
-    internal static DoubleCollection? Dash(int index) => index switch { 0 => null, 1 => [4, 2], _ => [1, 1.6] };
+    /// <summary>Accessible name prefix while no chart is set.</summary>
+    private string? emptyName;
+    public string? EmptyName
+    {
+        get => emptyName;
+        set { emptyName = value; if (Chart == null) Rebuild(); }
+    }
+
+    /// <summary>Text drawn in the empty plot.</summary>
+    public string EmptyText { get; set; } = "No rate data. EXP, gold and drop rates need recognised chat and loot (P32).";
+
+    // Colour cycles through the three series colours; the dash pattern is chosen so that the first
+    // nine series all differ in (colour, dash) and never rely on colour alone. Series 0-2 keep
+    // solid / dashed / dotted.
+    internal static string SeriesKey(int index) => (index % 3) switch { 0 => "Ui.SeriesExp", 1 => "Ui.SeriesGold", _ => "Ui.SeriesDrops" };
+    internal static DoubleCollection? Dash(int index) => ((index % 3 + index / 3) % 3) switch { 0 => null, 1 => [4, 2], _ => [1, 1.6] };
 
     private static string Summary(RateChart chart)
     {
         var parts = chart.Series.Select(s =>
         {
-            var latest = s.Points.LastOrDefault(p => p is not null);
-            return latest is double v ? $"{s.Label} latest {ChartScale.Label(v)} {s.Unit}" : $"{s.Label} no data";
+            return $"{s.Label} latest {s.PointLabel(chart.Span - 1, CultureInfo.CurrentCulture)}";
         });
-        return $"Rate chart over {chart.SpanMinutes} minutes: {string.Join(", ", parts)}";
+        return $"{chart.Name} from {chart.TimeLabel(0, CultureInfo.CurrentCulture)} to {chart.TimeLabel(chart.Span - 1, CultureInfo.CurrentCulture)}: {string.Join(", ", parts)}";
     }
 
-    internal void ShowMinute(int? minute)
+    internal void ShowPoint(int? minute)
     {
         var chart = Chart;
         if (chart is null || minute is not int m) return;
         var values = chart.Series.Where(s => !Hidden.Contains(s.Id)).Select(s =>
-            s.Points[m] is double v ? $"{s.Label} {v.ToString("N1", CultureInfo.CurrentCulture)} {s.Unit}" : $"{s.Label} no data (gap)");
-        readout.Text = $"Minute {m}: {string.Join("  ·  ", values)}";
+            $"{s.Label} {s.PointLabel(m, CultureInfo.CurrentCulture)}");
+        readout.Text = $"{chart.TimeLabel(m, CultureInfo.CurrentCulture)}: {string.Join("  \u00b7  ", values)}";
     }
 
     private sealed class Plot : FrameworkElement
@@ -124,7 +152,7 @@ public sealed class RateChartView : DockPanel
 
         private Rect Area(RateChart chart)
         {
-            var right = Math.Max(0, chart.Series.Length - 1) * AxisWidth;
+            var right = chart.SharedMax is null ? Math.Max(0, chart.Series.Length - 1) * AxisWidth : 0;
             return new Rect(AxisWidth, Top, Math.Max(1, ActualWidth - AxisWidth - right - 8), Math.Max(1, ActualHeight - Top - Bottom));
         }
 
@@ -138,9 +166,9 @@ public sealed class RateChartView : DockPanel
             FormattedText Text(string s, Brush brush, double size = 11) =>
                 new(s, culture, FlowDirection.LeftToRight, new Typeface("Segoe UI"), size, brush, dpi);
             var chart = owner.Chart;
-            if (chart is null || chart.Series.Length == 0 || chart.SpanMinutes < 1)
+            if (chart is null || chart.Series.Length == 0 || chart.Span < 1)
             {
-                var message = Text("No rate data. EXP, gold and drop rates need recognised chat and loot (P32).", B(1), 13);
+                var message = Text(owner.EmptyText, B(1), 13);
                 message.MaxTextWidth = Math.Max(40, ActualWidth - 40);
                 message.TextAlignment = TextAlignment.Center;
                 dc.DrawText(message, new Point((ActualWidth - message.MaxTextWidth) / 2, (ActualHeight - message.Height) / 2));
@@ -150,11 +178,11 @@ public sealed class RateChartView : DockPanel
 
             // Gap bands: minutes where no visible series has a value.
             var visible = chart.Series.Select((s, i) => (s, i)).Where(p => !owner.Hidden.Contains(p.s.Id)).ToList();
-            var step = chart.SpanMinutes <= 1 ? area.Width : area.Width / (chart.SpanMinutes - 1);
-            for (var m = 0; m < chart.SpanMinutes; m++)
+            var step = chart.Span <= 1 ? area.Width : area.Width / (chart.Span - 1);
+            for (var m = 0; m < chart.Span; m++)
             {
                 if (visible.Count == 0 || visible.Any(p => p.s.Points[m] is not null)) continue;
-                var x = X(area, m, chart.SpanMinutes);
+                var x = X(area, m, chart.Span);
                 dc.DrawRectangle(B(3), null, new Rect(Math.Max(area.Left, x - step / 2), area.Top, Math.Min(step, area.Right - Math.Max(area.Left, x - step / 2)), area.Height));
             }
 
@@ -165,34 +193,41 @@ public sealed class RateChartView : DockPanel
                 var y = area.Bottom - area.Height * k / 4;
                 dc.DrawLine(grid, new Point(area.Left, y), new Point(area.Right, y));
             }
-            for (var m = 0; m < chart.SpanMinutes; m += 5)
+            // About five time labels, on round steps of the point index.
+            var every = chart.Span <= 16 ? 5 : new[] { 10, 20, 30, 60, 120 }.FirstOrDefault(n => chart.Span / n <= 6, 240);
+            for (var m = 0; m < chart.Span; m += every)
             {
-                var label = Text(m == 0 ? "0 min" : $"{m}", B(1));
-                dc.DrawText(label, new Point(X(area, m, chart.SpanMinutes) - label.Width / 2, area.Bottom + 5));
+                var label = Text(chart.TimeLabel(m, culture), B(1));
+                dc.DrawText(label, new Point(X(area, m, chart.Span) - label.Width / 2, area.Bottom + 5));
             }
 
             for (var i = 0; i < chart.Series.Length; i++)
             {
                 var series = chart.Series[i];
-                var brush = B(4 + Math.Min(i, 2));
-                var max = ChartScale.NiceMax(series.Points);
+                var brush = B(4 + i % 3);
+                var shared = chart.SharedMax.HasValue;
+                var max = chart.SharedMax ?? ChartScale.NiceMax(series.Points);
                 var axisX = i == 0 ? area.Left - 6 : area.Right + 6 + (i - 1) * AxisWidth;
                 var hidden = owner.Hidden.Contains(series.Id);
-                var axisBrush = hidden ? B(1) : brush;
-                var unit = Text(series.Unit, axisBrush, 11);
-                dc.DrawText(unit, new Point(i == 0 ? axisX - unit.Width : axisX, 0));
-                for (var k = 0; k <= 4; k++)
+                // A shared scale gets one neutral axis; separate scales get one axis per series in its colour.
+                if (!shared || i == 0)
                 {
-                    var t = Text(ChartScale.Label(max * k / 4), axisBrush);
-                    var y = area.Bottom - area.Height * k / 4 - t.Height / 2;
-                    dc.DrawText(t, new Point(i == 0 ? axisX - t.Width : axisX, y));
+                    var axisBrush = shared ? B(1) : hidden ? B(1) : brush;
+                    var unit = Text(series.Unit, axisBrush, 11);
+                    dc.DrawText(unit, new Point(i == 0 ? axisX - unit.Width : axisX, 0));
+                    for (var k = 0; k <= 4; k++)
+                    {
+                        var t = Text(ChartScale.Label(max * k / 4), axisBrush);
+                        var y = area.Bottom - area.Height * k / 4 - t.Height / 2;
+                        dc.DrawText(t, new Point(i == 0 ? axisX - t.Width : axisX, y));
+                    }
                 }
                 if (hidden) continue;
                 var pen = new Pen(brush, 2.4) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
                 if (Dash(i) is DoubleCollection dash) pen.DashStyle = new DashStyle(dash, 0);
                 foreach (var (start, values) in ChartScale.Runs(series.Points))
                 {
-                    Point P(int j) => new(X(area, start + j, chart.SpanMinutes), area.Bottom - area.Height * Math.Clamp(values[j] / max, 0, 1));
+                    Point P(int j) => new(X(area, start + j, chart.Span), area.Bottom - area.Height * Math.Clamp(values[j] / max, 0, 1));
                     if (values.Length == 1) { dc.DrawEllipse(brush, null, P(0), 3, 3); continue; }
                     var geometry = new StreamGeometry();
                     using (var g = geometry.Open())
@@ -205,30 +240,30 @@ public sealed class RateChartView : DockPanel
                 }
             }
 
-            if (Selected is int c && c < chart.SpanMinutes)
+            if (Selected is int c && c < chart.Span)
             {
-                var x = X(area, c, chart.SpanMinutes);
+                var x = X(area, c, chart.Span);
                 dc.DrawLine(new Pen(B(0), 1) { DashStyle = DashStyles.Dot }, new Point(x, area.Top), new Point(x, area.Bottom));
             }
             if (IsKeyboardFocused)
-                dc.DrawRectangle(null, new Pen((Brush)FindResource("Ui.Focus"), 2), new Rect(1, 1, ActualWidth - 2, ActualHeight - 2));
+                dc.DrawRectangle(null, new Pen((Brush)FindResource("Ui.Focus"), 2), new Rect(1, 1, Math.Max(0, ActualWidth - 2), Math.Max(0, ActualHeight - 2)));
         }
 
         private void Move(int? minute)
         {
             Selected = minute;
-            owner.ShowMinute(minute);
+            owner.ShowPoint(minute);
             InvalidateVisual();
         }
 
         protected override void OnMouseMove(MouseEventArgs e)
         {
             var chart = owner.Chart;
-            if (chart is null || chart.SpanMinutes < 1) return;
+            if (chart is null || chart.Span < 1) return;
             var area = Area(chart);
             var x = e.GetPosition(this).X;
-            var m = chart.SpanMinutes <= 1 ? 0 : (int)Math.Round((x - area.Left) / area.Width * (chart.SpanMinutes - 1));
-            Move(Math.Clamp(m, 0, chart.SpanMinutes - 1));
+            var m = chart.Span <= 1 ? 0 : (int)Math.Round((x - area.Left) / area.Width * (chart.Span - 1));
+            Move(Math.Clamp(m, 0, chart.Span - 1));
         }
 
         protected override void OnMouseDown(MouseButtonEventArgs e) => Focus();
@@ -236,15 +271,15 @@ public sealed class RateChartView : DockPanel
         protected override void OnKeyDown(KeyEventArgs e)
         {
             var chart = owner.Chart;
-            if (chart is null || chart.SpanMinutes < 1) return;
+            if (chart is null || chart.Span < 1) return;
             var delta = e.Key switch { Key.Left => -1, Key.Right => 1, Key.Home => int.MinValue, Key.End => int.MaxValue, _ => 0 };
             if (delta == 0) return;
             e.Handled = true;
             var next = delta switch
             {
                 int.MinValue => 0,
-                int.MaxValue => chart.SpanMinutes - 1,
-                _ => Math.Clamp((Selected ?? (delta > 0 ? -1 : chart.SpanMinutes)) + delta, 0, chart.SpanMinutes - 1),
+                int.MaxValue => chart.Span - 1,
+                _ => Math.Clamp((Selected ?? (delta > 0 ? -1 : chart.Span)) + delta, 0, chart.Span - 1),
             };
             Move(next);
         }

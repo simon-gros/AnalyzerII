@@ -14,6 +14,8 @@ public partial class AbilityWindow : Window
     public AbilityWindow()
     {
         InitializeComponent();
+        SortBy.ItemsSource = AbilityView.SortNames;
+        SortBy.SelectedIndex = 0;
         timer.Tick += (_, _) => {
             if (board == null || !board.Advance()) { Stop(); return; }
             Render(true);
@@ -60,11 +62,12 @@ public partial class AbilityWindow : Window
     {
         if (sender is Button { Tag: string id }) { board?.Promote(id); Render(false); }
     }
+    private void SortChanged(object sender, SelectionChangedEventArgs e) => Render(false);
     private void Render(bool advancing)
     {
         if (board == null) return;
         var display = board.Current;
-        Cards.ItemsSource = display.Tiles;
+        Cards.ItemsSource = AbilityView.Sort(display.Tiles, (AbilitySort)Math.Max(0, SortBy.SelectedIndex));
         Activity.Text = display.Activity;
         Timeline.Maximum = board.Count - 1;
         Timeline.Value = board.Position;

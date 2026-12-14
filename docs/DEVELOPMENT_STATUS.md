@@ -53,7 +53,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P08.02 | DONE - dark/light palettes, contrast-tested; themed button, input, checkbox, combo box, list, slider and scrollbar templates; reference/BasedOn guard; persisted theme and reduced-motion preference |
 | P08.03 | DONE (shell scope) - grouped sidebar for all 19 views with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
 | P08.04 | DONE (no-session and sample scope) - Overview cards for 14 metrics with provenance labels, always-visible data-source banner, opt-in deterministic sample mode (never persisted), P32 layered rate chart with independent axes, gaps, legend toggles and keyboard readout, activity timeline; live/replay data waits for P08.06 and the metric phases |
-| P08.05 | IN PROGRESS - event log done (validated NDJSON loading off the UI thread, 10k ring with drop count, partial load on contract errors, text/type/quality/problem filters, stable column sort); sortable abilities, health time series, threat trends, alert configuration and capture preview open |
+| P08.05 | IN PROGRESS - event log, sortable ability tiles and rolling health chart done; threat trends, alert configuration, capture preview with optional privacy masking and fishing panels open |
 | P08.06-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -108,7 +108,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P08.02: shared desktop design system, accessible themes, adaptive layouts and keyboard navigation. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.02 design system. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P08.05: extend the existing threat replay table with bounded role trends, then alert configuration and privacy-aware preview. Fishing metrics depend on P13. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -118,6 +118,9 @@ P08.02: shared desktop design system, accessible themes, adaptive layouts and ke
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P08.05 (ability sorting and HP history) / main: resumed the incomplete local panels after 66e83b5. AbilityView sorts by priority, name, state or time remaining without changing the replay board. HealthTrend shows up to six role/ID traces over the last 60 half-second frames. Gaps remain missing; tiny positive values read as <0.01 HP %. Shared RateChartView retains independent Overview axes and refreshes current gap summaries.
+- scripts/check.ps1 Release: all eight steps passed including 12 ability sort and 21 health trend checks. Windows UI Automation verified alphabetical ordering with original priority ranks, legend retention through playback and current stale gap announcement. Synthetic replay only. Hosted CI not run (billing). Next: P08.05 threat role trends.
 
 - 2026-12-14 / P08.01 / main: offline WPF shell with injected navigation, dispatcher and demo readers, observable state, cancellation and design preview. See ARCHITECTURE.md. Existing tools remain separate windows. Next P08.02.
 - scripts/check.ps1 Release passed all eight stages including 16 new managed shell checks. Windows UI Automation verified unchecked initial state, synthetic validation and all four tool windows. Hosted CI not run (billing).

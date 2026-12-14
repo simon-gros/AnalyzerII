@@ -20,7 +20,7 @@ internal static class DesignTests
         HashSet<string>? previous = null;
         foreach (var name in new[] { "Dark", "Light" })
         {
-            var doc = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "Design", name + ".xaml"));
+            var doc = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "xaml", "Design", name + ".xaml"));
             var colors = doc.Root!.Elements().ToDictionary(e => e.Attribute(x + "Key")!.Value,
                 e => Luminance(e.Attribute("Color")!.Value));
             if (previous != null && !previous.SetEquals(colors.Keys)) failures.Add("Palette keys differ");
@@ -40,6 +40,48 @@ internal static class DesignTests
             }
             Contrast("OnAccent", "Accent");
             Contrast("Ink", "Highlight");
+        }
+        count += References(failures, previous!);
+        return count;
+    }
+
+    // Implicit control templates live in Controls.xaml; a window-level implicit style without
+    // BasedOn would silently drop them. Every Ui.* key used anywhere must exist.
+    private static readonly string[] Templated = ["Button", "CheckBox", "ListBox", "ListBoxItem", "Slider", "ScrollBar", "TextBox"];
+
+    private static int References(List<string> failures, HashSet<string> palette)
+    {
+        var count = 0;
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var root = Path.Combine(AppContext.BaseDirectory, "xaml");
+        var controls = XDocument.Load(Path.Combine(root, "Design", "Controls.xaml"));
+        var defined = new HashSet<string>(palette);
+        defined.UnionWith(controls.Root!.Elements().Select(e => e.Attribute(x + "Key")?.Value).OfType<string>());
+        defined.Add("Ui.MotionAllowed"); // App.xaml
+        var files = Directory.EnumerateFiles(root, "*.xaml", SearchOption.AllDirectories)
+            .Where(f => !Path.GetFileName(f).Equals("Dark.xaml") && !Path.GetFileName(f).Equals("Light.xaml")).ToList();
+        if (files.Count < 6) failures.Add($"Design: expected the desktop XAML files, found {files.Count}");
+        var reference = new System.Text.RegularExpressions.Regex(@"(?:Dynamic|Static)Resource (Ui\.[A-Za-z]+)");
+        foreach (var file in files)
+        {
+            var text = File.ReadAllText(file);
+            var name = Path.GetRelativePath(root, file);
+            foreach (System.Text.RegularExpressions.Match m in reference.Matches(text))
+            {
+                count++;
+                if (!defined.Contains(m.Groups[1].Value)) failures.Add($"Design: {name} references undefined {m.Groups[1].Value}");
+            }
+            if (name.StartsWith("Design")) continue;
+            foreach (var style in XDocument.Parse(text).Descendants().Where(e => e.Name.LocalName == "Style"))
+            {
+                var target = style.Attribute("TargetType")?.Value;
+                if (target is null || style.Attribute(x + "Key") != null || !Templated.Contains(target)) continue;
+                // Styles inside a control's own ItemContainerStyle/Style property are local by design.
+                if (style.Parent?.Name.LocalName.EndsWith(".Resources") != true) continue;
+                count++;
+                if (style.Attribute("BasedOn") is null)
+                    failures.Add($"Design: {name} implicit {target} style must use BasedOn to keep the shared template");
+            }
         }
         return count;
     }

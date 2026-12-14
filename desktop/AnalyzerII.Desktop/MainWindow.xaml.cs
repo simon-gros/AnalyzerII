@@ -6,10 +6,13 @@ namespace AnalyzerII.Desktop;
 
 public partial class MainWindow : Window
 {
-    private bool light;
     public MainWindow()
     {
         InitializeComponent();
+        // Reflect the loaded preferences; the handlers below see no change and do not save.
+        Motion.IsChecked = Appearance.Current.ReduceMotion;
+        ShowTheme();
+        Report(Appearance.LastProblem, "Appearance settings ignored: ");
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key != System.Windows.Input.Key.T || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
@@ -20,18 +23,30 @@ public partial class MainWindow : Window
 
     private void SwitchTheme(object sender, RoutedEventArgs e)
     {
-        // Replace only the palette. Existing windows keep their styles and bindings.
-        var name = light ? "Dark" : "Light";
-        var palette = new ResourceDictionary { Source = new Uri($"pack://application:,,,/Design/{name}.xaml") };
-        Application.Current.Resources.MergedDictionaries[0] = palette;
-        light = !light;
-        ThemeButton.Content = light ? "Dark theme" : "Light theme";
+        var current = Appearance.Current;
+        Report(Appearance.Change(current with { Theme = current.Theme == UiTheme.Light ? UiTheme.Dark : UiTheme.Light }));
+        ShowTheme();
     }
 
     private void MotionChanged(object sender, RoutedEventArgs e)
     {
-        if (sender is System.Windows.Controls.CheckBox box && Application.Current is App app)
-            app.Resources["Ui.MotionAllowed"] = box.IsChecked == false && SystemParameters.ClientAreaAnimation;
+        // Raised during InitializeComponent too, before preferences are reflected; ignore that pass.
+        if (ThemeButton is null || Motion.IsChecked is not bool reduce) return;
+        Report(Appearance.Change(Appearance.Current with { ReduceMotion = reduce }));
+    }
+
+    private void ShowTheme()
+    {
+        var light = Appearance.Current.Theme == UiTheme.Light;
+        ThemeButton.Content = light ? "Dark theme" : "Light theme";
+        System.Windows.Automation.AutomationProperties.SetName(ThemeButton, light ? "Switch to dark theme" : "Switch to light theme");
+    }
+
+    private void Report(string? problem, string prefix = "Appearance not saved: ")
+    {
+        // A change is applied either way; only persistence failed.
+        PreferenceNotice.Text = problem is null ? "" : prefix + problem;
+        PreferenceNotice.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
     }
 }
 

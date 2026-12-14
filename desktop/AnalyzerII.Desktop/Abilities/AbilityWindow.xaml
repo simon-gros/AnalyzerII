@@ -7,7 +7,7 @@
         <Style TargetType="Button" BasedOn="{StaticResource Ui.Button}">
             <Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="0,0,8,0"/>
         </Style>
-        <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ui.Ink}"/><Setter Property="Margin" Value="12,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}"><Setter Property="Margin" Value="12,0,0,0"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
     </Window.Resources>
     <DockPanel Margin="26">
         <StackPanel DockPanel.Dock="Top">

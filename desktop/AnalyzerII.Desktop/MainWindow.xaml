@@ -32,8 +32,10 @@
                 <Button x:Name="ThemeButton" Content="Light theme" Click="SwitchTheme" ToolTip="Switch theme (Ctrl+T)"
                     AutomationProperties.AcceleratorKey="Ctrl+T" Padding="10,4" Margin="0,0,14,0"/>
                 <CheckBox x:Name="Motion" Content="Reduce motion" Foreground="{DynamicResource Ui.Ink}" VerticalAlignment="Center"
-                    IsChecked="True" Checked="MotionChanged" Unchecked="MotionChanged" ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
+                    Checked="MotionChanged" Unchecked="MotionChanged" ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
             </WrapPanel>
+            <TextBlock x:Name="PreferenceNotice" Visibility="Collapsed" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap"
+                Margin="6,0,6,14" AutomationProperties.LiveSetting="Assertive"/>
             <TextBlock Text="Replay tools" Style="{StaticResource Ui.Heading}" Margin="6,0,0,0"/>
             <TextBlock Text="Open a local replay or choose the synthetic demo inside a tool." Style="{StaticResource Ui.Caption}" Margin="6,2,6,12"/>
             <UniformGrid Columns="{Binding ActualWidth, ElementName=ContentBand, Converter={StaticResource Columns}}">

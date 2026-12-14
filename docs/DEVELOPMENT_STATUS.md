@@ -50,7 +50,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P07.03 | DONE - offline party threat panel and contextual advice |
 | P07.04 | DONE - defensive request validation in synthetic trials |
 | P08.01 | DONE - WPF shell MVVM foundation and cancellable demo checks |
-| P08.02 | IN PROGRESS - design foundation committed: dark/light palettes, shared control styles, contrast tests, keyboard focus, adaptive card grid, reduced-motion switch; theme persistence and remaining control templates open |
+| P08.02 | DONE (except ComboBox template) - dark/light palettes, contrast-tested; themed button, input, checkbox, list, slider and scrollbar templates; reference/BasedOn guard; persisted theme and reduced-motion preference |
 | P08.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -229,6 +229,14 @@ P08.02: shared desktop design system, accessible themes, adaptive layouts and ke
 - Synthetic window: open + first ROI 223.4 ms, mean cached-capable ROI readback 0.0128 ms, grow/shrink + full grab 30.9/31.5 ms, forced device rebuild + grab 174.7 ms. Actual hardware loss not induced. Full P02 matrix and soak pending. Hosted CI not run (billing).
 - Next: P02.03.
 
+
+- Date / task ID / branch or commit: 2026-12-14 / P08.02 (controls and persistence) / main
+- State: DONE except a themed ComboBox template.
+- Changes and paths: desktop/AnalyzerII.Core/Shell/UiPreferences.cs: versioned appearance preferences (theme, reduceMotion; defaults dark + reduced motion) in %LOCALAPPDATA%\AnalyzerII\settings\ui.json. Loading never throws; missing file gives defaults, a malformed, oversized, duplicate-key, wrong-type or newer-version file gives defaults plus a diagnostic naming the file and field and is not rewritten. Unknown fields ignored. Saves are atomic (temp + replace) and report failure instead of throwing. desktop/AnalyzerII.Desktop/Design/Appearance.cs applies palette and Ui.MotionAllowed (Windows animation setting still wins) and persists changes; the main window reflects loaded values, saves on theme/motion change and shows load/save problems in an assertive live region. App: --ui-settings PATH for tests; --calibrate is now found at any argument position (it previously had to be first). Controls.xaml adds implicit themed CheckBox (focus ring, checked/indeterminate marks), ListBox/ListBoxItem (hover, selection highlight, focus border), Slider and thin ScrollBar (thumb uses Ui.Muted for contrast) templates. AbilityWindow's implicit CheckBox style now uses BasedOn.
+- Commands and observed results: .\scripts\check.ps1 -> 8/8 pass. Managed smoke: 27 preference checks (round trips, 10 rejected documents, untouched bad file, oversized file, failed save, stable serialization) and 183 design checks (palette contrast, every Ui.* reference in desktop XAML defined, window-level implicit styles for templated controls use BasedOn). Negative checks: a misspelled Ui.* key and a removed BasedOn each fail the smoke run. UI Automation on the Release build with an isolated settings file: first run shows the defaults; switching to light and clearing Reduce motion writes {"schemaVersion":1,"theme":"light","reduceMotion":false}; the second run restores both; a file with theme "purple" shows "Appearance settings ignored: ...", falls back to defaults and stays unchanged; all runs exit 0. The real per-user settings file was not created. WGC captures of the main window and calibration editor in both themes checked visually; captures deleted.
+- Acceptance criteria evidence: theming is enforced by tests (contrast, key coverage, BasedOn), not only screenshots; preferences contain no sensitive data.
+- Risks / skipped tests / blockers: ComboBox (calibration profile picker) still uses the default WPF template and stays light in the dark theme. Other DPI and scaling checks remain for P08.07. Owned tool windows are not listed by analyzer-capture windows. Hosted CI not run (billing).
+- Next unblocked task: P08.03 navigation shell (sidebar, session bar, live status, profile selector).
 
 - Date / task ID / branch or commit: 2026-12-14 / P08.02 (foundation) / main
 - State: IN PROGRESS.

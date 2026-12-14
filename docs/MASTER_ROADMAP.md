@@ -1,6 +1,6 @@
 # AnalyzerII — Master Roadmap
 
-Status: planned development baseline; no functional parity claimed.
+Status: active implementation through P08.06; foundational and offline detector slices implemented, partial live desktop integration. No functional parity or release readiness claimed.
 Authority: this document is the implementation sequence and acceptance contract for AnalyzerII. AGENTS.md defines execution rules. Update both this roadmap and docs/DEVELOPMENT_STATUS.md as work proceeds.
 
 ## 1. Product definition
@@ -47,6 +47,25 @@ Suggested observation fields: schema_version, session_id, frame_id, monotonic_ms
 
 Each work item is independently reviewable; IDs are stable. Status legend: TODO / IN PROGRESS / BLOCKED / DONE. A phase is DONE only after evidence for every acceptance gate is recorded. Do not proceed past a failed dependency except for explicitly independent work.
 
+### Progress checkpoint — 2026-12-14
+
+Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests. See [Development status](DEVELOPMENT_STATUS.md) for individual task results and historical verification.
+
+| Scope | Status at checkpoint | Acceptance still outstanding |
+| --- | --- | --- |
+| P00–P01 | Local baseline and deterministic contracts/replay complete; P00.01 billing investigation waived | Hosted execution unavailable; no hosted pass claimed |
+| P02 | Backend/CLI tasks implemented; gate partial | Additional DPI, multi-monitor and post-fix soak |
+| P03 | Recognition components and initial synthetic/representative runs implemented; gate open | Consistency checks for unreviewed labels, guarded same-resolution holdout overlays and displaced layouts |
+| P04 | Profile v2 and recording calibration gate complete in fixture scope | Live editor source and representative anchor measurements |
+| P05–P07 | Offline cooldown/HP/threat recognition, views and simulation slices implemented | Calibrated continuous live integration and applicable domain acceptance |
+| P08.01–.04 | Shell, design system, navigation and labeled sample Overview implemented | Broader integration and P08.07 acceptance |
+| P08.05–.06 | Partial: panels, replay lifecycle/export, explicit WGC monitor and manual numeric preview | Fishing panels, tray/notifications, continuous metrics, P34 workflow |
+| P32 | Partial UI foundation: synthetic three-series chart only | P16/P17 ledger, exact rate aggregation, individual item series and history |
+| P09, P11–P31, P33–P35 | Planned or foundational specifications; independent work may begin as dependencies permit | Full implementation and gates; P21/P30/P35 early work remains due |
+| P10 | Planned final release | All required feature gates |
+
+The phase specifications below remain acceptance contracts, not a declaration that all bullets are done. The latest handoff reports eight successful local Windows Release check stages at the reviewed source revision. Hosted checks remain unavailable under the owner's billing decision. No additional tests were run for this documentation review.
+
 ### P00 — Stabilize baseline (first task)
 
 - P00.01 Verify current main and record hosted CI availability. Owner has identified the current GitHub Actions failures as billing-related; treat billing-related nonexecution as an infrastructure exception, not a coding defect. Do not spend development time investigating, rerunning or attempting to resolve billing failures. Proceed directly to P00.02.
@@ -67,7 +86,7 @@ Each work item is independently reviewable; IDs are stable. Status legend: TODO 
 
 - P02.01 Implement C++ Frame/Region/Backend abstractions, enumerate selectable windows and use physical client pixels with per-monitor DPI handling.
 - P02.02 WGC primary backend; benchmark D3D11 frame acquisition, resize recovery, GPU staging and device-loss handling.
-- P02.03 Add GDI and desktop fallback using supported APIs; reject occluded/untrustworthy frames. Replay uses same interface on both operating systems.
+- P02.03 Add GDI and desktop fallback using supported APIs; reject occluded/untrustworthy frames. Replay uses the same capture backend interface on Windows; no second operating system is supported.
 - P02.04 Lifecycle: start idle, explicit selection, minimize/pause, restore/resume, close/reconnect, cancellation, bounded retry/backoff, release resources on stop.
 - P02.05 Add CLI commands windows, backends, shot, record, replay, bench, info. Recording opt-in, local, outside tracked source by default.
 - Gate: validate window movement, resize, 100/125/150/175% DPI, multi-monitor, covered/minimized windows, 1080p/1440p/4K, invalid selections, and 30-minute capture soak. No stale frame presented as current.
@@ -476,5 +495,15 @@ P10 final acceptance depends on P00–P09 and P11–P35; phase IDs are stable. P
 Cross-cutting definition of done: correct behavior on supported input; explicit unknown/failure handling; tests for regression and edge cases; documented interfaces; no secret/private data committed; no claims without evidence; appropriate code review; successful applicable builds/tests or a BLOCKED status with a concrete reproduction.
 
 ## 7. Immediate queue
+
+1. Finish P08.06 tray minimize/restore and explicit shutdown with P11.03; implement P11 notification routing, throttling and actual Windows delivery separately from silent previews. Keep P34 integration and general live-session routing open.
+2. Close P02/P03 acceptance gaps: repeat the 30-minute soak after the shutdown fix; exercise 100/125/150% DPI and multiple monitors when available. Run representative OCR consistency checks and guarded held-out overlay/displaced cases at the owner's existing resolution/UI scale; synthetic fixtures cover other scales. Labels remain unreviewed.
+3. Start the independent P21 reuse/provenance and P35.01–P35.03 evidence/knowledge contract tasks now, alongside P30 experiment design; do not defer foundational learning until the dashboard is finished.
+4. Complete P08.05 fishing panels with P13 and P08.07 desktop accessibility, size/DPI, stress and responsiveness acceptance; wire qualified live observations from P05–P07 only with calibrated evidence and explicit source/freshness semantics.
+5. Advance P16/P17/P19/P32 shared ledger, exact rate computation and per-item series; P31, P33 and P34 remain separate specifications requiring implementation and acceptance. Retain all other dependency edges and P10 as the final release gate.
+
+The original ordering below records cross-phase dependencies; completed tasks are not restarted. P10 remains after all required feature gates.
+
+### Original dependency sequence (retained for planning)
 
 P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Start P21.01/P21.02 and P35.01–P35.03 after P00 alongside P01/P04 before detailed detector implementation; design shared evidence contracts and persistent knowledge boundaries up front; P14 locator interfaces and P18 capture-health primitives can advance alongside foundational work. Implement P15–P20 once their prerequisites are available; integrate each feature with P08 and P11 rather than delaying all UI work. Start P30 experiment design alongside P01/P21 and P29 compatibility fixtures alongside P04/P14. Develop P22–P28 after their listed prerequisites; start P31 pure metric and synthetic timeline fixtures after P01, then integrate P05/P17/P20/P27/P19/P08 as available; start P32 pure rate fixtures after P01 and integrate the unified chart early alongside P16/P17/P19/P08; start P33 provider-contract/identity fixtures after P01 and integrate reference enrichment with P32; start P34 mock launcher/state-machine fixtures after P01 and integrate the character selector early alongside P08/P12/P22; integrate P35 learning evidence and transfer with each domain module and P08 as it becomes available; extend the GUI via modular domain views (character/account, competitive review, professions/preparation, adventure/instances, combat laboratory, MaxDPS and equipment/economy) rather than crowding Overview. Complete P11–P35 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.

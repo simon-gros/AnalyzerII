@@ -2,6 +2,8 @@
 
 Status: planned (P31). MaxDPS is the internal AnalyzerII module name, not a claim of affiliation with another product or of mathematically guaranteed optimal damage. Its objective is to help the operator improve manually performed ability rotations through repeatable target-dummy experiments, accurate measurement and retrospective analysis. It is an applied educational laboratory in computer vision, temporal event reconstruction, statistics and controlled experimentation.
 
+Implementation checkpoint (2026-12-14): planned navigation only. P05 cooldown evidence and isolated simulation, P06/P07 offline panels, and P01 replay/contracts are prerequisites; no MaxDPS trial coordinator, observed damage timeline, matched-trial comparison or validated DPS result exists in the reviewed tree.
+
 ## 1. User workflow
 
 1. Select the MaxDPS view, character/profile and supported target-dummy scenario; confirm calibrated regions and source availability. Use a single stationary dummy by default; separate multi-target scenarios.

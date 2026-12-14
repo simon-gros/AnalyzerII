@@ -16,15 +16,43 @@ AnalyzerII is intended to accumulate persistent class-specific knowledge from su
 - Rust (edition 2024) and Cargo: deterministic parsing, recognition and rules engine.
 - C# and .NET 11: desktop dashboard, session lifecycle, settings and reporting.
 
-The initial milestone is a buildable development scaffold. Live capture, recognition, profile calibration, and desktop integration are subsequent milestones. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
+The project has progressed beyond the initial scaffold to an integrated desktop prototype (P08.06). Native capture, recognition, profile calibration and deterministic replay are implemented in bounded slices; general live analytics and release acceptance remain open. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
+
+## Current development state — 2026-12-14
+
+Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests.
+
+| Area | Current capability | Remaining work |
+| --- | --- | --- |
+| P00–P01 | Windows build/check script, shared frame/event contracts, BMP replay and C ABI | Hosted verification unavailable under billing exception |
+| P02 | WGC, explicit GDI/desktop fallback, window discovery, capture CLI and bounded lifecycle | Remaining DPI/multi-monitor matrix and post-fix soak |
+| P03–P04 | Windows OCR, optional local PP-OCRv6 Medium, guarded pixel recognition, profile v2 and recording calibration editor | Representative guarded OCR acceptance and live editor source |
+| P05–P07 | Offline ability readiness, health and threat panels, contextual advice and isolated simulation | Continuous calibrated live detector routing |
+| P08 | WPF/MVVM shell, themes, 19 navigation entries, labeled sample dashboard, filtered events, masked previews and health replay/export | Tray, notification delivery, broader UI acceptance and integrated live metrics |
+| P08.06 | Explicit PID WGC monitoring, opt-in region display and manual calibrated numeric snapshot | No continuous OCR metrics, automatic reconnect or verified character session |
+| P32 | Synthetic EXP/hour, gold/hour and aggregate drops/hour chart with independent scales and gaps | Observed ledger, exact rates, selectable individual items and history |
+| P31/P33/P34/P35 | Specifications and planned navigation (character selector disabled) | Implementation and acceptance pending |
+
+The latest source handoff reports all eight local Release check stages passed, including 27 OCR preview checks and 91 shell checks. The live OCR demonstration used a synthetic window, not representative client accuracy evidence. Hosted Actions are reported as not run (billing) per the owner decision; no hosted pass or release readiness is claimed.
+
+## Getting started (Windows 11 x64)
+
+Install the prerequisites in [Development](docs/DEVELOPMENT.md), then run from the repository root:
+
+```powershell
+.\scripts\check.ps1
+dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+```
+
+The desktop starts idle. Choose Start demo in Overview for the bundled health replay; pause or finish to export played derived metrics to a new JSON/CSV file. Cooldowns, Health and Threat open independent offline tools. Sample mode is explicit and labeled. Diagnostics supports masked local replay previews. For authorized live window monitoring, see [Capture](docs/CAPTURE.md#overview-live-window-status-p0806) and [OCR](docs/OCR.md#live-numeric-snapshot-p0806); local verified models and a calibrated enabled field are required for numeric preview. No automatic external commands are issued.
 
 ## Capture CLI
 
 After a Release build, run `build\native\analyzer-capture.exe --help`. See the [capture guide](docs/CAPTURE.md#capture-cli-p0205) for explicit window selection, local screenshots and recordings, offline replay and benchmarking.
 
-## Planned capabilities
+## Remaining product capabilities
 
-Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, unified OCR EXP/hour, gold/hour and individual item drops/hour multicolored dashboard, edition-specific reference database enrichment (item quality, source drop rates, acquisition tips), status effects, AFK and capture-health monitoring, session efficiency/history, native notifications, connectivity recovery and Battle.net launcher-to-designated-character login. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
+Beyond the implemented slices, the roadmap requires continuous calibrated capture/OCR and cooldown, health and threat integration; dynamic interface discovery; fishing, inventory and supplies; progression goals; loot/currency/combat telemetry; measured EXP/hour, gold/hour and individual item drops/hour; edition-specific reference enrichment; status effects; AFK/capture health; efficiency/history; native notifications; connectivity recovery; and Battle.net launcher-to-designated-character login. These remain incomplete or planned as detailed in the phase status matrix. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
 
 ## Development roadmap
 
@@ -44,3 +72,4 @@ Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, in
 - [Offline replay](docs/REPLAY.md) — replay manifests, BMP decoding and deterministic playback.
 - [Native/Rust C ABI](docs/ABI.md) — session handles, ownership, buffer negotiation, back-pressure and panic containment.
 - [Capture](docs/CAPTURE.md) — capture backend interface, window discovery and DPI handling.
+- [OCR](docs/OCR.md), [Calibration](docs/CALIBRATION.md), [Cooldowns](docs/COOLDOWNS.md), [Health](docs/HEALTH.md) and [Threat](docs/THREAT.md) — implemented component contracts and limitations.

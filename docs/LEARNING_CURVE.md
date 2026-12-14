@@ -2,6 +2,8 @@
 
 Status: planned (P35). Class-specific learning is a core design principle of AnalyzerII. A leveling session should generate reusable knowledge, rather than end with a set of isolated statistics. The application learns from authorized visible gameplay, user-confirmed outcomes, reference information and controlled experiments, then applies compatible knowledge to a new character of the same class. The objective is progressively better guidance, planning and experimentally validated decisions across successive characters.
 
+Implementation checkpoint (2026-12-14): P01 event/replay contracts, P04 profile v2, P05–P07 offline detector evidence and P08 navigation are available prerequisites. No persistent class knowledge schema, learner, evidence approval store, cross-character transfer or fresh-character progression planner is implemented. Start P35.01–P35.03 alongside P21 interface design; retain the learning architecture as foundational rather than waiting for all domain views.
+
 ## 1. Learning lifecycle
 
 1. Observe a designated character with the P34 verified identity and capture profile. Collect typed progression and combat observations from the shared event pipeline.

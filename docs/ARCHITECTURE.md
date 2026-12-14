@@ -28,7 +28,7 @@ P34 adds a C# launcher and character-session coordinator shared with P12 recover
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
 
-The desktop starts in an offline workspace. Capture and OCR components are not automatically attached to the shell. Demo data is never a substitute for live observations.
+The desktop starts idle in an offline workspace. Capture and OCR do not start automatically. Explicit WGC monitoring and manual numeric preview are now attached to the shell in P08.06, separately from the synthetic health replay and layout sample. Demo data is never a substitute for live observations. The live preview does not feed the general observation/event pipeline or derived metrics yet.
 
 ## Desktop shell (P08.01)
 
@@ -85,3 +85,13 @@ Overview displays replay time, lowest available non-stale HP percentage with sou
 Pause or finish the bundled demo, then choose Export metrics in Overview. The dispatcher snapshots played frames only. The worker writes UTF-8 to a temporary sibling and moves it to a new .json or .csv file without overwriting existing files. Failure is reported in Overview. Export is explicit, never automatic.
 
 JSON carries schemaVersion (1), provenance (synthetic-health-replay), complete (true only at the end), and rows. CSV repeats these three fields per row. frame is one-based; replayMs starts at zero. lowestHpBp is the lowest fresh percentage in basis points (10000 = 100%). Null or blank means unavailable unless belowOneBp is true, indicating a positive reading below 0.01%. Zero is a real zero. hpSource is hpRatio, displayed, barEstimate, approximate or absent. newCrossings and totalCrossings count low-health rule entries, not notifications. No frames of imagery, identifiers, paths, free text or absolute HP are included.
+
+## Live desktop integration (P08.06; partial)
+
+Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests.
+
+- `AnalyzerII.Core.Shell.WindowStatus` and `AnalyzerII.Desktop.WindowMonitor` coordinate explicit PID selection through the native `analyzer-capture.exe monitor-v1` process. Status and timestamped crop requests use the documented bounded protocol in [Capture](CAPTURE.md#overview-live-window-status-p0806). Status-only operation does not deliver imagery to WPF; opt-in crops are bounded and revoked on hide, navigation, edits, resize or stop.
+- `LiveOcr`, `NumericPreview` and `LiveReading` resolve local profile layers via the Rust ABI and run a single manually requested, anchor-guarded numeric field through the local Medium OCR service. Capture time governs freshness; stale or unqualified results remain unknown and late completions cannot restore revoked results. See [OCR](OCR.md#live-numeric-snapshot-p0806).
+- The snapshot text is explicitly not a live metric. There is no continuous OCR/event dispatch, automatic reconnect, character verification, raw image export or external action path in this shell slice. General detector routing and session persistence remain open.
+- `Overview` and `RateChartView` implement bounded chart presentation with distinct units and gaps. The current EXP, gold and aggregate drop lines are synthetic sample data; P32 requires exact shared ledger rates and individual item series. Health and threat histories use separate qualified offline replay evidence.
+- P31, P33, P34 and P35 remain architectural specifications. Existing navigation, profile and observation contracts provide prerequisites but do not implement trials, reference requests, launcher coordination or persistent class knowledge. P35 evidence contracts and P21 boundaries remain early parallel work.

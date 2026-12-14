@@ -2,6 +2,8 @@
 
 Status: planned (P33). AnalyzerII's OCR measurements are the source of truth for observed activity. External reference data enriches that activity with item metadata, acquisition context and statistical estimates. It must not change observed counts, EXP, gold or measured rates.
 
+Implementation checkpoint (2026-12-14): planned navigation and specification only. No provider adapter, OCR item ledger trigger, edition-safe cache, request path or item detail view is implemented. P32 sample rates and manual numeric OCR snapshots are not item identities or reference enrichment.
+
 ## 1. Preferred provider and on-demand lookup scope
 
 Wowhead is the preferred reference provider for the target edition. Its edition-specific public item database lists quality, levels, acquisition sources and reported drop chances when available. Configure the edition namespace, locale and source URL template locally rather than committing a target name or executable selector. Use links to the correct edition and never silently fall back to another edition's data.

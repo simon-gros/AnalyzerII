@@ -2,6 +2,8 @@
 
 Status: planned (P34). Goal: reproduce ClientAnalyzer's launcher-to-active-session workflow using the Battle.net desktop client and a character designated in AnalyzerII's dashboard. The specific product/edition selectors and actual character names belong in local configuration, not tracked source or public fixtures.
 
+Implementation checkpoint (2026-12-14): P08.03 includes a disabled character selector. P08.06 explicitly monitors a selected authorized window by PID; it does not locate or launch the desktop client, authenticate, identify the active character or perform same-character recovery. P12/P34 state machine, local identity profiles and supported entry verification remain planned.
+
 ## Dashboard and local profiles
 
 Add a prominent character selector, Log in / Start session button, Cancel, and a connection/login progress panel. Manage multiple saved character profiles, with a default profile and explicit selection before each session.

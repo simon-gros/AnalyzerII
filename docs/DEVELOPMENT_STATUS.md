@@ -7,8 +7,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 - Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 11 and a minimal WPF shell.
 - Initial scaffold commit: 761e3a51da764d8d96a02e3d348dd5983b7e0b18.
 - CI workflow registered. Initial run https://github.com/simon-gros/AnalyzerII/actions/runs/49201418550 reported all six jobs failed without recorded steps; job logs were unavailable. Owner subsequently identified billing as the cause and instructed agents to ignore billing-related failures. Hosted checks remain unexecuted/unverified; Hosted compilation remains unverified; local Windows builds and tests pass (see P00.02 log).
-- No production capture, OCR, profile processing, dashboard integration or action executor implemented. The current demo profile is provisional.
-- Master roadmap and agent instructions added; no feature implementation is claimed by this documentation change.
+- The original scaffold description is superseded: P01 contracts/replay, P02 capture, P03 OCR/pixels, P04 profile calibration, P05–P07 offline detectors and P08 desktop slices are present. No external action executor is implemented; tracked default detectors remain disabled.
+- Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests. This documentation audit reconciles the committed code and prior recorded Windows checks; no new Windows builds or tests were run during the audit.
 
 | Phase | Status |
 | --- | --- |
@@ -77,10 +77,10 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P29 | TODO — interface/ruleset compatibility |
 | P30 | TODO — educational research and reproducibility |
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
-| P32 | TODO — unified OCR EXP, gold and individual drops/hour dashboard |
+| P32 | PARTIAL (presentation foundation only) — P08.04 synthetic EXP/gold/aggregate-drop chart; measured ledger, exact rate engine, selectable per-item series and history TODO |
 | P33 | TODO — external reference database, rarity/drop rates and contextual tips |
-| P34 | TODO — Battle.net launcher, character login and same-character recovery |
-| P35 | TODO — foundational class knowledge, learning curve and cross-character transfer (start early) |
+| P34 | TODO — disabled character selector in P08.03; launcher coordinator, identity verification and recovery absent |
+| P35 | TODO — foundational evidence/knowledge contracts, persistence and transfer (start early); navigation/specification only |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -109,7 +109,14 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P08.06: add tray minimize/restore and explicit shutdown controls in coordination with P11.03. Keep P08.05 fishing ledger/rates pending P13. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+1. Finish P08.06 tray minimize/restore and explicit shutdown with P11.03; implement P11 notification routing, throttling and actual Windows delivery separately from silent previews. Keep P34 integration and general live-session routing open.
+2. Close P02/P03 acceptance gaps: repeat the 30-minute soak after the shutdown fix; exercise 100/125/150% DPI and multiple monitors when available. Run representative OCR consistency checks and guarded held-out overlay/displaced cases at the owner's existing resolution/UI scale; synthetic fixtures cover other scales. Labels remain unreviewed.
+3. Start the independent P21 reuse/provenance and P35.01–P35.03 evidence/knowledge contract tasks now, alongside P30 experiment design; do not defer foundational learning until the dashboard is finished.
+4. Complete P08.05 fishing panels with P13 and P08.07 desktop accessibility, size/DPI, stress and responsiveness acceptance; wire qualified live observations from P05–P07 only with calibrated evidence and explicit source/freshness semantics.
+5. Advance P16/P17/P19/P32 shared ledger, exact rate computation and per-item series; P31, P33 and P34 remain separate specifications requiring implementation and acceptance. Retain all other dependency edges and P10 as the final release gate.
+
+Windows-only; keep local verification and hosted billing nonexecution distinct. Do not mark an acceptance gate DONE based on a synthetic smoke test or a documentation update.
+
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -119,6 +126,8 @@ P08.06: add tray minimize/restore and explicit shutdown controls in coordination
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / documentation reconciliation / main: reviewed recent commit history, source tree, desktop session/preview and chart models, and existing handoffs at 39bed4d. Updated README, master roadmap, architecture and relevant domain specifications; no code or workflow changes. Latest recorded local Release check: eight stages passed, including 27 OCR preview and 91 shell checks; synthetic numeric snapshot 12345, expiry and hide behavior verified by prior implementation handoff. No new runtime verification performed in this review. Latest hosted run [49349399100](https://github.com/simon-gros/AnalyzerII/actions/runs/49349399100) reported failure; under the existing owner billing exception hosted checks are treated as unavailable, not passed. P02/P03/P08 gates remain open. Next: P08.06/P11.03 tray lifecycle and parallel foundational work listed above.
 
 - 2026-12-14 / P08.06 (live numeric snapshot) / main: manual profile-aware Medium preview for one enabled numeric field within the authorized WGC crop. See OCR.md. Next: tray lifecycle.
 - scripts/check.ps1 Release passed all eight stages including 27 OCR preview checks and 91 shell checks. Isolated synthetic 640 x 360 window, test-only calibrated profile, 320 x 180 visible crop and local Medium service: WPF read 12345 correctly, expired to unknown and suppressed a second reading after hide. Not representative accuracy evidence. Hosted CI not run (billing).

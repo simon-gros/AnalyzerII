@@ -26,7 +26,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.03 | DONE - explicit GDI and desktop fallback with visibility checks |
 | P02.04 | DONE - capture lifecycle, cancellation and bounded recovery |
 | P02.05 | DONE - analyzer-capture CLI and replay-compatible local output |
-| P02 gate | PENDING - full window, display, resolution and soak matrix |
+| P02 gate | PARTIAL - 1080p/1440p/4K at 175% passed; other DPI, multi-monitor and soak pending |
 | P03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -79,8 +79,13 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P02 gate: run the capture acceptance matrix and 30-minute soak with synthetic windows; monitor the previously observed WGC shutdown stall. Document unavailable display configurations separately. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P03.01: independent OCR interface and deterministic fake provider. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P02 acceptance harness / main: added tests/native/capture_acceptance.cpp, CMake target and docs/CAPTURE.md instructions. Fixed the cover check to verify relative stacking and equal bounds rather than immediate adjacency.
+- .\scripts\check.ps1 passed all eight Release steps (11 native, 17 Rust tests). capture-acceptance --matrix verified 8 markers on one 3840x2160 display at 168 DPI, including movement, cover, 1080p/1440p/4K, shrink and minimize/restore. --smoke verified 28 updates in 3109 ms and exited cleanly.
+- --soak stopped at 54 seconds, NOT passed. 100/125/150% DPI and multi-monitor not tested. Hosted CI not run (billing). Next independent task: P03.01.
+
 
 - 2026-12-14 / P02.05 / main: DONE. Added analyzer-capture in tools/capture*.cpp and capture_cli.hpp, shared replay_output.hpp with analyzer-replay, CMake targets, tests/native/cli_tests.cpp and docs/CAPTURE.md usage.
 - .\scripts\check.ps1 passed all eight Release steps (11/11 native, 17/17 Rust, managed smoke and WPF build). CLI test used a temporary synthetic GDI window for shot, record (3 frames), bench and replay; verified BGRA orientation, manifest order, Unicode path, invalid input and no bench output. Ran info, backends, windows (count only), --help and compared replay against analyzer-replay on all five basic fixture frames: identical output.

@@ -87,6 +87,16 @@ $cli = '.\build\native\analyzer-capture.exe'
 
 The P02 gate (window movement and resize, 100/125/150/175% DPI, multiple monitors, covered and minimized windows, 1080p/1440p/4K, 30-minute soak) has not yet been run in full.
 
+## Opt-in acceptance checks
+
+Use build/native/capture-acceptance.exe after a Release build. Normal CTest does not start these runs. Only synthetic windows are used; no pixels are saved.
+
+- --matrix exercises WGC on each attached monitor at its current DPI, moves and covers the client, checks 1080p, 1440p and 4K client sizes on the primary display, then shrinks, minimizes and restores. Repeat on other display configurations for full coverage.
+- --smoke runs a three-second freshness check at 320 x 200 for development.
+- --soak runs the same check for 1800 seconds for acceptance. Review minute-by-minute handle and GDI counts and require a clean process exit. A smoke run does not replace the soak.
+
+Each repaint encodes a new sequence in 24 cells. Only a matching sequence and bottom-right marker count as verified. Duplicate reads and earlier compositor updates are counted separately. A three-second marker timeout, regressing frame order, changed timestamp on a duplicate or insufficient verified throughput fails the run.
+
 ## Provenance
 
 Designed with reference to ClientAnalyzer `src/capture/Backend.h`, `Window.h` and `Window.cpp` at b5c2660 (same owner). Independently implemented for AnalyzerII; no source was copied. Deliberate differences: regions are rejected instead of clamped, ambiguous window matches are an error instead of "largest wins", matching and selection are pure functions, and frames carry the P01 frame contract.

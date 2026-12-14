@@ -19,6 +19,7 @@ std::string_view to_string(CaptureError error) noexcept {
     case CaptureError::region_out_of_bounds: return "region_out_of_bounds";
     case CaptureError::capture_failed: return "capture_failed";
     case CaptureError::end_of_stream: return "end_of_stream";
+    case CaptureError::untrusted_frame: return "untrusted_frame";
     }
     return "unknown";
 }

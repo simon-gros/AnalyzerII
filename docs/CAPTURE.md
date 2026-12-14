@@ -1,6 +1,6 @@
 # Capture
 
-Status: P02.01 and P02.02 implemented. GDI/desktop fallback, lifecycle and CLI follow in P02.03-P02.05.
+Status: P02.01-P02.03 implemented. Lifecycle and CLI follow in P02.04-P02.05.
 
 ## Backend interface
 
@@ -12,7 +12,7 @@ Status: P02.01 and P02.02 implemented. GDI/desktop fallback, lifecycle and CLI f
 
 Every returned frame is an `OwnedFrame` (descriptor plus BGRA8 pixels, stride `width * 4`) that satisfies the frame contract. Frame ids increase across grabs of new content; timestamps come from `monotonic_now_ns()` (QueryPerformanceCounter), never wall time. One thread at a time per backend.
 
-Errors (`CaptureError`): `unavailable`, `target_gone`, `target_minimized`, `empty_client`, `region_out_of_bounds`, `capture_failed`, `end_of_stream`.
+Errors (`CaptureError`): `unavailable`, `target_gone`, `target_minimized`, `empty_client`, `region_out_of_bounds`, `capture_failed`, `end_of_stream`, `untrusted_frame`.
 
 `ReplayCaptureBackend` puts [offline replay](REPLAY.md) behind the same interface: the current replay frame is the client area, `advance()` moves to the next frame, grabs of the same position return the same frame id, and after the last frame every call returns `end_of_stream`. Detectors can therefore be developed and tested against replay and later run unchanged on live capture.
 
@@ -35,6 +35,17 @@ WgcCaptureBackend (include/analyzer/wgc.hpp) opens an explicitly selected HWND. 
 The free-threaded frame pool feeds a private D3D11 texture. Only the requested client rectangle is staged for CPU access; mapped row padding is stripped. WGC supplies QPC-relative timestamps in 100 ns units, converted to ns. Repeated reads can reuse the same id and timestamp; do not treat these as new observations. Resize discards the old surface and rebuilds the pool. Observed minimization invalidates the cached texture. A missing matching frame times out after 1000 ms by default (capture_failed). Device removal/reset triggers one rebuild attempt; after failure call reset_device or reopen. Frame numbering survives reset.
 
 CTest native.wgc uses a temporary non-activating window with a known marker. It checks exact marker placement, bounds, grow/shrink, minimize/restore, forced device rebuild, ordering and closure. Unsupported hosts skip (77). Run build/native/wgc-tests.exe for timings. ROI readback measures 100 grabs of 19 x 13 pixels including cached frames, not fresh-frame throughput.
+
+## GDI fallbacks (P02.03)
+
+Construct GdiCaptureBackend (include/analyzer/gdi.hpp) with a selected window handle and explicit GdiSource. Neither mode activates automatically. Both require per-monitor v2 awareness, return owned opaque BGRA8 pixels, and advance the acquisition id only on success. A new acquisition does not imply changed content. No recording is performed.
+
+- print_window (gdi): PrintWindow renders the client into a temporary top-down DIB, then the requested rectangle is copied. This is synchronous and depends on target cooperation. A hung-window precheck cannot guarantee a timeout; keep off the UI thread.
+- desktop: after DwmFlush, BitBlt reads only the selected rectangle from the screen, including layered overlays. Use only for opaque clients on a visible desktop.
+
+Before and after the read, check geometry, target identity (HWND and PID), visibility and higher windows intersecting the requested rectangle. Reject hidden, cloaked, shaped, layered or transparent targets, detected display restrictions, cross-monitor or off-screen crops, untouched pixels and all-black crops as untrusted_frame. Conservative rejection can include legitimate black content and transparent overlays. Checks are not atomic: transient overlays, compositor effects and stale nonblack renders cannot be ruled out. Prefer WGC. No attempt is made to bypass capture restrictions.
+
+CTest native.gdi draws a known marker, covers part with a second test window, and checks both rejected and still-clear crops, BGRA layout, black output, bounds, move/resize, ordering, hidden/shaped clients, minimize and destruction.
 
 ## Tests
 

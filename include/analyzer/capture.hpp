@@ -19,6 +19,7 @@ enum class CaptureError : std::uint32_t {
     region_out_of_bounds, // region not entirely inside the client area
     capture_failed,       // the platform call or decoding failed
     end_of_stream,        // replay has no more frames
+    untrusted_frame,      // coverage, geometry or pixel checks failed
 };
 
 [[nodiscard]] std::string_view to_string(CaptureError error) noexcept;

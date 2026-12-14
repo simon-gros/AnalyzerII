@@ -3,8 +3,14 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Profile resolution comes from the native build (cargo cdylib); run the native step first. -->
+    <AnalyzerNativeSuffix Condition="'$(Configuration)' == 'Debug'">-debug</AnalyzerNativeSuffix>
+    <AnalyzerFfiDll>../../build/native$(AnalyzerNativeSuffix)/cargo/$(Configuration.ToLowerInvariant())/analyzer_ffi.dll</AnalyzerFfiDll>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../AnalyzerII.Core/AnalyzerII.Core.csproj" />
+    <None Include="$(AnalyzerFfiDll)" Condition="Exists('$(AnalyzerFfiDll)')" Link="analyzer_ffi.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

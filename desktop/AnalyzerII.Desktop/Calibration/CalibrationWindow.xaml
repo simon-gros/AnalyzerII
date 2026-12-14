@@ -1,0 +1,123 @@
+<Window x:Class="AnalyzerII.Desktop.Calibration.CalibrationWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="AnalyzerII - Profiles / Calibration" Width="1500" Height="900"
+    WindowStartupLocation="CenterOwner" Background="#14181F" Foreground="#F1F4F7">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Margin" Value="0,0,6,6" />
+            <Setter Property="Padding" Value="10,4" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Label">
+            <Setter Property="Foreground" Value="#AAB6C4" />
+            <Setter Property="Margin" Value="0,10,0,4" />
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="14">
+            <StackPanel>
+                <WrapPanel>
+                    <Button Content="Open recording..." Command="{Binding OpenRecordingCommand}" AutomationProperties.Name="Open recording" />
+                    <Button Content="Profile folder..." Command="{Binding OpenCatalogCommand}" AutomationProperties.Name="Choose profile folder" />
+                </WrapPanel>
+                <TextBlock Text="{Binding RecordingPath, TargetNullValue=No recording}" TextWrapping="Wrap" Foreground="#AAB6C4" />
+                <TextBlock Text="{Binding CatalogPath, TargetNullValue=No profile folder}" TextWrapping="Wrap" Foreground="#AAB6C4" />
+
+                <TextBlock Style="{StaticResource Label}" Text="{Binding FrameLabel}" />
+                <Slider Minimum="0" Maximum="{Binding MaxFrameIndex}" Value="{Binding FrameIndex, Delay=250}"
+                        IsSnapToTickEnabled="True" TickFrequency="1" AutomationProperties.Name="Frame" />
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock Text="Zoom" Foreground="#AAB6C4" Width="70" />
+                    <TextBlock DockPanel.Dock="Right" Text="{Binding Zoom, StringFormat={}{0:0.##}x}" Width="50" TextAlignment="Right" />
+                    <Slider Minimum="0.1" Maximum="8" Value="{Binding Zoom}" AutomationProperties.Name="Zoom" />
+                </DockPanel>
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock Text="UI scale %" Foreground="#AAB6C4" Width="70" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding UiScalePercent, UpdateSourceTrigger=LostFocus}" Width="60" HorizontalAlignment="Left" AutomationProperties.Name="UI scale percent" />
+                </DockPanel>
+
+                <TextBlock Style="{StaticResource Label}" Text="Profile" />
+                <ComboBox ItemsSource="{Binding ProfileIds}" SelectedItem="{Binding SelectedProfileId}" AutomationProperties.Name="Profile" />
+
+                <TextBlock Style="{StaticResource Label}" Text="Anchors and regions (select, then click or drag on the frame)" TextWrapping="Wrap" />
+                <ListBox ItemsSource="{Binding Elements}" SelectedItem="{Binding SelectedElement}" Height="200"
+                         Background="#222A35" Foreground="#F1F4F7" AutomationProperties.Name="Anchors and regions" />
+                <DockPanel Margin="0,6,0,0">
+                    <TextBlock Text="New id" Foreground="#AAB6C4" Width="60" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding NewId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="New element id" />
+                </DockPanel>
+                <WrapPanel Margin="0,6,0,0">
+                    <Button Content="Add anchor" Command="{Binding AddAnchorCommand}" />
+                    <Button Content="Add region" Command="{Binding AddRegionCommand}" />
+                    <Button Content="Adopt frame as reference" Command="{Binding AdoptReferenceCommand}" />
+                </WrapPanel>
+
+                <TextBlock Style="{StaticResource Label}" Text="Detectors (off until calibrated)" />
+                <ItemsControl ItemsSource="{Binding Detectors}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Id}" IsChecked="{Binding Enabled}" Foreground="#F1F4F7" Margin="0,2" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Style="{StaticResource Label}" Text="Diagnostics" />
+                <TextBlock Text="{Binding Diagnostics}" TextWrapping="Wrap" />
+
+                <WrapPanel Margin="0,14,0,0">
+                    <Button Content="Save local" Command="{Binding SaveCommand}" />
+                    <Button Content="Reset" Command="{Binding ResetCommand}" />
+                    <Button Content="Import..." Command="{Binding ImportCommand}" />
+                    <Button Content="Export..." Command="{Binding ExportCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="FrameScroller" Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#0B0E12">
+            <Canvas x:Name="FrameCanvas" Width="{Binding FrameWidth}" Height="{Binding FrameHeight}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent"
+                    MouseLeftButtonDown="OnCanvasDown" MouseMove="OnCanvasMove" MouseLeftButtonUp="OnCanvasUp"
+                    PreviewMouseWheel="OnCanvasWheel">
+                <Canvas.LayoutTransform>
+                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                </Canvas.LayoutTransform>
+                <Image Source="{Binding FrameImage}" Stretch="None" RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                <ItemsControl ItemsSource="{Binding Overlay}" IsHitTestVisible="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <Canvas />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                            <Setter Property="Canvas.Left" Value="{Binding X}" />
+                            <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                        </Style>
+                    </ItemsControl.ItemContainerStyle>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Rectangle Width="{Binding Width}" Height="{Binding Height}" Stroke="{Binding Stroke}" StrokeThickness="{Binding Thickness}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Rectangle x:Name="DragRect" Stroke="Orange" StrokeDashArray="3 2" StrokeThickness="1" Visibility="Collapsed" IsHitTestVisible="False" />
+            </Canvas>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Background="#222A35" Padding="10,6">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" x:Name="CursorText" Foreground="#AAB6C4" />
+                <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

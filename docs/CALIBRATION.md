@@ -1,6 +1,6 @@
 # Calibration (P04.03)
 
-Status: slices 1-2 of 3. The profile bridge and the editor model are implemented and tested. The WPF editor view, zoom/overlay UI and the OCR value/confidence preview are pending.
+Status: slices 1-3. Profile bridge, editor model and WPF editor are implemented. The OCR value/confidence preview is pending. Live capture preview is pending; the editor works on recordings.
 
 ## Model
 
@@ -25,3 +25,14 @@ Status: slices 1-2 of 3. The profile bridge and the editor model are implemented
 - adopted reference and reset
 
 A wrong expected colour fails the suite (negative check).
+
+## Editor (WPF)
+
+Main window > **Profiles / Calibration**, or for development `AnalyzerII.Desktop.exe --calibrate RECORDING_DIR [--profile ID] [--frame N]` (N is 1-based). Requires `analyzer_ffi.dll` from the native build next to the executable; the desktop project copies it.
+
+- Left panel: open a recording (defaults to `%LOCALAPPDATA%\AnalyzerII\recordings`) and a profile folder (defaults to the repository's `profiles/` when found above the executable). It also has a frame slider, zoom (also Ctrl+wheel) and the UI scale used for the layout target.
+- Profile selection starts an empty local draft. The list shows laid-out anchors and regions. Select an anchor and click a pixel to move it there and sample its colour, or select a region and drag a rectangle. Both work only when the layout equals the reference; otherwise use **Adopt frame as reference**. **Add anchor/region** creates entries with the typed id, and a new region references the first anchor. Detector check boxes set `enabled` in the override; detectors stay off until you enable them.
+- The canvas is sized in client pixels and scaled by a layout transform, so pointer positions are client pixels at any zoom. The overlay draws regions in green, anchors in cyan and the selection in orange from the resolved layout, not from the edit gesture.
+- Diagnostics show the chain, exact/scaled state, or the first error with field path and source. **Save local** writes `%LOCALAPPDATA%\AnalyzerII\profiles\overrides\<id>.json` and refuses the tracked folder. Import refuses stale overrides, export refuses the tracked folder, and **Reset** discards edits. Closing with unsaved changes asks first.
+
+Verified 2026-12-14: Release build with warnings as errors. Launched with `--calibrate` on a local 3840x2036 recording and the `demo-scaled` profile, then captured with `analyzer-capture shot`. Frame 20 rendered, the chain and scale 509/270 were reported, and the `meter` overlay was placed at 158,121 604x181, which matches the rounding rule by hand. Pointer gestures were not exercised by automation; their effect is covered by the `CalibrationDraft` tests.

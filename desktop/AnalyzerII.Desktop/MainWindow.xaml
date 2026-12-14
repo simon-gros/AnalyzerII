@@ -12,6 +12,7 @@
                     <TextBlock Text="Session status" Foreground="#AAB6C4" />
                     <TextBlock Text="Idle — development scaffold" Foreground="#F1F4F7" FontSize="22" Margin="0,8,0,0" />
                     <TextBlock Text="No capture or recognition is active." Foreground="#AAB6C4" Margin="0,8,0,0" />
+                    <Button Content="Profiles / Calibration..." Click="OnCalibration" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="12,6" AutomationProperties.Name="Open profiles and calibration" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -41,6 +41,7 @@ internal static class DesignTests
             }
             Contrast("OnAccent", "Accent");
             Contrast("Ink", "Highlight");
+            Contrast("Warning", "Highlight"); // event log "check" marker on a selected row
         }
         count += References(failures, previous!);
         return count;

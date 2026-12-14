@@ -297,6 +297,76 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+
+                    <!-- Event log (P08.05) -->
+                    <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0" DataContext="{Binding EventLog}">
+                        <StackPanel>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <Button Content="Open events file..." Click="OpenEvents" Margin="0,0,8,0"/>
+                                    <Button Content="Load example events" Click="ExampleEvents" ToolTip="The event-contract example stream bundled with the app"/>
+                                </StackPanel>
+                                <TextBlock Text="Event log" FontWeight="SemiBold" FontSize="16" VerticalAlignment="Center"/>
+                            </DockPanel>
+                            <TextBlock Text="Reads analyzer event files (NDJSON). Nothing is captured here; the file is validated against the event contract." Style="{StaticResource Ui.Caption}" FontSize="12.5" Margin="0,4,0,12"/>
+                            <WrapPanel Margin="0,0,0,10">
+                                <StackPanel Margin="0,0,12,6" Width="230">
+                                    <TextBlock Text="Search" Style="{StaticResource BarLabel}"/>
+                                    <TextBox Style="{StaticResource Ui.Input}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged, Delay=200}" AutomationProperties.Name="Search events"
+                                             ToolTip="Entity, signal, value, source or correlation id"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,6" Width="180">
+                                    <TextBlock Text="Type" Style="{StaticResource BarLabel}"/>
+                                    <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" AutomationProperties.Name="Event type"/>
+                                </StackPanel>
+                                <StackPanel Margin="0,0,12,6" Width="160">
+                                    <TextBlock Text="Quality" Style="{StaticResource BarLabel}"/>
+                                    <ComboBox ItemsSource="{Binding Qualities}" SelectedItem="{Binding Quality}" AutomationProperties.Name="Quality"/>
+                                </StackPanel>
+                                <CheckBox Content="Problems only" IsChecked="{Binding ProblemsOnly}" VerticalAlignment="Bottom" Margin="0,0,0,10"
+                                          ToolTip="Missing values, readings that are not valid, abnormal session ends"/>
+                            </WrapPanel>
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Ui.Caption}" FontSize="12.5" AutomationProperties.LiveSetting="Polite"/>
+                            <TextBlock Text="{Binding Error}" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.LiveSetting="Assertive">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock"><Style.Triggers>
+                                        <DataTrigger Binding="{Binding Error}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                    </Style.Triggers></Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <ListView x:Name="EventRows" ItemsSource="{Binding Rows}" Style="{StaticResource Ui.Table}" Height="380" Margin="0,10,0,0"
+                                      AutomationProperties.Name="Events" GridViewColumnHeader.Click="SortEvents">
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem" BasedOn="{StaticResource Ui.TableRow}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding AutomationText}"/>
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.View>
+                                    <GridView AllowsColumnReorder="False" ColumnHeaderContainerStyle="{StaticResource Ui.TableHeader}">
+                                        <GridViewColumn Width="58" Header="Check">
+                                            <GridViewColumn.CellTemplate><DataTemplate>
+                                                <TextBlock Text="check" Foreground="{DynamicResource Ui.Warning}" FontWeight="SemiBold">
+                                                    <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Problem}" Value="False"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+                                                    </Style.Triggers></Style></TextBlock.Style>
+                                                </TextBlock>
+                                            </DataTemplate></GridViewColumn.CellTemplate>
+                                        </GridViewColumn>
+                                        <GridViewColumn Width="60" DisplayMemberBinding="{Binding Sequence}" Header="Seq"/>
+                                        <GridViewColumn Width="86" DisplayMemberBinding="{Binding TimeText}" Header="Time"/>
+                                        <GridViewColumn Width="120" DisplayMemberBinding="{Binding Type}" Header="Type"/>
+                                        <GridViewColumn Width="110" DisplayMemberBinding="{Binding Entity}" Header="Entity"/>
+                                        <GridViewColumn Width="140" DisplayMemberBinding="{Binding Signal}" Header="Signal"/>
+                                        <GridViewColumn Width="130" DisplayMemberBinding="{Binding ValueText}" Header="Value"/>
+                                        <GridViewColumn Width="90" DisplayMemberBinding="{Binding QualityText}" Header="Quality"/>
+                                        <GridViewColumn Width="90" DisplayMemberBinding="{Binding ConfidenceText}" Header="Confidence"/>
+                                        <GridViewColumn Width="80" DisplayMemberBinding="{Binding Source}" Header="Source"/>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+                            <TextBlock Text="Click a column header to sort; click again to reverse. Missing values show as a dash and are never zero." Style="{StaticResource BarLabel}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Grid>
         </ScrollViewer>

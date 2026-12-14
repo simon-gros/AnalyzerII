@@ -58,6 +58,68 @@ public partial class MainWindow : Window
 
     internal void ReportSave(string? problem) => Report(problem);
 
+    // ---- Event log (P08.05) ----
+
+    private const long MaxEventFileBytes = 64L * 1024 * 1024;
+    private int eventLoad;
+
+    private void OpenEvents(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Open analyzer events",
+            Filter = "Analyzer events (*.ndjson)|*.ndjson|All files (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(this) == true) LoadEvents(dialog.FileName, System.IO.Path.GetFileName(dialog.FileName));
+    }
+
+    private void ExampleEvents(object sender, RoutedEventArgs e) =>
+        LoadEvents(System.IO.Path.Combine(AppContext.BaseDirectory, "event-demo.ndjson"), "Example events (bundled)");
+
+    /// <summary>Read and validate off the UI thread; only the newest request is shown.</summary>
+    private async void LoadEvents(string path, string name)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+        var ticket = ++eventLoad;
+        EventLogData data;
+        try
+        {
+            data = await Task.Run(() =>
+            {
+                var info = new System.IO.FileInfo(path);
+                if (info.Length > MaxEventFileBytes)
+                    return new EventLogData(name, [], 0, AnalyzerII.Core.Events.StreamStatus.Empty,
+                        $"File is larger than {MaxEventFileBytes / (1024 * 1024)} MiB; not loaded.");
+                return EventLogData.Parse(System.IO.File.ReadAllBytes(path), name);
+            });
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            data = new EventLogData(name, [], 0, AnalyzerII.Core.Events.StreamStatus.Empty, "The file could not be read: " + ex.Message);
+        }
+        if (ticket == eventLoad) shell.EventLog.Show(data);
+    }
+
+    private void SortEvents(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not System.Windows.Controls.GridViewColumnHeader { Column: { } column } || DataContext is not ShellViewModel shell) return;
+        var name = (column.Header as string)?.TrimEnd(' ', '▲', '▼');
+        if (name is null || !SortColumns.TryGetValue(name, out var sort)) return;
+        shell.EventLog.SortBy(sort);
+        var view = (System.Windows.Controls.GridView)EventRows.View;
+        foreach (var c in view.Columns)
+        {
+            var plain = (c.Header as string)?.TrimEnd(' ', '▲', '▼');
+            c.Header = plain == name ? plain + (shell.EventLog.Descending ? " ▼" : " ▲") : plain;
+        }
+    }
+
+    private static readonly Dictionary<string, EventSort> SortColumns = new()
+    {
+        ["Seq"] = EventSort.Sequence, ["Time"] = EventSort.Time, ["Type"] = EventSort.Type, ["Entity"] = EventSort.Entity,
+        ["Signal"] = EventSort.Signal, ["Value"] = EventSort.Value, ["Quality"] = EventSort.Quality, ["Confidence"] = EventSort.Confidence,
+    };
+
     private void Report(string? problem, string prefix = "Appearance not saved: ")
     {
         // A change is applied either way; only persistence failed.

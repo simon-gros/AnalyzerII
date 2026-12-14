@@ -95,6 +95,9 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     }
     public string ProfileNote { get => profileNote; private set => Set(ref profileNote, value); }
 
+    /// <summary>Diagnostics event log (P08.05). Loading is done by the host off the UI thread.</summary>
+    public EventLogViewModel EventLog { get; } = new();
+
     /// <summary>What the Overview shows. Empty until a session exists or sample data is requested.</summary>
     public OverviewSnapshot Overview { get => overview; private set => Set(ref overview, value); }
 

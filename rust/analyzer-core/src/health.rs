@@ -9,6 +9,8 @@ use crate::{
     pixels::{Anchor, Color, Template, Visible},
 };
 
+pub mod reconcile;
+
 pub const VERSION: u32 = 1;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
@@ -77,6 +79,8 @@ pub struct Evidence<'a> {
     pub percent: Option<Observed<Number>>,
     /// Matched pixels / selected pixels. Not a measurement of absolute HP.
     pub bar_counts: Option<(u32, u32)>,
+    // Preserve impossible ranges even after removing unsafe raw amounts.
+    invalid_range: bool,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Error {
@@ -89,10 +93,32 @@ fn unsigned(s: &str, fmt: NumberFormat) -> Option<Number> {
     if !s.as_bytes().first()?.is_ascii_digit() {
         return None;
     }
+    // Grouped locales may use a nonbreaking space. Never strip arbitrary
+    // spaces or combine punctuation and space grouping in one value.
+    if let Some(space) = s.chars().find(|c| matches!(c, '\u{a0}' | '\u{202f}')) {
+        let separator = match fmt.decimal {
+            crate::ocr::region::DecimalMark::Dot => ',',
+            crate::ocr::region::DecimalMark::Comma => '.',
+        };
+        if !fmt.grouped || s.contains(separator) {
+            return None;
+        }
+        return fmt.parse(&s.replace(space, &separator.to_string()));
+    }
     fmt.parse(s)
 }
 fn amount(s: &str, fmt: NumberFormat) -> Option<Amount> {
     let s = s.trim();
+    // Only HP may label an amount. The suffix is optional in calibrated HP fields.
+    let s = if s
+        .as_bytes()
+        .last_chunk::<2>()
+        .is_some_and(|u| u.eq_ignore_ascii_case(b"HP"))
+    {
+        s[..s.len() - 2].trim_end()
+    } else {
+        s
+    };
     let power: u32 = match s.as_bytes().last()? {
         b'k' | b'K' => 3,
         b'm' | b'M' => 6,
@@ -110,8 +136,7 @@ fn amount(s: &str, fmt: NumberFormat) -> Option<Amount> {
     })
 }
 fn percent(s: &str, fmt: NumberFormat) -> Option<Number> {
-    let n = unsigned(s.trim().strip_suffix('%')?, fmt)?;
-    (i128::from(n.coefficient) <= 100 * 10i128.pow(n.scale.into())).then_some(n)
+    unsigned(s.trim().strip_suffix('%')?, fmt)
 }
 fn bar_counts(f: FrameDescriptor, pixels: &[u8], bar: &Bar<'_>) -> Option<(u32, u32)> {
     // Require disjoint RGB tolerance boxes and a known class at every selected pixel.
@@ -187,6 +212,7 @@ impl<'a> Layout<'a> {
             role: self.role,
             frame_id: f.frame_id,
             monotonic_ns: f.monotonic_ns,
+            invalid_range: false,
             current: None,
             maximum: None,
             percent: None,
@@ -254,6 +280,7 @@ impl<'a> Layout<'a> {
         if matches!(maximum, Some(Amount::Exact(0) | Amount::Abbreviated(0)))
             || matches!((current,maximum),(Some(Amount::Exact(c)),Some(Amount::Exact(m))) if c>m)
         {
+            result.invalid_range = true;
             result.current = None;
             result.maximum = None;
         }
@@ -264,6 +291,12 @@ impl<'a> Layout<'a> {
                 provider: s.provider,
             })
         });
+        if result.percent.is_some_and(|p| {
+            i128::from(p.value.coefficient) > 100 * 10i128.pow(p.value.scale.into())
+        }) {
+            result.invalid_range = true;
+            result.percent = None;
+        }
         Ok(result)
     }
 }

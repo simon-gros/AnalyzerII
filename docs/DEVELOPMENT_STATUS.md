@@ -42,7 +42,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P05.03 | Offline ability board complete; live session routing pending |
 | P05.04 | DONE - isolated simulated scheduler and outcome records |
 | P06.01 | DONE - identity-guarded health evidence in Rust |
-| P06.02-P09 | TODO |
+| P06.02 | DONE - locale-aware units and health evidence reconciliation |
+| P06.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -96,7 +97,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P06.02: explicit units, locale and range validation, text/bar reconciliation. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P06.03: entity cards, trend, confidence, age and persistent thresholds with hysteresis. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -106,6 +107,9 @@ P06.02: explicit units, locale and range validation, text/bar reconciliation. Ke
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P06.02 / main: Rust health::reconcile, HP suffix and locale grouping, checked pairwise comparisons and separate estimate sources. Eight new synthetic tests, 17 health tests total. See docs/HEALTH.md. Next P06.03.
+- cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (108 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing).
 
 - 2026-12-14 / P06.01 / main: Rust health::Layout::read, per-frame identity templates, pair/separate HP fields, abbreviated values, percent and masked fill counts. Nine synthetic tests with scripted OCR, not live recognition. See docs/HEALTH.md. Next P06.02.
 - cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (100 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing).

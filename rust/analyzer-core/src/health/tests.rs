@@ -270,3 +270,157 @@ fn impossible_pairs_cannot_become_zero_health() {
         assert!(e.percent.is_some());
     }
 }
+
+mod reconciliation {
+    use super::super::reconcile::{Error as Issue, Source::*};
+    use super::*;
+    fn read(pair: &str, percent: &str, bar: Option<(u32, u32)>) -> Evidence<'static> {
+        let mut e = layout()
+            .read(F, &pixels(), &mut fake(&[pair, percent]))
+            .unwrap();
+        e.bar_counts = bar;
+        e
+    }
+    #[test]
+    fn locale_and_explicit_units_are_never_guessed() {
+        let fmt = NumberFormat {
+            decimal: DecimalMark::Comma,
+            grouped: true,
+        };
+        for s in ["1.250 HP", "1\u{a0}250hp", "1\u{202f}250 HP"] {
+            assert_eq!(amount(s, fmt), Some(Exact(1250)));
+        }
+        assert_eq!(amount("1,25 K HP", fmt), Some(Abbreviated(1250)));
+        for s in [
+            "1,25K MP",
+            "1 250 HP",
+            "1\u{a0}250.000 HP",
+            "1\u{a0}25 HP",
+            "1.25K HP",
+            "80 HP HP",
+            "80% HP",
+        ] {
+            assert_eq!(amount(s, fmt), None, "{s}");
+        }
+        assert_eq!(amount("1\u{a0}250 HP", NumberFormat::default()), None);
+        let mut l = layout();
+        l.settings.numbers = fmt;
+        let e = l
+            .read(
+                F,
+                &pixels(),
+                &mut fake(&["1\u{202f}250 / 2,5K HP", "50,0 %"]),
+            )
+            .unwrap();
+        let r = e.reconcile(0).unwrap();
+        assert_eq!(r.percentage.unwrap().source, DisplayPercent);
+        assert_eq!(r.evidence.current.unwrap().value, Exact(1250));
+    }
+    #[test]
+    fn all_three_channels_must_agree_pairwise() {
+        let e = read("2/4", "49%", Some((51, 100)));
+        assert_eq!(
+            e.reconcile(100).unwrap_err(),
+            Issue::Disagreement(DisplayPercent, BarEstimate)
+        );
+        let r = e.reconcile(200).unwrap();
+        let p = r.percentage.unwrap();
+        assert_eq!((p.source, p.basis_points_floor()), (ExactPair, 5000));
+        assert_eq!(r.evidence.entity_id, "unit.a");
+        assert_eq!(r.evidence.frame_id, F.frame_id);
+    }
+    #[test]
+    fn tolerance_is_inclusive_and_never_rounded_first() {
+        let e = read("1/3", "33.33%", Some((1, 3)));
+        assert_eq!(
+            e.reconcile(0).unwrap_err(),
+            Issue::Disagreement(ExactPair, DisplayPercent)
+        );
+        let p = e.reconcile(1).unwrap().percentage.unwrap();
+        assert_eq!(p.basis_points_floor(), 3333);
+        assert!(!p.at_most(3333));
+        assert!(p.at_most(3334));
+        assert!(read("2/4", "50.25%", None).reconcile(25).is_ok());
+        for s in ["50.250001%", "49.749999%"] {
+            assert!(read("2/4", s, None).reconcile(25).is_err());
+        }
+    }
+    #[test]
+    fn no_fallback_from_impossible_ranges() {
+        for (pair, text) in [
+            ("1/0", "50%"),
+            ("9/8", "50%"),
+            ("2K/1K", "50%"),
+            ("2/4", "101%"),
+        ] {
+            assert_eq!(
+                read(pair, text, Some((1, 2))).reconcile(50).unwrap_err(),
+                Issue::InvalidRange
+            );
+        }
+        for counts in [(0, 0), (5, 4)] {
+            assert_eq!(
+                read("2/4", "50%", Some(counts)).reconcile(0).unwrap_err(),
+                Issue::InvalidRange
+            );
+        }
+        assert_eq!(
+            read("2/4", "", None).reconcile(10000).unwrap_err(),
+            Issue::InvalidTolerance
+        );
+    }
+    #[test]
+    fn bar_only_and_abbreviations_remain_estimates() {
+        let e = read("error", "", Some((0, 100)));
+        let r = e.reconcile(0).unwrap();
+        assert_eq!(r.percentage.unwrap().source, BarEstimate);
+        assert!(r.evidence.current.is_none());
+        let e = read("1K/2K", "", Some((2, 4)));
+        let r = e.reconcile(0).unwrap();
+        assert_eq!(r.percentage.unwrap().source, AbbreviatedPair);
+        assert_eq!(r.evidence.current.unwrap().value, Abbreviated(1000));
+        assert_eq!(read("", "", None).reconcile(0).unwrap_err(), Issue::Missing);
+    }
+    #[test]
+    fn zero_is_never_confirmed_by_contradictory_evidence() {
+        assert_eq!(
+            read("0/100", "0%", Some((1, 1000)))
+                .reconcile(50)
+                .unwrap_err(),
+            Issue::ZeroConflict(BarEstimate)
+        );
+        let e = read("0/80", "0%", Some((0, 4)));
+        assert_eq!(
+            e.reconcile(0).unwrap().evidence.current.unwrap().value,
+            Exact(0)
+        );
+        let mut e = read("2/4", "", None);
+        e.maximum = None;
+        assert!(e.reconcile(0).unwrap().percentage.is_none());
+        e.current = None;
+        assert_eq!(e.reconcile(0).unwrap_err(), Issue::Missing);
+    }
+    #[test]
+    fn tiny_positive_and_large_denominators_are_safe() {
+        let mut e = read("2/4", "0.000000000000000005%", None);
+        e.maximum.as_mut().unwrap().value = Exact(u64::MAX);
+        let p = e.reconcile(1).unwrap().percentage.unwrap();
+        assert_eq!(p.basis_points_floor(), 0);
+        assert!(!p.at_most(0));
+        e.percent.as_mut().unwrap().value.scale = u8::MAX;
+        assert_eq!(e.reconcile(1).unwrap_err(), Issue::InvalidRange);
+    }
+}
+
+#[test]
+fn rejected_low_confidence_pair_never_controls_reconciliation() {
+    let e = layout()
+        .read(F, &pixels(), &mut fake(&["1/2", "50%"]))
+        .unwrap();
+    let r = e.reconcile(0).unwrap();
+    assert_eq!(
+        r.percentage.unwrap().source,
+        reconcile::Source::DisplayPercent
+    );
+    assert!(r.evidence.current.is_none());
+}

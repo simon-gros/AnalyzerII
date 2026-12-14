@@ -8,3 +8,12 @@
 - Optional bar evidence is the filled and total pixel count, not absolute HP. Use disjoint filled/empty RGB ranges and a mask to exclude labels and decoration. Any unclassified selected pixel invalidates the bar only. No fallback from an empty bar to zero HP. OCR failure does not erase independent bar evidence. These raw channels can disagree; reconcile them before thresholds or presentation (P06.02).
 
 Run `cargo test --locked --offline -p analyzer-core health::`. Tests use synthetic BGRA frames and scripted provider output through the actual region pipeline. They do not measure client-specific recognition accuracy or establish live routing.
+
+## Reconciliation v1 (P06.02)
+
+Call `Evidence::reconcile(tolerance_bp)` on the analysis worker before presentation or rule evaluation. It borrows one observation, preserving identity, frame time, original provider scores and raw channel distinctions. It never consults a prior frame. Treat every error as unknown, not zero. A maximum alone is insufficient. A current amount alone is valid without a percentage. Neither zero nor a missing measurement establishes death.
+
+- Calibrated amount fields accept an optional trailing `HP` (ASCII, case insensitive), including `1,25 K HP` under comma-decimal policy. A percent requires `%`. Grouping must be enabled explicitly. Use the opposite punctuation from the decimal mark or one consistent nonbreaking space (U+00A0 or U+202F), never mixed separators or arbitrary internal whitespace. Group sizes are checked before conversion. No locale guessing.
+- A parsed zero maximum, overfull pair, out-of-range percentage or invalid bar denominator invalidates reconciliation. Missing or low-confidence text may leave other independent channels usable. A positive percentage or fill contradicting exact zero HP is rejected even within tolerance.
+- Compare every available pair of channels with an inclusive absolute tolerance of 0..9999 basis points (100 = one percentage point). No floating-point percentage arithmetic or pre-rounding. On agreement, prefer the exact HP ratio, displayed percentage, abbreviated ratio, then bar estimate. The source remains explicit. Never reconstruct absolute HP from a bar or percent.
+- `basis_points_floor()` is for display, not threshold decisions. `at_most(bp)` includes the fractional remainder. A positive fraction smaller than one basis point is not zero. `Resolved` does not enforce freshness; consumers must check the monotonic timestamp before use.

@@ -28,3 +28,7 @@ required-features = ["medium"]
 [[example]]
 name = "validate"
 required-features = ["medium"]
+
+[[example]]
+name = "representative"
+required-features = ["medium"]

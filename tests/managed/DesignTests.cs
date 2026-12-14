@@ -37,6 +37,7 @@ internal static class DesignTests
             {
                 foreach (var text in new[] { "Ink", "Muted", "Accent", "Warning" }) Contrast(text, surface);
                 Contrast("Focus", surface, 3);
+                foreach (var series in new[] { "SeriesExp", "SeriesGold", "SeriesDrops" }) Contrast(series, surface); // chart lines and their axis labels (text)
             }
             Contrast("OnAccent", "Accent");
             Contrast("Ink", "Highlight");

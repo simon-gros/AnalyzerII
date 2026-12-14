@@ -11,4 +11,7 @@
     <SolidColorBrush x:Key="Ui.Warning" Color="#FFCF8A"/>
     <SolidColorBrush x:Key="Ui.Focus" Color="#FFCE73"/>
     <SolidColorBrush x:Key="Ui.Highlight" Color="#165946"/>
+    <SolidColorBrush x:Key="Ui.SeriesExp" Color="#7DB8FF"/>
+    <SolidColorBrush x:Key="Ui.SeriesGold" Color="#FFC857"/>
+    <SolidColorBrush x:Key="Ui.SeriesDrops" Color="#7BE08A"/>
 </ResourceDictionary>

@@ -1,0 +1,80 @@
+using AnalyzerII.Core.Shell;
+
+internal static class OverviewTests
+{
+    private sealed class NoWindows : IToolWindows { public void Open(Tool tool) { } }
+    private sealed class NoDemos : IDemoSource
+    {
+        public Task<DemoCounts> ReadAsync(CancellationToken cancellation) => throw new InvalidOperationException();
+    }
+    private sealed class Inline : IUiDispatcher { public void Post(Action publish) => publish(); }
+
+    public static int Run(List<string> failures)
+    {
+        var count = 0;
+        void Check(bool ok, string description) { count++; if (!ok) failures.Add("Overview: " + description); }
+
+        // No session: nothing measured, nothing invented.
+        var empty = Overview.Empty;
+        Check(empty.Mode == Provenance.None && !empty.IsSample && empty.Chart is null && empty.Timeline.Length == 0, "empty has no chart or timeline");
+        Check(empty.Tiles.Length >= 12 && empty.Tiles.All(t => t.Value is null && t.Source == Provenance.None), "empty tiles are unknown");
+        Check(empty.Tiles.All(t => t.DisplayValue == "—" && t.SourceLabel.Contains(t.Phase) && t.AutomationName.Contains("no data")), "unknown renders as dash with phase");
+        Check(empty.Tiles.Select(t => t.Id).Distinct().Count() == empty.Tiles.Length, "unique tile ids");
+
+        // Sample: every value labelled, deterministic, same cards as empty.
+        var sample = Overview.Sample();
+        Check(sample.IsSample && sample.Banner.StartsWith("SAMPLE DATA") && sample.Banner.Contains("Nothing here was observed"), "sample banner");
+        Check(sample.Tiles.All(t => t.Source == Provenance.Sample && t.Value is not null && t.SourceLabel == "SAMPLE" && t.AutomationName.EndsWith("SAMPLE")), "every sample tile labelled");
+        Check(sample.Tiles.Select(t => t.Id).SequenceEqual(empty.Tiles.Select(t => t.Id)), "sample and empty share cards");
+        var again = Overview.Sample();
+        Check(sample.Chart!.Series.Zip(again.Chart!.Series).All(p => p.First.Points.SequenceEqual(p.Second.Points)), "sample is deterministic");
+        Check(!Overview.Sample(2).Chart!.Series[0].Points.SequenceEqual(sample.Chart.Series[0].Points), "seed changes values");
+
+        // P32 chart contract: EXP, gold and drops on a common time axis with distinct units and real gaps.
+        var chart = sample.Chart;
+        Check(chart.Series.Select(s => s.Id).SequenceEqual(["exp", "gold", "drops"]), "default series order");
+        Check(chart.Series.Select(s => s.Unit).Distinct().Count() == 3, "independent unit axes");
+        Check(chart.Series.All(s => s.Points.Length == chart.SpanMinutes) && chart.SpanMinutes == 15, "15-minute span, one point per minute");
+        Check(chart.Series.All(s => s.Points[6] is null && s.Points[7] is null), "gap is null, not zero");
+        Check(chart.Series.All(s => s.Points.Where(p => p is not null).All(p => p > 0 && double.IsFinite(p!.Value))), "known points are positive and finite");
+        Check(chart.Series.Length <= RateChart.MaxSeries && chart.SpanMinutes <= RateChart.MaxPoints, "chart bounded");
+        Check(sample.Timeline.Select(e => e.Minute).SequenceEqual(sample.Timeline.Select(e => e.Minute).Order())
+              && sample.Timeline.All(e => e.Minute >= 0 && e.Minute < chart.SpanMinutes), "timeline ordered inside the span");
+
+        // Axis maths.
+        (double?[] Values, double Expected)[] nice =
+        [
+            ([], 1), ([null, null], 1), ([0, -5], 1), ([double.NaN, 3], 5), ([1], 1), ([1.01], 2), ([2], 2),
+            ([2.1], 2.5), ([2.6], 5), ([7], 10), ([42_000, null, 51_000], 100_000), ([0.03], 0.05), ([250], 250),
+            ([double.PositiveInfinity, 9], 10),
+        ];
+        foreach (var (values, expected) in nice)
+        {
+            var got = ChartScale.NiceMax(values);
+            Check(Math.Abs(got - expected) < 1e-9 * Math.Max(1, expected), $"NiceMax [{string.Join(",", values)}] = {got}, expected {expected}");
+        }
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Check(ChartScale.Label(42_000, inv) == "42k" && ChartScale.Label(1_500_000, inv) == "1.5M" && ChartScale.Label(12.5, inv) == "12.5" && ChartScale.Label(0, inv) == "0", "axis labels");
+        Check(ChartScale.Label(1_500_000, System.Globalization.CultureInfo.GetCultureInfo("sl-SI")) == "1,5M", "axis labels follow culture");
+        var runs = ChartScale.Runs([1, 2, null, 4, null, null, 6, 7, 8, double.NaN]);
+        Check(runs.Count == 3 && runs[0] is (0, [1, 2]) && runs[1] is (3, [4]) && runs[2] is (6, [6, 7, 8]), "runs split at gaps and never bridge");
+        Check(ChartScale.Runs([null, null]).Count == 0 && ChartScale.Runs([]).Count == 0, "all-gap series draws nothing");
+
+        // View model: opt-in, reversible, ignored after shutdown.
+        var vm = new ShellViewModel(new NoWindows(), new NoDemos(), new Inline());
+        var changed = new List<string?>();
+        vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Check(!vm.ShowSample && vm.Overview == Overview.Empty, "starts without sample data");
+        vm.ShowSample = true;
+        Check(vm.ShowSample && vm.Overview.IsSample && changed.Contains("Overview") && changed.Contains("ShowSample"), "sample on");
+        changed.Clear();
+        vm.ShowSample = true;
+        Check(changed.Count == 0, "repeated toggle is a no-op");
+        vm.ShowSample = false;
+        Check(!vm.ShowSample && vm.Overview == Overview.Empty, "sample off restores empty dashboard");
+        vm.Dispose();
+        vm.ShowSample = true;
+        Check(!vm.ShowSample, "closed shell ignores toggle");
+        return count;
+    }
+}

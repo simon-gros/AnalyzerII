@@ -121,9 +121,106 @@
             <Grid x:Name="ContentBand">
                 <!-- Overview -->
                 <StackPanel Style="{StaticResource PageBody}" Visibility="{Binding SelectedSection, Converter={StaticResource Page}, ConverterParameter=overview}">
-                    <TextBlock Text="Overview" Style="{StaticResource Ui.Heading}" FontSize="26"/>
-                    <TextBlock Text="No session is running, so there are no live metrics. Open a local replay or the synthetic demo inside a tool. The live dashboard arrives in P08.04."
-                               Style="{StaticResource Ui.Caption}" Margin="0,2,0,14"/>
+                    <DockPanel>
+                        <CheckBox DockPanel.Dock="Right" Content="Show sample data" IsChecked="{Binding ShowSample}" VerticalAlignment="Center"
+                                  ToolTip="Synthetic values for layout review. Never saved; off at every start."/>
+                        <TextBlock Text="Overview" Style="{StaticResource Ui.Heading}" FontSize="26"/>
+                    </DockPanel>
+                    <!-- Data-source banner: always visible, warning-coloured while sample data is shown. -->
+                    <Border CornerRadius="8" BorderThickness="1" Padding="14,10" Margin="0,6,0,14">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background" Value="{DynamicResource Ui.Surface}"/>
+                                <Setter Property="BorderBrush" Value="{DynamicResource Ui.Line}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Overview.IsSample}" Value="True">
+                                        <Setter Property="BorderBrush" Value="{DynamicResource Ui.Warning}"/>
+                                        <Setter Property="BorderThickness" Value="2"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Overview.Banner}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Assertive">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource Ui.Muted}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Overview.IsSample}" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ui.Warning}"/></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+
+                    <ItemsControl x:Name="Tiles" ItemsSource="{Binding Overview.Tiles}" Margin="-5,0" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Columns="{Binding ActualWidth, ElementName=Tiles, Converter={StaticResource Columns}, ConverterParameter=210}"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource Ui.Card}" Padding="14,12" Margin="5">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Ui.Muted}" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock Text="{Binding SourceLabel}" FontSize="10.5" FontWeight="SemiBold" Margin="0,1,0,0" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Ui.Muted}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SourceLabel}" Value="SAMPLE"><Setter Property="Foreground" Value="{DynamicResource Ui.Warning}"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding DisplayValue}" FontSize="20" FontWeight="SemiBold" Margin="0,6,0,2" TextTrimming="CharacterEllipsis"
+                                                   AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding DisplayValue}"/>
+                                        <TextBlock Text="{Binding Detail}" Style="{StaticResource Ui.Caption}" FontSize="12.5" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid Margin="0,6,0,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*" MinWidth="230"/></Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource Ui.Card}" Margin="0,0,6,0">
+                            <StackPanel>
+                                <TextBlock Text="Earnings and drops per hour" FontWeight="SemiBold" FontSize="16"/>
+                                <TextBlock Text="Each series has its own scale; lines are not comparable in height. Gaps are periods without valid observations."
+                                           Style="{StaticResource Ui.Caption}" FontSize="12.5" Margin="0,2,0,10"/>
+                                <local:RateChartView x:Name="RateChart" Chart="{Binding Overview.Chart}" Height="300"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource Ui.Card}" Margin="6,0,0,0">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="Activity" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,10"/>
+                                <TextBlock DockPanel.Dock="Top" Text="No activity recorded.">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Ui.Caption}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Overview.Timeline.Length}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Overview.Timeline}" Focusable="False" AutomationProperties.Name="Activity timeline">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0,0,0,9">
+                                                <TextBlock DockPanel.Dock="Left" Width="46" Text="{Binding Minute, StringFormat={}{0} min}" Foreground="{DynamicResource Ui.Muted}"/>
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="Replay tools" Style="{StaticResource Ui.Heading}" Margin="0,22,0,2"/>
+                    <TextBlock Text="Open a local replay or the synthetic demo inside a tool." Style="{StaticResource Ui.Caption}" Margin="0,0,0,10"/>
                     <UniformGrid x:Name="Cards" Columns="{Binding ActualWidth, ElementName=Cards, Converter={StaticResource Columns}}" Margin="-6,0">
                         <Border Style="{StaticResource Ui.Card}"><StackPanel>
                             <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Abilities}"/>

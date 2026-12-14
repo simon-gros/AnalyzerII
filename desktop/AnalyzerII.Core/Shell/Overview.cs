@@ -1,0 +1,179 @@
+namespace AnalyzerII.Core.Shell;
+
+/// <summary>Where a displayed value came from. Only Replay and Live are observations.</summary>
+public enum Provenance { None, Sample, Replay, Live }
+
+/// <summary>
+/// One Overview card. <see cref="Value"/> null means unknown and renders as a dash, never zero.
+/// <see cref="Phase"/> names the roadmap phase that delivers the real metric.
+/// </summary>
+public sealed record OverviewTile(string Id, string Title, string? Value, string Detail, Provenance Source, string Phase)
+{
+    public string DisplayValue => Value ?? "—";
+    public string SourceLabel => Source switch
+    {
+        Provenance.Sample => "SAMPLE",
+        Provenance.Replay => "REPLAY",
+        Provenance.Live => "LIVE",
+        _ => "No data · " + Phase,
+    };
+    public string AutomationName => $"{Title}: {(Value is null ? "no data" : Value)}, {SourceLabel}";
+}
+
+/// <summary>
+/// One rate series sampled once per minute. A null point is a gap (no valid observation), not zero.
+/// </summary>
+public sealed record RateSeries(string Id, string Label, string Unit, double?[] Points);
+
+/// <summary>Common time axis: point i is minute i of the span. Series keep independent unit axes.</summary>
+public sealed record RateChart(int SpanMinutes, RateSeries[] Series)
+{
+    public const int MaxSeries = 8;
+    public const int MaxPoints = 240;
+}
+
+public sealed record TimelineEntry(int Minute, string Text);
+
+public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTile[] Tiles, RateChart? Chart, TimelineEntry[] Timeline)
+{
+    public bool IsSample => Mode == Provenance.Sample;
+}
+
+public static class Overview
+{
+    // Id, title, delivering phase, detail shown when there is no data.
+    private static readonly (string Id, string Title, string Phase)[] Cards =
+    [
+        ("duration", "Session duration", "P08.06"),
+        ("observations", "Observation rate", "P08.06"),
+        ("active", "Active time", "P18"),
+        ("abilities", "Abilities ready", "P05"),
+        ("health", "Lowest HP", "P06"),
+        ("threat", "Threat margin", "P07"),
+        ("fish", "Fish caught", "P13"),
+        ("bags", "Bag capacity", "P15"),
+        ("goal", "Progression goal", "P16"),
+        ("loot", "Gold received", "P17"),
+        ("effects", "Status effects", "P20"),
+        ("connection", "Connectivity", "P12"),
+        ("alerts", "Alerts", "P11"),
+        ("quality", "Recognition quality", "P03"),
+    ];
+
+    /// <summary>No session: every card unknown, no chart, no timeline.</summary>
+    public static OverviewSnapshot Empty { get; } = new(
+        Provenance.None,
+        "No session is running. Nothing is measured, so every card shows no data.",
+        Cards.Select(c => new OverviewTile(c.Id, c.Title, null, "Arrives with " + c.Phase, Provenance.None, c.Phase)).ToArray(),
+        null,
+        []);
+
+    /// <summary>
+    /// Deterministic synthetic dashboard for layout and accessibility review. Every value is
+    /// marked Sample; the same seed always produces the same snapshot. No file or capture access.
+    /// </summary>
+    public static OverviewSnapshot Sample(int seed = 1)
+    {
+        var random = new Lcg(seed);
+        string[] values =
+        [
+            "14 min", "3.9 /s", "12 min (86%)", "4 of 6", "41% · Tank", "+18% over party",
+            "23", "62 / 96 slots", "Level 24 · 61%", "38g 12s", "2 buffs, 1 debuff",
+            "Connected", "3 today", "94% confident",
+        ];
+        string[] details =
+        [
+            "Synthetic session", "Frames analysed per second", "Idle 2 min", "2 on cooldown",
+            "Party member below 50%", "Tank leads by threat", "Catch rate 1.6 /min", "34 free",
+            "XP to next level", "Gross, not net", "Longest 4 min left", "No reconnects",
+            "Low health, threat", "Median per field",
+        ];
+        var tiles = Cards.Select((c, i) => new OverviewTile(c.Id, c.Title, values[i], details[i], Provenance.Sample, c.Phase)).ToArray();
+
+        const int span = 15;
+        double?[] Series(double baseline, double spread) => Enumerable.Range(0, span)
+            // Minutes 6 and 7 are a capture gap: no valid observation, rendered as a break in every line.
+            .Select(m => m is 6 or 7 ? (double?)null : Math.Round(baseline + spread * (random.Next() - 0.5), 1))
+            .ToArray();
+        var chart = new RateChart(span,
+        [
+            new RateSeries("exp", "EXP", "EXP/h", Series(42_000, 9_000)),
+            new RateSeries("gold", "Gold", "gold/h", Series(160, 60)),
+            new RateSeries("drops", "Drops", "drops/h", Series(55, 22)),
+        ]);
+        TimelineEntry[] timeline =
+        [
+            new(0, "Sample session started"),
+            new(2, "Threat warning: tank margin below 10%"),
+            new(5, "Low health alert: party member at 28%"),
+            new(6, "Capture paused (window minimized)"),
+            new(8, "Capture resumed"),
+            new(11, "Level reached: 24"),
+        ];
+        return new OverviewSnapshot(Provenance.Sample,
+            "SAMPLE DATA — synthetic values for layout review. Nothing here was observed.",
+            tiles, chart, timeline);
+    }
+
+    /// <summary>Small deterministic generator so sample data never depends on the runtime's Random.</summary>
+    private sealed class Lcg(int seed)
+    {
+        private uint state = unchecked((uint)seed * 2654435761u + 1);
+        public double Next()
+        {
+            state = unchecked(state * 1664525u + 1013904223u);
+            return (state >> 8) / (double)(1 << 24);
+        }
+    }
+}
+
+/// <summary>Axis maths shared by the chart control and its tests.</summary>
+public static class ChartScale
+{
+    /// <summary>
+    /// Smallest "nice" ceiling (1, 2, 2.5 or 5 times a power of ten) that is at least the
+    /// largest finite value. Empty, all-gap or non-positive input gives 1 so the axis stays drawable.
+    /// </summary>
+    public static double NiceMax(IEnumerable<double?> values)
+    {
+        var max = values.Where(v => v is double d && double.IsFinite(d)).Select(v => v!.Value).DefaultIfEmpty(0).Max();
+        if (max <= 0) return 1;
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(max)));
+        foreach (var step in new[] { 1, 2, 2.5, 5, 10 })
+            if (step * magnitude >= max) return step * magnitude;
+        return 10 * magnitude;
+    }
+
+    /// <summary>Compact axis label: 42000 -> 42k, 1500000 -> 1.5M. Uses the current culture by default.</summary>
+    public static string Label(double value, IFormatProvider? culture = null) => Math.Abs(value) switch
+    {
+        >= 1_000_000 => string.Format(culture, "{0:0.#}M", value / 1_000_000),
+        >= 1_000 => string.Format(culture, "{0:0.#}k", value / 1_000),
+        _ => string.Format(culture, "{0:0.#}", value),
+    };
+
+    /// <summary>
+    /// Split a series into drawable runs of consecutive known points. A single isolated point is
+    /// its own run (drawn as a dot); gaps are never bridged.
+    /// </summary>
+    public static IReadOnlyList<(int Start, double[] Values)> Runs(double?[] points)
+    {
+        var runs = new List<(int, double[])>();
+        var current = new List<double>();
+        var start = 0;
+        for (var i = 0; i <= points.Length; i++)
+        {
+            if (i < points.Length && points[i] is double d && double.IsFinite(d))
+            {
+                if (current.Count == 0) start = i;
+                current.Add(d);
+            }
+            else if (current.Count > 0)
+            {
+                runs.Add((start, current.ToArray()));
+                current.Clear();
+            }
+        }
+        return runs;
+    }
+}

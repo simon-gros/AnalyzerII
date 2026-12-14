@@ -51,6 +51,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     private NavigationSection selectedSection;
     private string? selectedProfile;
     private string profileNote = "";
+    private OverviewSnapshot overview = Shell.Overview.Empty;
 
     public ShellCommand Calibration { get; }
     public ShellCommand Abilities { get; }
@@ -93,6 +94,24 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         }
     }
     public string ProfileNote { get => profileNote; private set => Set(ref profileNote, value); }
+
+    /// <summary>What the Overview shows. Empty until a session exists or sample data is requested.</summary>
+    public OverviewSnapshot Overview { get => overview; private set => Set(ref overview, value); }
+
+    /// <summary>
+    /// Opt-in synthetic dashboard. Never persisted, so every launch starts without sample values.
+    /// Turning it off restores the empty dashboard; it never leaves sample values behind.
+    /// </summary>
+    public bool ShowSample
+    {
+        get => overview.IsSample;
+        set
+        {
+            if (closed || value == overview.IsSample) return;
+            Overview = value ? Shell.Overview.Sample() : Shell.Overview.Empty;
+            Raise();
+        }
+    }
 
     // Session control and character login are not implemented yet; the bar states that plainly.
     public string SessionState => "No session";

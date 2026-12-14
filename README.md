@@ -8,6 +8,6 @@ AnalyzerII is a Windows-first, profile-driven client observation and session ana
 - Rust (edition 2024) and Cargo: deterministic parsing, recognition and rules engine.
 - C# and .NET 10: desktop dashboard, session lifecycle, settings and reporting.
 
-The initial milestone is a buildable development scaffold. Live capture, recognition, profile calibration, and desktop integration are subsequent milestones. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, intercept private traffic, or automate client inputs.
+The initial milestone is a buildable development scaffold. Live capture, recognition, profile calibration, and desktop integration are subsequent milestones. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
 
 See `docs/ARCHITECTURE.md` and `docs/DEVELOPMENT.md` for the development baseline.

@@ -39,11 +39,8 @@ Status: researched design backlog, 2026-12-14. All cases below are planned, not 
 
 ## Delivery and dependencies
 
-- First continuous slice: P08.08/P08.09/P17/P33; observe a real loot or progression event, qualify it, update a metric and contextual sheet, and dispatch an opt-in alert. Use the same stream for P13/P16/P24/P32.
-- First role/character slice: P05/P06/P27/P35/P37; use verified class/character scope and live evidence; persist measured progression independently of references.
-- First preparation slice: P15/P25/P28/P38/P40; demonstrate actual material or readiness gap and its manual resolution.
-- Expand B cases only after the relevant observed fields exist; no stand-alone duplicate engines, new chart frameworks or speculative generic planner infrastructure.
-- P36 travel, P37 trainers/proficiency, P38 reputation/supply contracts, P39 collection/events and P40 recovery/interaction explanations add explicit product workflows where prior roadmap only covered fragments. Each is a thin domain module over P01/P08/P09/P11/P17/P19/P33/P35. If an input is unsupported, the feature remains unavailable or user-assisted rather than inventing game state.
-- Gate per use case: actual authorized gameplay scenario; source/edition and profile revision; qualified observations and expected vs actual output; latency, false-alert/duplicate behavior, recovery and local regression checks. For irreversible-loss rulesets, do not manufacture a risky scenario; use ordinary safe live cases or previously authorized evidence and label limits. Record unavailable source access or panel evidence in DEVELOPMENT_STATUS.md.
+The [Master Roadmap](MASTER_ROADMAP.md) owns sequencing. UC priority labels express product usefulness, not another active queue. Use the selected UC to identify the needed source field, expected result and acceptance scenario. Share the capture/observation ledger, reference resolver, rules, notification sink, metrics and existing views. A domain phase dependency refers to the relevant capability, not all work in that phase. Do not build thirty separate pages or subsystems.
+
+Each applicable UC gate requires actual authorized gameplay evidence, source/edition and profile revision, qualified observations and expected vs actual output, latency and false-alert/duplicate behavior where relevant, recovery and local regression checks. For irreversible-loss rulesets, use safe ordinary scenarios or previously authorized evidence and label limits. Unknown or unsupported inputs remain unavailable/user-assisted; record blocked evidence in DEVELOPMENT_STATUS.md.
 
 The catalog complements rather than replaces the existing fishing, health, threat, cooldown, MaxDPS, earnings, login and persistent learning specifications. New case implementations should add functionality to the appropriate existing domain view, not create thirty navigation pages.

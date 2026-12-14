@@ -125,14 +125,14 @@ As of **December 14, 2026**, the application has progressed from an initial code
 | Window capture and manual calibrated numeric reading | Partial live integration |
 | Health, cooldown and threat analysis | Offline tools implemented |
 | Replay, calibration and derived metric export | Implemented in bounded slices |
-| Local reference packs and offline database builder | Added; runtime integration and tests pending |
+| Local reference packs and offline database builder | Added; independent runtime tests and managed integration pending |
 | Continuous live metrics, experience/gold/drop tracking | In development / planned |
 | Real-time notifications and contextual online enrichment | Planned |
 | Persistent class learning and remaining assistance modules | Planned |
 
 The most recent documented Windows checks passed all eight local Release stages. The live OCR demonstration used a synthetic window, and only one representative game recording is documented so far. The new database tests have not yet been executed independently. Hosted CI verification is unavailable under the documented billing exception.
 
-The next major milestone is a working continuous loop from actual gameplay capture to verified observations, dashboard updates and notifications, followed by local-first reference lookup and more game-specific features.
+The next milestone is one working continuous loop from a real game field to verified observations, dashboard updates and notifications, followed by measured progression/loot and local-first reference assistance. The [short active roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) is the authoritative delivery order; all detailed phase requirements are preserved in its linked task catalogs.
 
 [Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md)
 

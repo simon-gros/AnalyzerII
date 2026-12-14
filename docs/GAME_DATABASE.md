@@ -1,6 +1,6 @@
 # Game Database — offline reference knowledge and live enrichment
 
-Status: P33.07 first seed/schema and offline builder implemented; runtime integration, complete Hunter coverage and current-build validation pending.
+Status: P33.07 first seed/schema and offline builder implemented; P33.08 partial Hunter and starting-region packs; database runtime tests, P33.09 integration, full class coverage and current-build validation pending.
 
 ## Purpose
 
@@ -37,3 +37,7 @@ P33.09: integrate the offline reference reader into existing managed P33/P37/P35
 ## Starter-region reference pack (2026-12-14)
 
 [High Order Skyborne Hunter starter data](SKYBORNE_STARTER_DATA.md): 220 definitions (93 quests, 85 NPCs/quest targets, 20 areas, 4 zones, 4 racial abilities, 3 travel nodes, 9 items, one race and one faction), 269 relations and 36 source records; 21 quests have confirmed Wowhead IDs. Uses existing entity_definition/entity_relation schema; no migration or duplicate reference system. Versioned independently of the Hunter rank pack, loaded together into a fresh SQLite projection. Query by pack, kind, name and optional quest level. Live eligibility, learned skills and current locations remain separate. P33.08 partial, P33.09 runtime integration pending.
+
+## Incremental integration priority
+
+Run the existing database regression tests when the files are locally available; implement one compatible local reader/query over the existing SQLite projection, reuse it for trainer/quest/item/NPC sheets, and add cache/network only for missing fields. A complete class catalog or whole-game database is not a prerequisite for the first reference-assisted live slice. Preserve pack identity and scope, and do not silently treat an incompatible or reference-only snapshot as current eligibility. Follow MASTER_ROADMAP.md for scheduling; all planned coverage remains in the task catalog.

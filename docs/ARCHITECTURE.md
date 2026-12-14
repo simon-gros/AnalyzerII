@@ -28,7 +28,7 @@ P32 Earnings Dashboard consumes the shared P16/P17 event ledger and P19 time sem
 
 P33 adds an asynchronous, provider-neutral reference enrichment service, with C# owning permitted network/cache operations and Rust owning pure identity/statistics. Reference records join observed events by edition-scoped typed entity identity, never mutate measured totals, and do not block capture/OCR. See [Reference Data](REFERENCE_DATA.md).
 
-P34 adds a C# launcher and character-session coordinator shared with P12 recovery. C++ supplies window discovery/capture, Rust supplies calibrated state/identity recognition, and C# owns local profiles, lifecycle and dashboard controls. Verified active character gates live session attachment; no credentials in configuration or telemetry. See [Login & Character Selection](LOGIN_AND_CHARACTER.md).
+P34 adds a C# launcher and character-session coordinator shared with P12 recovery. C++ supplies window discovery/capture, Rust supplies calibrated state/identity recognition, and C# owns local profiles, lifecycle and dashboard controls. Verified active character gates character-attributed metrics, persistence, learning and same-character recovery; explicitly selected window/profile monitoring may operate without claiming character identity. No credentials in configuration or telemetry. See [Login & Character Selection](LOGIN_AND_CHARACTER.md).
 
 ## Data flow
 
@@ -71,14 +71,7 @@ P21 defines reusable C++ capture/replay, Rust analysis and .NET session/infrastr
 
 ## Delivery sequence
 
-The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level implementation and acceptance criteria.
-
-1. Verify builds and tests locally; hosted CI billing nonexecution is nonblocking per owner instruction. Begin the reuse/provenance audit, P35 evidence/knowledge contracts and shared interfaces early.
-2. Versioned frame/observation contracts and replay fixtures.
-3. Authorized visible-window capture and calibrated regions.
-4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P40 features according to their dependencies.
-6. Profiling, resilience tests and packaging after all feature gates.
+[Master Roadmap](MASTER_ROADMAP.md) is the only sequencing authority. Read the selected task catalog and current handoff; do not implement a whole architecture diagram as a prerequisite. Build one live vertical slice through the existing pipeline; extend the same components incrementally. A manually authorized window/profile may initially publish unattributed session readings; verified identity is mandatory before character-specific persistence, learning or same-character recovery. P21/P30/P35 evolve the minimum relevant shared contracts as part of each slice.
 
 ## Alert preferences (P08.05)
 
@@ -108,8 +101,12 @@ Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/com
 - `LiveOcr`, `NumericPreview` and `LiveReading` resolve local profile layers via the Rust ABI and run a single manually requested, anchor-guarded numeric field through the local Medium OCR service. Capture time governs freshness; stale or unqualified results remain unknown and late completions cannot restore revoked results. See [OCR](OCR.md#live-numeric-snapshot-p0806).
 - The snapshot text is explicitly not a live metric. There is no continuous OCR/event dispatch, automatic reconnect, character verification, raw image export or external action path in this shell slice. General detector routing and session persistence remain open.
 - `Overview` and `RateChartView` implement bounded chart presentation with distinct units and gaps. The current EXP, gold and aggregate drop lines are synthetic sample data; P32 requires exact shared ledger rates and individual item series. Health and threat histories use separate qualified offline replay evidence.
-- P31, P33, P34 and P35 remain architectural specifications. Existing navigation, profile and observation contracts provide prerequisites but do not implement trials, reference requests, launcher coordination or persistent class knowledge. P35 evidence contracts and P21 boundaries remain early parallel work.
+- P31, P34 and P35 remain architectural specifications; P33 has offline pack/builder tooling and curated data, but its managed local reader and live enrichment remain planned. Existing navigation, profile and observation contracts provide prerequisites but do not implement trials, reference requests, launcher coordination or persistent class knowledge. P35 evidence contracts and P21 boundaries remain early parallel work.
 
 ## Offline Game Database
 
 P33.07–P33.09 add immutable versioned reference packs and a generated SQLite lookup projection, distinct from the existing P19 observations, runtime P33 cache and P35 learned evidence. See GAME_DATABASE.md. Resolve compatible pack data locally before network. The authoring builder is offline and separate from the planned C# runtime reader. No additional event stream; a reference requirement cannot prove learned state or trigger external inputs.
+
+## Implementation economy
+
+One logical owner for each state: native capture owns frames, Rust owns qualified observations and deterministic interpretation, managed session coordinator owns lifecycle and presentation, reference service owns definition lookup, and the canonical observation ledger owns measured events. Extend existing records and adapters only when needed. Use SQLite projection for curated references; do not build a second reference framework or a separate ledger per feature. Reference lookup is compatible pack → permitted cache → targeted provider lookup; no network dependency on capture. Use the existing UI, dispatcher, configuration and notification primitives. Do not introduce a new queue, scheduler, store or library without a concrete reason and tests.

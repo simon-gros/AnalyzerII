@@ -36,3 +36,7 @@ Test already-running and missing launcher, signed-out and MFA screens, wrong edi
 ## Single-edition identity scope
 
 The only supported product is the designated edition; launcher configuration is not a multi-game selector. Verify edition/build, ruleset, character and applicable account scope before attaching domain observations. Do not assume traditional realm semantics or that all published rulesets are currently available. Keep local identifiers private. See GAME_ONTOLOGY.md.
+
+## Incremental dependency boundary
+
+P34 owns verified character identity and supported session entry. Initial explicitly authorized window/profile monitoring under P08.08/P08.09 can publish unattributed session readings before P34 is complete; it must not claim character identity or retain character-specific totals. Character-attributed persistence, learning and same-character recovery require positive verified identity. Build a single shared P12/P34 session state machine incrementally; do not make complete P12, P22 and P29 phases prerequisites for its first supported transition. All existing P34 gates remain.

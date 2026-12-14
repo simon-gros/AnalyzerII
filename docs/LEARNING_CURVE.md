@@ -72,3 +72,7 @@ Use GAME_ONTOLOGY.md account/character/class/ability-rank/companion/talent scope
 ## Reference-backed progression
 
 P33.07–P33.09 prepopulate class and rank requirements in the Game Database. P35/P37 need not relearn universal, documented requirements from each character; they use compatible reference facts to propose a checklist and observed evidence to confirm actual learned ranks, prerequisites, trainer costs and outcomes. Never copy a reference candidate into completed character state. See GAME_DATABASE.md.
+
+## Implementation economy
+
+Start with the minimum typed progression evidence in the canonical event contract as part of a live slice; use existing P33 local references for documented facts. Add persistent class learning incrementally after verified character scope and actual evidence. P35 is foundational, but its complete phase is not a prerequisite for the first progression metric or reference query. The Master Roadmap owns delivery order.

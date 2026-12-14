@@ -16,7 +16,7 @@ For each feature, identify the actual game's visible panel/event, the semantic f
 
 Build a local scenario register: session ID, date, game edition/build, profile revision, client dimensions/DPI/UI scale, locale, activity, fields, expected transitions, quality, known limitations and consent for recording. No account names, private chat or pixels in tracked public files. Prefer multiple distinct sessions, different activities and transitions at the owner's existing client setup; synthetic fixtures cover additional UI scales per the existing owner decision. Agent labels remain unreviewed and require automated consistency checks, independent corroboration or explicit annotation notes.
 
-Initial proposed evidence minimum (engineering target, not achieved): three separate representative live gameplay sessions, including one progression/loot scenario, one ability/health or other supported state-transition scenario, and one interruption/recovery or panel-displacement scenario. Add same-resolution held-out examples not used for tuning. More sessions are required if coverage or error rates remain inadequate. Do not require the owner to label data or change resolution. If authorized game access is unavailable, mark live work blocked and record the precise missing evidence.
+Initial aggregate evidence minimum (engineering target, not achieved): three separate representative live gameplay sessions, including one progression/loot scenario, one ability/health or other supported state-transition scenario, and one interruption/recovery or panel-displacement scenario. Add same-resolution held-out examples not used for tuning. More sessions are required if coverage or error rates remain inadequate. Do not require the owner to label data or change resolution. If authorized game access is unavailable, mark live work blocked and record the precise missing evidence.
 
 ## 3. Continuous vertical slice (P08.09)
 
@@ -55,3 +55,7 @@ Update DEVELOPMENT_STATUS.md after each slice with the scenario, evidence, timin
 ## Ontology-driven channel discovery
 
 Use GAME_ONTOLOGY.md section 5 and GAMEPLAY_USE_CASES.md to inventory the actual designated edition's HUD, selected panels and visible events. Verify build, scope, semantic units, identity, quality, expected transitions and optional features. Publicly described mechanics and third-party reference facts are candidates, not current live state. The first implementation slice must demonstrate real game evidence, not expand a generic multi-game framework. Select UC cases by actual available fields and record unsupported inputs.
+
+## Incremental delivery clarification
+
+The three-session representative target is an aggregate P08.08/P08.09 acceptance target, not a requirement to gather every scenario before coding the first field. Begin with one actual authorized field and one transition, build the shared end-to-end loop and collect additional scenarios as it matures. Initial window/profile-scoped readings may be unattributed; do not claim character identity until verified under P34. Per-character persistence, learning and recovery require that identity. Curated reference-pack work and pure tests can proceed independently without game access; live acceptance remains blocked when evidence is unavailable. Follow the sole active queue in MASTER_ROADMAP.md.

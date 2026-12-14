@@ -66,11 +66,22 @@ The native build runs cargo to build the Rust analysis core (`rust/analyzer-ffi`
 
 Replay a fixture directory with `build\native\analyzer-replay.exe tests\fixtures\replay\basic`; regenerate synthetic replay fixtures with `dotnet run --project tools/FixtureGen -- tests/fixtures/replay/basic` (see [Offline replay](REPLAY.md)).
 
-The desktop shell is idle and does not attach to any external application. No OCR models or runtime third-party packages are required for this initial scaffold.
+The desktop shell starts idle and does not automatically attach to an external application. P08.06 permits explicit authorized WGC monitoring and a manual calibrated numeric OCR preview; general live routing is pending. Bundled replay/demo checks do not require OCR model downloads; actual optional accelerated OCR requires its documented local prerequisites.
 
-## Workflow
+## Fast development workflow
 
-Use feature branches and focused pull requests. Run the same checks locally as CI. Keep reproducible synthetic fixtures and regression tests alongside changes. Treat the initial toolchain choices as minimums; pin toolchain and action revisions more tightly before release packaging.
+Follow AGENTS.md and the Master Roadmap. Use the shortest applicable feedback loop without weakening acceptance.
+
+| Change | Iteration / handoff check |
+| --- | --- |
+| Rust-only parser, detector or rule | Focused cargo test while iterating; then `.\scripts\check.ps1 -Only rust` |
+| Managed core / WPF | Focused managed smoke or desktop build; then `.\scripts\check.ps1 -Only managed,desktop` as applicable |
+| Native capture / ABI | Relevant CMake/CTest target, then `.\scripts\check.ps1 -Only native`; also Rust/managed consumers when their contract changes |
+| Reference pack / builder | `python -m unittest discover -s game-data -p test_database.py`; validate sources, keys, relations and compatibility |
+| Documentation only | Check links, task IDs, status and semantic consistency; no application rebuild unless code changed |
+| Cross-cutting integration / release | Full `.\scripts\check.ps1` and applicable live/phase gates; final P10 requires all release checks |
+
+Run the smallest targeted check during edits; record actual exit statuses in the active handoff. Use feature branches and focused pull requests where appropriate. No mandatory full clean build for every minor edit, no duplicate verification of unaffected layers. A missing test run is explicitly unverified, never a pass. Preserve reproducible regression fixtures. Full Windows verification and live evidence remain required at their applicable gates.
 
 ## Hosted CI billing exception
 

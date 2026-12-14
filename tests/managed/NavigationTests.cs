@@ -77,7 +77,7 @@ internal static class NavigationTests
             vm.PreviousSection.Execute(null);
             Check(vm.SelectedSection == sections[^1], "previous wraps to the last section");
 
-            Check(!vm.StartSession.CanExecute(null) && vm.SessionState == "No session" && vm.SessionDetail.Contains("P08.06"), "no session can be started yet");
+            Check(!vm.StartSession.CanExecute(null) && vm.SessionState == "No session" && vm.SessionDetail.Contains("Offline"), "no demo without a replay provider");
             Check(vm.CharacterNote.Contains("P34"), "character selector explains P34");
             vm.Dispose();
             var writes = memory.Writes;

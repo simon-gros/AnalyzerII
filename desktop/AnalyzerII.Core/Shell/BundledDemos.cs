@@ -5,23 +5,29 @@ using AnalyzerII.Core.Threat;
 namespace AnalyzerII.Core.Shell;
 
 /// Validate only the shipped synthetic files. Never enumerate recordings or open a capture source.
-public sealed class BundledDemos(string directory) : IDemoSource
+public sealed class BundledDemos(string directory) : IDemoSource, IHealthDemoSource
 {
+    private byte[] Read(string file, CancellationToken cancellation)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        using var stream = File.OpenRead(Path.Combine(directory, file));
+        if (stream.Length is 0 or > 4_194_304) throw new InvalidDataException();
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        cancellation.ThrowIfCancellationRequested();
+        return bytes;
+    }
+
+    private HealthCard[][] Health(CancellationToken cancellation) =>
+        HealthReplay.Load(Read("health-demo.json", cancellation), new(true, 3000, 500, 2, 1500));
+
+    public Task<HealthCard[][]> ReadHealthAsync(CancellationToken cancellation) => Task.Run(() => Health(cancellation), cancellation);
+
     public Task<DemoCounts> ReadAsync(CancellationToken cancellation) => Task.Run(() =>
     {
-        byte[] Read(string file)
-        {
-            cancellation.ThrowIfCancellationRequested();
-            using var stream = File.OpenRead(Path.Combine(directory, file));
-            if (stream.Length is 0 or > 4_194_304) throw new InvalidDataException();
-            var bytes = new byte[stream.Length];
-            stream.ReadExactly(bytes);
-            cancellation.ThrowIfCancellationRequested();
-            return bytes;
-        }
-        var abilities = AbilityBoard.Load(Read("ability-demo.json")).Count;
-        var health = HealthReplay.Load(Read("health-demo.json"), new(true, 3000, 500, 2, 1500)).Length;
-        var threat = ThreatReplay.Load(Read("threat-demo.json")).Frames.Length;
+        var abilities = AbilityBoard.Load(Read("ability-demo.json", cancellation)).Count;
+        var health = Health(cancellation).Length;
+        var threat = ThreatReplay.Load(Read("threat-demo.json", cancellation)).Frames.Length;
         cancellation.ThrowIfCancellationRequested();
         return new DemoCounts(abilities, health, threat);
     }, cancellation);

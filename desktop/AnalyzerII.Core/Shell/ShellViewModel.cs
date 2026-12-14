@@ -39,7 +39,7 @@ public sealed class ShellCommand(Action execute, Func<bool> enabled) : ICommand
 }
 
 /// The UI thread owns state and command calls. Only immutable worker results cross the dispatcher.
-public sealed class ShellViewModel : ObservableObject, IDisposable
+public sealed partial class ShellViewModel : ObservableObject, IDisposable
 {
     private readonly IDemoSource source;
     private readonly IUiDispatcher ui;
@@ -110,16 +110,12 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         get => overview.IsSample;
         set
         {
-            if (closed || value == overview.IsSample) return;
+            if (!CanSample || value == overview.IsSample) return;
             Overview = value ? Shell.Overview.Sample() : Shell.Overview.Empty;
             Raise();
         }
     }
 
-    // Session control and character login are not implemented yet; the bar states that plainly.
-    public string SessionState => "No session";
-    public string SessionDetail => "Offline. Nothing is captured. Live sessions arrive in P08.06.";
-    public ShellCommand StartSession { get; } = new(() => { }, () => false);
     public string CharacterNote => "Character and realm selection arrives with Battle.net login (P34).";
 
     public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui)
@@ -130,6 +126,11 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
         this.source = source;
         this.ui = ui;
         this.memory = memory;
+        StartSession = new(() => _ = StartDemoAsync(), () => !closed && source is IHealthDemoSource
+            && Phase is ReplayPhase.Idle or ReplayPhase.Complete or ReplayPhase.Failed);
+        PauseSession = new(() => Transition(Phase == ReplayPhase.Playing ? ReplayPhase.Paused : ReplayPhase.Playing),
+            () => !closed && Phase is ReplayPhase.Playing or ReplayPhase.Paused);
+        StopSession = new(EndDemo, () => !closed && Phase is not ReplayPhase.Idle);
         selectedSection = Navigation.Find(memory.Section);
         Profiles = ReadProfiles(profiles, out var note);
         if (memory.Profile is string remembered)
@@ -235,6 +236,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     {
         if (closed) return;
         closed = true;
+        EndDemo();
         active?.Cancel();
         active?.Dispose();
         active = null;

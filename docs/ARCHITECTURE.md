@@ -71,3 +71,11 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 The managed shell owns optional ui.json v1 field alerts, keyed by AlertSettings category ID. Each entry requires enabled, sound and highPriority booleans and cooldownSeconds (integer 0-3600). Missing categories use defaults: 15 seconds, sound only for connection loss, high priority for connection loss and sign-in required, fishing milestones off. Invalid documents use the existing diagnostic/default path.
 
 WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. No session routing, OS delivery, replay sounds or changes to Rust thresholds. Real throttling, deduplication and delivery belong to P11.
+
+## Shell demo session (P08.06)
+
+Start demo reads only the bundled synthetic health replay through the managed health v1 adapter on a worker. Rust evaluates the 30% threshold, 5 percentage point reset gap, two-sample confirmation and 1500 ms age limit. No recommendations, simulation, notification delivery or connection probes. The selected profile does not affect the demo. Independent replay tool windows retain their own controls.
+
+The dispatcher owns session transitions. Playback starts at frame zero and advances one frame per 500 ms timer tick. Time is replay position, not wall time. Pause freezes the current frame. Completion retains the final values until Stop or restart. Stop and shutdown invalidate pending loads; failure clears results and permits retry. No automatic replay on startup.
+
+Overview displays replay time, lowest available non-stale HP percentage with source, and cumulative low-health crossings. Unrelated metrics stay unknown. The synthetic layout sample cannot replace an active or completed replay.

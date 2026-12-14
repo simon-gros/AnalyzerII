@@ -54,7 +54,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P08.03 | DONE (shell scope) - grouped sidebar for all 19 views with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
 | P08.04 | DONE (no-session and sample scope) - Overview cards for 14 metrics with provenance labels, always-visible data-source banner, opt-in deterministic sample mode (never persisted), P32 layered rate chart with independent axes, gaps, legend toggles and keyboard readout, activity timeline; live/replay data waits for P08.06 and the metric phases |
 | P08.05 | IN PROGRESS - event log, sortable ability tiles, rolling health chart, party threat history, alert configuration and masked offline capture preview done; fishing panels pending P13 |
-| P08.06-P09 | TODO |
+| P08.06 | IN PROGRESS - offline health demo lifecycle and Overview integration done; export, live wiring, tray, notifications and P34 integration open |
+| P08.07-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -108,7 +109,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P08.06: begin session lifecycle and replay controls. Keep P08.05 fishing ledger/rates pending P13 and live preview pending session integration. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P08.06: add local export of derived replay metrics with provenance, then session source and connection status wiring. Keep P08.05 fishing ledger/rates pending P13 and live preview pending session integration. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -118,6 +119,9 @@ P08.06: begin session lifecycle and replay controls. Keep P08.05 fishing ledger/
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P08.06 (offline demo lifecycle) / main: Start demo runs the bundled health replay in Overview. Pause/resume, stop, completion, restart and cancellation are wired. No live capture, login, OS delivery or simulated actions. Next: local derived metric export.
+- scripts/check.ps1 Release passed all eight stages including 34 shell checks (18 new). WPF smoke passed at normal and narrow (1340 x 1000 physical pixels) sizes: frame held while paused, resumed, final replay value, restart, stop and clean exit during playback. Hosted CI not run (billing).
 
 - 2026-12-14 / P08.05 (offline capture preview) / main: Diagnostics opens a local recording on request, covers each frame by default and renders only explicitly selected pixels. See CAPTURE.md. Next: P08.06 session lifecycle.
 - scripts/check.ps1 Release passed all eight stages including 29 preview checks. WPF automation with the synthetic basic replay verified masked/full display, invalid bounds, edits, frame stepping, hide, close and release on navigation. No live capture or private recordings used. Hosted CI not run (billing).

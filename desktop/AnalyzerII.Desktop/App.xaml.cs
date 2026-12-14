@@ -37,7 +37,17 @@ public partial class App : Application
             new ToolWindows(windowShell), new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
             new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles());
         windowShell.DataContext = shell;
-        windowShell.Closed += (_, _) => shell.Dispose();
+        var playback = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(AnalyzerII.Core.Health.HealthTrend.FrameSeconds)
+        };
+        playback.Tick += (_, _) => shell.AdvanceDemo();
+        shell.PropertyChanged += (_, change) =>
+        {
+            if (change.PropertyName == nameof(shell.Phase))
+                playback.IsEnabled = shell.Phase == AnalyzerII.Core.Shell.ReplayPhase.Playing;
+        };
+        windowShell.Closed += (_, _) => { playback.Stop(); shell.Dispose(); };
         windowShell.Show();
     }
 }

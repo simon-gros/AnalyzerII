@@ -32,7 +32,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P03.03 | DONE - offline model readiness, CPU recovery and Release device comparison |
 | P03.04 | DONE - guarded pixel measurements, icon search and percentage cross-checks |
 | P03.05 | Synthetic v1 complete; representative acceptance open |
-| P04-P09 | TODO |
+| P04.01 | DONE - profile v2 schema and Rust validation |
+| P04.02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -84,8 +85,11 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P04.01: versioned declarative profile schema. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P04.02: relative regions, UI scale calibration, inheritance and local overrides. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P04.01 / main: profiles/profile-v2.schema.json, disabled replay demo and analyzer-core Profile::parse. See profiles/README.md for units, bounds and semantics. No live routing. Ajv Draft-07 accepted demo and rejected six malformed variants.
+- cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (46 tests). Native/managed not rerun for Rust/profile change. Hosted CI not run (billing). Next P04.02.
 
 - 2026-12-14 / P03.05 / main: cargo run --release --offline --locked -p analyzer-ppocr --features medium --example validate (180 synthetic samples). Clean 36/36, readable degraded 72/72; raw covered false positives 36/36 vs exploratory anchor replay 0/36. No general occlusion claim. See docs/OCR.md for CER, latency and limits. Original compare --holdout still 72/72 Medium.
 - cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (40 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing). Next P04.01.

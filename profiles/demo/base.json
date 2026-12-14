@@ -1,9 +1,49 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "id": "demo",
-  "description": "Synthetic offline fixture profile; no live client configured.",
   "source": "replay",
+  "reference": {
+    "width": 1920,
+    "height": 1080,
+    "uiScalePercent": 100
+  },
   "pollIntervalMs": 500,
-  "regions": [],
-  "rules": []
+  "anchors": [
+    {
+      "id": "panel.corner",
+      "x": 80,
+      "y": 60,
+      "rgb": [
+        28,
+        28,
+        28
+      ],
+      "tolerance": 4
+    }
+  ],
+  "regions": [
+    {
+      "id": "meter",
+      "x": 84,
+      "y": 64,
+      "width": 320,
+      "height": 96,
+      "anchors": [
+        "panel.corner"
+      ]
+    }
+  ],
+  "detectors": [
+    {
+      "id": "meter.value",
+      "kind": "ocrNumber",
+      "region": "meter",
+      "unit": "count",
+      "enabled": false,
+      "confidenceFloorBp": 9500,
+      "staleAfterMs": 1500,
+      "threshold": 100,
+      "hysteresis": 5
+    }
+  ]
 }

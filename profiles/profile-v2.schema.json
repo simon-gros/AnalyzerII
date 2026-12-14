@@ -1,0 +1,230 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AnalyzerII profile v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "source",
+    "reference",
+    "pollIntervalMs",
+    "anchors",
+    "regions",
+    "detectors"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+    },
+    "source": {
+      "enum": [
+        "replay",
+        "live"
+      ]
+    },
+    "reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "width",
+        "height",
+        "uiScalePercent"
+      ],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "uiScalePercent": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 400
+        }
+      }
+    },
+    "pollIntervalMs": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 60000
+    },
+    "anchors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x",
+          "y",
+          "rgb",
+          "tolerance"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          },
+          "rgb": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "tolerance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 254
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x",
+          "y",
+          "width",
+          "height",
+          "anchors"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+          },
+          "x": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          },
+          "y": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 16383
+          },
+          "width": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16384
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16384
+          },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+            },
+            "minItems": 1,
+            "maxItems": 256,
+            "uniqueItems": true
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "detectors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "region",
+          "unit",
+          "enabled",
+          "confidenceFloorBp",
+          "staleAfterMs",
+          "threshold",
+          "hysteresis"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+          },
+          "kind": {
+            "enum": [
+              "ocrNumber",
+              "colorCoverage",
+              "iconPresence"
+            ]
+          },
+          "region": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+          },
+          "unit": {
+            "enum": [
+              "count",
+              "basisPoints",
+              "milliseconds",
+              "boolean"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "confidenceFloorBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "staleAfterMs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 86400000
+          },
+          "threshold": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          },
+          "hysteresis": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        }
+      },
+      "minItems": 1,
+      "maxItems": 256
+    }
+  }
+}

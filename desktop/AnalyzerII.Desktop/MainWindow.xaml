@@ -6,7 +6,7 @@
     xmlns:local="clr-namespace:AnalyzerII.Desktop" mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=local:ShellPreview, IsDesignTimeCreatable=True}"
     Title="AnalyzerII" Width="1180" Height="740" MinWidth="760" MinHeight="480"
-    WindowStartupLocation="CenterScreen" Style="{StaticResource Ui.Window}">
+    WindowStartupLocation="CenterScreen" WindowState="Maximized" Style="{StaticResource Ui.Window}">
     <Window.InputBindings>
         <KeyBinding Gesture="Ctrl+1" Command="{Binding Abilities}"/>
         <KeyBinding Gesture="Ctrl+2" Command="{Binding Health}"/>

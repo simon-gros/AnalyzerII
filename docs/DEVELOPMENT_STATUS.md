@@ -109,6 +109,12 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 - **Verification:** source inspection of relevant native/Rust/managed/SQLite paths, build definitions and regression tests; not a Windows build, live session or independently executed database test.
 - **Next:** A1/A2 as before; implement SA01–SA05 at the smallest useful seam, not a broad refactor. SA09 is independent useful work if game access is blocked. See roadmap for exact order.
 
+## GUI review (2026-12-14)
+
+- Static review of WPF sources and existing UI tests: [GUI Review](GUI_REVIEW.md). User-directed maximized default implemented in MainWindow.xaml with a new static DesignTests guard; Windows rendering/build and runtime checks not run. Restore dimensions retained.
+- P08.03–.09/P05–P07/P11 refinement: embedded Health/Threat/Cooldowns summary and detail views with shared live session state, no automatic popups/focus stealing, responsive hierarchy and diagnostic separation. Migration pending; existing replay windows still function and are not live monitors. No new acceptance gates passed; existing P08.02 status is historical and new startup behavior awaits verification.
+- Next: A1/A2 per Master Roadmap; implement GUI integration alongside first actual field, not a standalone UI rewrite.
+
 ## Future handoff format
 
 Append a short entry with date, task ID, commit/branch, implementation status and changed paths; commands and actual results; relevant acceptance evidence; limitations/blocked checks; next eligible queue item. Update the status row only when warranted. Move detailed logs to [Development History](DEVELOPMENT_HISTORY.md) when they exceed the needs of the next coding task. Do not append a second roadmap or repeat all prior results.

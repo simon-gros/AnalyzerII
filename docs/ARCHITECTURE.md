@@ -114,3 +114,7 @@ One logical owner for each state: native capture owns frames, Rust owns qualifie
 ## Prototype-to-live implementation audit
 
 [Source Audit](SOURCE_AUDIT.md) maps current code to the required integration seams. Preserve the existing native backends, Rust recognizers, profiles, ABI/event contract and WPF views. Extend the session-scoped analysis authorization independently of preview visibility; reuse a persistent OCR worker and original frame identity; publish through the canonical sequencer. Do not feed complete offline replays into the live loop or add a second ledger. Read only the finding relevant to the selected roadmap task.
+
+## Integrated monitoring workspace
+
+[GUI Review](GUI_REVIEW.md) specifies maximized normal-window startup and the same-window Health, Threat and Cooldowns summary/detail design. All live panels are projections of one session state; navigation cannot open a live tool window, start a separate worker or stop separately authorized monitoring. Retain explicit offline replay and setup tools during migration. No unsolicited focus changes or modal monitoring alerts. Existing UI design and charts are reused; live wiring remains pending.

@@ -132,9 +132,9 @@ As of **December 14, 2026**, the application has progressed from an initial code
 
 The most recent documented Windows checks passed all eight local Release stages. The live OCR demonstration used a synthetic window, and only one representative game recording is documented so far. The new database tests have not yet been executed independently. Hosted CI verification is unavailable under the documented billing exception.
 
-The next milestone is one working continuous loop from a real game field to verified observations, dashboard updates and notifications, followed by measured progression/loot and local-first reference assistance. The [short active roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) is the authoritative delivery order; all detailed phase requirements are preserved in its linked task catalogs.
+The main dashboard now defaults to maximized startup (Windows verification pending). Health, Threat and Cooldowns are planned as integrated monitoring panels rather than separate live windows; current replay tools remain offline. The next milestone is one working continuous loop from a real game field to verified observations, dashboard updates and notifications, followed by measured progression/loot and local-first reference assistance. The [short active roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) is the authoritative delivery order; all detailed phase requirements are preserved in its linked task catalogs.
 
-[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md) · [Source audit for developers](docs/SOURCE_AUDIT.md)
+[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md) · [Source audit for developers](docs/SOURCE_AUDIT.md) · [GUI review](docs/GUI_REVIEW.md)
 
 ## Try the prototype
 

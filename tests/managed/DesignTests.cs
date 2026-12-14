@@ -43,6 +43,15 @@ internal static class DesignTests
             Contrast("Ink", "Highlight");
             Contrast("Warning", "Highlight"); // event log "check" marker on a selected row
         }
+        // The dashboard starts maximized, but retains ordinary Windows resize/restore behavior.
+        var main = XDocument.Load(Path.Combine(AppContext.BaseDirectory, "xaml", "MainWindow.xaml")).Root!;
+        count++;
+        if (main.Attribute("WindowState")?.Value != "Maximized")
+            failures.Add("Design: main dashboard must start maximized");
+        count++;
+        if (main.Attribute("WindowStyle")?.Value == "None" || main.Attribute("ResizeMode")?.Value is "NoResize" or "CanMinimize"
+            || main.Attribute("Topmost")?.Value == "True")
+            failures.Add("Design: dashboard must keep normal window controls and avoid always-on-top");
         count += References(failures, previous!);
         return count;
     }

@@ -5,7 +5,7 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 | Layer | Language | Responsibility |
 | --- | --- | --- |
 | Native | C++23 | Capture abstractions, frame buffers, region geometry, offline replay, performance instrumentation |
-| Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, profile validation, rule evaluation, event deduplication |
+| Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, profile validation, rule evaluation, fishing catch recognition, event deduplication |
 | Presentation | C# / WPF | Session lifecycle, dashboard, charts, settings, accessible notifications, export |
 
 ## Data flow

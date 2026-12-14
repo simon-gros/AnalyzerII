@@ -7,7 +7,7 @@ Authority: this document is the implementation sequence and acceptance contract 
 
 AnalyzerII is a Windows-first C++23, Rust 2024 and C#/.NET 10 application for real-time visual observation, activity-specific analysis and session telemetry. It should reach the functional quality of ClientAnalyzer's screen capture, OCR and desktop dashboard while developing independent profiles, recognition models and presentation tailored to a different target application. Do not name that target in tracked public text, sample files, logs, project identifiers or commit messages. Use neutral identifiers and locally configured selectors. Do not copy target-specific profiles, thresholds or assets from the predecessor.
 
-Final product priorities: reliable visible-window capture; high-quality OCR and pixel recognition; a responsive modern desktop GUI; a rich live dashboard; smart cooldown monitoring; numeric health and threat monitoring; configurable rules with explicit confidence, recency and availability. Action recommendations and automatic action scheduling are first-class design requirements. Actual action execution must remain isolated from observation and may be enabled only through an explicitly authorized integration in an environment permitting it. Synthetic execution is always available for development. Do not implement anti-detection, injection, protected memory access, private traffic interception, or circumvention of platform restrictions.
+Final product priorities: reliable visible-window capture; high-quality OCR and pixel recognition; a responsive modern desktop GUI; a rich live dashboard; smart cooldown monitoring; numeric health and threat monitoring; OCR-based fishing analytics; native Windows notifications; internet cutoff detection and session re-entry after disconnection; configurable rules with explicit confidence, recency and availability. Action recommendations and automatic action scheduling are first-class design requirements. Actual action execution must remain isolated from observation and may be enabled only through an explicitly authorized integration in an environment permitting it. Synthetic execution is always available for development. Do not implement anti-detection, injection, protected memory access, private traffic interception, or circumvention of platform restrictions.
 
 ## 2. Reference audit
 
@@ -17,7 +17,7 @@ Review the predecessor at https://github.com/simon-gros/ClientAnalyzer before mo
 - rust/clientcore/src/{ocr.rs,ocr_engine.rs,ppocr.rs,profile.rs,rules.rs,engine.rs,ffi.rs}: recognition, inference, rules, C ABI.
 - rust/clientcore/include/clientcore.h: C ABI ownership and error conventions.
 - tools/ClientCapture.cpp: CLI diagnostics and session transport.
-- desktop/{Dashboard.xaml,Dashboard.xaml.cs,Session.cs,Connection.cs,Efficiency.cs}: UI composition, lifecycle and telemetry.
+- desktop/{Dashboard.xaml,Dashboard.xaml.cs,Session.cs,Connection.cs,Efficiency.cs,Recovery.cs,GameLogin.cs}: UI composition, lifecycle and telemetry.
 - bench/ and tests/: evaluation methodology.
 - profiles/demo/indicator.json: synthetic declarative rules.
 
@@ -26,8 +26,8 @@ Reference architecture includes Windows.Graphics.Capture (WGC) with D3D11/C++/Wi
 ## 3. Architecture and ownership
 
 C++: window selection, DPI-aware capture, frame ownership, cropping, bounded queues, replay, diagnostics and native runner.
-Rust: image preprocessing, OCR adapters, recognition confidence, cooldown/health/threat detectors, temporal state, profile validation and deterministic rules.
-C#: WPF/MVVM presentation, process lifecycle, session state, dashboard metrics, configuration, accessible notifications, local persistence, replay controls and reporting.
+Rust: image preprocessing, OCR adapters, recognition confidence, cooldown/health/threat/fishing detectors, temporal state, profile validation and deterministic rules.
+C#: WPF/MVVM presentation, process lifecycle, session state, dashboard metrics, configuration, native Windows notifications, connectivity monitoring, recovery coordination, local persistence, replay controls and reporting.
 
 Use a narrow versioned C ABI between native and Rust where beneficial, and versioned NDJSON over a managed process boundary initially. Define schema before wiring; reserve stderr for diagnostics. Never pass language-specific objects across ABI. Use bounded buffers and monotonic timestamps. All components consume the same canonical observations. Distinguish observation, derived metric, recommendation, simulated action and authorized action result. Never equate a missing value with zero.
 
@@ -109,9 +109,9 @@ Start UI shell and design system immediately after P01; integrate independently 
 
 - P08.01 Build WPF/MVVM architecture: view models, commands, observable state, dependency injection, cancellation, UI-thread marshaling and designer-friendly synthetic data.
 - P08.02 Create coherent premium design system: restrained dark/light themes, high-contrast accent, consistent typography/spacing, vector icons, card layouts, adaptive grids, keyboard navigation, scaling, accessible screen-reader labels and reduced-motion support. Avoid dense default control styling and excessive animations.
-- P08.03 Navigation: Overview, Cooldowns, Health, Threat, Sessions/History, Profiles/Calibration, Settings and Diagnostics. Consistent sidebar, session control bar, live status and selected profile; persist only non-sensitive preferences by default.
-- P08.04 Overview dashboard: session duration, observation rate, active time, ability availability, HP snapshots, threat summary, alert count, confidence/quality, activity timeline and live telemetry. No metric is displayed as real when sample data is active.
-- P08.05 Detailed panels: sortable abilities, health entity cards and time series, threat table and role trends, event log with filters, alert configuration, capture preview with optional privacy masking. Charts use bounded rolling windows and gap rendering for unknown data.
+- P08.03 Navigation: Overview, Cooldowns, Health, Threat, Fishing, Sessions/History, Profiles/Calibration, Settings and Diagnostics. Consistent sidebar, session control bar, live status and selected profile; persist only non-sensitive preferences by default.
+- P08.04 Overview dashboard: session duration, observation rate, active time, ability availability, HP snapshots, threat summary, fish caught, catch rate, connectivity and re-entry state, alert count, confidence/quality, activity timeline and live telemetry. No metric is displayed as real when sample data is active.
+- P08.05 Detailed panels: sortable abilities, health entity cards and time series, threat table and role trends, fishing catch ledger and rate chart, event log with filters, alert configuration, capture preview with optional privacy masking. Charts use bounded rolling windows and gap rendering for unknown data.
 - P08.06 Session lifecycle: start/stop, pause/resume, replay/demo mode, connection/window status, tray behavior, notification throttling, settings persistence, local export of derived metrics and safe shutdown.
 - P08.07 Test UI on representative desktop sizes and DPI levels; screenshot regression fixtures, accessibility audit, layout stress with long labels and missing data, high-rate events, UI responsiveness and shutdown.
 - Gate: all core views run with labeled sample data without a target application; real observations replace sample data only in live/replay sessions. UI stays responsive during capture/OCR failure and displays clear recovery actions.
@@ -125,14 +125,49 @@ Start UI shell and design system immediately after P01; integrate independently 
 - P09.05 Add integration tests for mode isolation, manual override, action deduplication, failed execution, stop, unexpected state, concurrency and recovery.
 - Gate: deterministic simulation exercises the requested automatic cooldown, health-threshold and threat-triggered scenarios. No real execution unless authorized adapter approval and integration tests are recorded. Observation and UI remain fully usable without an executor.
 
+### P11 — Native Windows notifications and tray integration
+
+Dependencies: P01 event contracts and P08.01 managed shell. Start alongside P08; complete before P10. Reference the predecessor's desktop notification and tray handling rather than its target-specific messages.
+
+- P11.01 Implement a managed notification abstraction with Windows native toast delivery for the supported Windows 11 desktop packaging model; register stable AnalyzerII application identity, icon and activation behavior. Verify packaged and supported unpackaged launch paths, Windows notification settings and Do Not Disturb. Provide in-app event log fallback when OS delivery is disabled or fails.
+- P11.02 Route typed session events to per-category policies: capture/window lifecycle, connection loss/restoration, relog required/recovered, cooldown readiness, health/threat thresholds, confirmed fishing catches and optional fishing milestones. Configurable on/off, priority, sound/silent, per-rule throttling and deduplication; default 15-second cooldown for repeated routine alerts, with distinct lifecycle transitions delivered independently. Default connection-loss notification audible and restoration silent, as in ClientAnalyzer.
+- P11.03 Integrate system tray: one application instance, restore existing window, minimize to tray, pause/resume notifications independently of monitoring, stop session and exit cleanly. Provide a test notification and preferences in Settings. Notification activation may open relevant AnalyzerII view, never automatically trigger an external action.
+- P11.04 Separate event recording from notification delivery; retain events and session totals when alerts are paused. No OS notifications or sounds during replay, smoke tests or sample sessions except explicitly requested test toast. Sanitize titles and bodies; no private chat or credential data.
+- Gate: deterministic fake notification sink tests for routing, deduplication, cooldown, pause/resume, priority, lifecycle and replay suppression; Windows manual smoke for toast appearance, sound settings, activation, tray, duplicate instance, disabled notifications and shutdown. Record real OS test results separately.
+
+### P12 — Internet cutoff detection and relog recovery
+
+Dependencies: P01 events, P02 lifecycle and P11 notification abstraction. Connectivity core can be implemented independently after P00. Reference ClientAnalyzer desktop/Connection.cs, Recovery.cs, GameLogin.cs and ClientWatch.cs. Match the predecessor's connection-monitoring semantics while using independent local target configuration.
+
+- P12.01 Implement C# ConnectionWatch with injectable probes and monotonic clock. Once per second asynchronously probe two configurable public endpoints (predecessor defaults 1.1.1.1 and 8.8.8.8), bounded 900 ms ICMP timeout per probe. Either successful public probe counts as reachable. Do not mark down until at least three consecutive failed rounds AND at least three elapsed seconds since first failure (e.g. t=0,1,2,3 failures transition at t=3). Emit one Lost and one Restored transition per outage; track first failure timestamp, last outage duration and outage count. Distinguish probe-blocked/unknown state where evidence is insufficient; offer optional supported alternative reachability checks.
+- P12.02 Diagnose default gateway and optional locally configured satellite terminal (predecessor uses 192.168.100.1); do not assume every user has that hardware or assert an ISP cause from ICMP alone. Sample active uplink received bytes/sec using counter deltas, handle interface changes, and display latency, traffic, status and outage history. Traffic alone is not proof of internet access. Use nonoverlapping cancellable probes; stop on session exit; no external probes in replay/demo tests.
+- P12.03 On confirmed loss, send a native audible Windows notification with available diagnostic evidence, mark session Interrupted, retain accumulated totals, invalidate stale gameplay observations and suspend action requests and dependent monitoring until recovery. On restored reachability send a silent notification and enter Stabilizing; require at least five seconds of stable connection (configurable) and recheck reachability before relog workflow.
+- P12.04 Define recovery states: Online, Interrupted, Stabilizing, CheckingClient, RelogRequired, Rejoining, VerifyingSession, Resumed, NeedsAttention, Cancelled. Identify disconnected/login/selection/loading/active-client states through locally calibrated visible evidence; an arbitrary HUD number or vanished dialog is not sufficient. Distinguish internet recovery from actual client session recovery. If session is still demonstrably active, resume without relog. If disconnected, request re-entry using an explicitly supported, authorized sign-in/rejoin integration where available; otherwise alert the operator to relog and automatically detect successful re-entry. Never store or enter passwords, bypass MFA, captcha or launcher restrictions, or copy predecessor target-specific launch/login identifiers. No automatic external input unless P09's authorization gate is satisfied.
+- P12.05 Provide configurable recovery preference (off, notify/manual, authorized relog when available), one recovery operation per session generation, bounded retry/backoff, cancellation on new outage, pause/stop, window closure or user override, and clear manual fallback. Confirm active session via fresh positive evidence before resuming; re-prime OCR/dedup baselines so pre-outage messages do not count twice. Preserve original session totals and separately account for downtime.
+- P12.06 Dashboard: persistent connection indicator, latency, traffic rate, outage count/duration, recovery progress and reason, relog-required alert, last successful recovery and optional diagnostic details. Log each transition once with timestamps. Never label connectivity restored as relog completed.
+- Gate: fake-clock tests mirror predecessor single lost ping, three failures spanning only two seconds, confirmed outage at three seconds, repeated failures, restoration and duration. Also test ICMP blocked, one endpoint healthy, gateway unavailable, interface change, loss during recovery, brief flapping, still-active client, relog required, ambiguous screen, failed/timeout rejoin, user cancellation, confirmed re-entry, preserved totals, no double-counted catch events and no duplicate notifications. Windows integration and authorized real relog tests must be separately recorded; if no permitted adapter exists, explicitly document manual relog fallback.
+
+### P13 — Fishing helper and catch analytics
+
+Dependencies: P03 OCR, P04 calibration and P01 events; integrate with P08 and P11. The helper is an observational activity module, not a fishing bot.
+
+- P13.01 Define profile-driven regions for visible chat, loot/catch messages and optional activity/status indicators. Use configurable locale-aware message patterns and item aliases; accept only positive evidence of a completed catch, distinguish ordinary chat, casting, failed attempts, non-fishing loot and unrelated item messages.
+- P13.02 Implement Rust catch recognizer on OCR lines with text normalization, confidence, explicit item name/quantity parsing, timestamps and provenance. Preserve exact quantities where available; if text is incomplete report unknown rather than inventing a quantity or treating an unsuccessful attempt as a catch. Optional corroboration by visible loot UI or inventory changes; inventory changes alone do not identify a caught fish.
+- P13.03 Implement temporal deduplication: prime on initial visible history; count new occurrences (including genuinely identical successive catches) once, tolerate repeated frames, OCR corrections, scrollback and overlapping text, and re-prime on reconnect or layout changes. Produce fishing.catch events and optional activity/status events with confidence and source region.
+- P13.04 Dashboard Fishing view: total confirmed catches, confirmed units by fish type, catch events/hour, units/hour, time since last confirmed catch, session/active time, recent catch ledger and rolling rate chart. Distinguish catch events from item quantity and mark estimates/unknown values; pause rate denominators during interruption according to documented metric definitions. Add configurable native notifications for catch, rare/selected fish, milestones or inactivity; routine catch toasts opt-in to avoid spam. No automatic casting, clicking or collection is required for this feature.
+- P13.05 Calibration and fixtures: capture local user-authorized samples; maintain sanitized synthetic text/image fixtures for clean catches, quantities, multiple identical messages, repeated frames, OCR confusions, unrelated loot, missed/obscured text, locale variants, scrolling, restart/relog and interrupted sessions. Measure precision, recall and dedup accuracy separately; propose >=99% precision and >=95% recall on representative labeled readable fixtures, subject to measured results.
+- Gate: exact expected catch ledger and quantities for deterministic fixture sequences; no duplicate counting on replay/reconnect; no false catch from ordinary conversation or unrelated loot; unknown quantity handled explicitly; dashboard statistics and notification policy verified; live accuracy reported from actual authorized observation, not synthetic data alone.
+
 ### P10 — Performance, reliability and release
+
+P10 final acceptance depends on P00–P09 and P11–P13; phase IDs are stable and P11–P13 are inserted before final release rather than renumbering existing tasks.
 
 - P10.01 Instrument acquisition, preprocessing, inference, event transport and UI latency. Initial engineering targets on documented Windows x64 reference hardware: <=16 ms median full-frame capture at 4K when supported, <=250 ms p95 selected-region recognition on accelerated provider, <=500 ms p95 observation-to-dashboard latency at default cadence. Tune based on measured hardware and workload, not predecessor claims.
 - P10.02 Bounded queues, latest-frame strategy, dropped-frame counters, backpressure, stale-value expiry, explicit resource cleanup, memory/CPU/GPU diagnostics and cancellation. Run 2-hour soak, restart/recovery and repeated start/stop tests.
 - P10.03 CI: native Windows/Linux, Rust Windows/Linux, managed tests Windows/Linux and WPF Windows; integration/replay checks and Windows packaging smoke; OCR GPU benchmark optional, separately labeled.
 - P10.04 Package x64 Windows release with versioned components, runtime dependencies, model manifest and license notices. Install/uninstall and portable distribution tests; keep user config separate from program files.
 - P10.05 Publish release notes, user guide, supported layouts, known limitations, privacy details, troubleshooting, hashes and reproducible build instructions.
-- Gate: all mandatory tests pass; no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified.
+- Gate: all mandatory tests pass; no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notification delivery, connectivity interruption/re-entry workflow and fishing catch analytics pass their respective gates.
 
 ## 5. Acceptance matrix
 
@@ -147,6 +182,9 @@ Start UI shell and design system immediately after P01; integrate independently 
 | Modern GUI | P08 | Screenshots, accessibility, DPI and responsive UI tests |
 | Live dashboard | P08/P10 | Integrated replay, telemetry correctness, soak tests |
 | Optional action execution | P09 | Authorization record and adapter tests, or documented unavailable status |
+| Windows notifications and tray | P11 | Notification sink tests and real Windows toast/tray smoke |
+| Internet cutoff and relog recovery | P12 | Fake-clock outage/recovery tests, authorized integration or documented manual relog fallback |
+| Fishing helper | P13 | OCR fixture precision/recall, exact catch ledger, dedup and dashboard tests |
 | Distribution | P10 | Package smoke and clean-machine verification |
 
 ## 6. Agent workflow and definition of done
@@ -163,4 +201,4 @@ Cross-cutting definition of done: correct behavior on supported input; explicit 
 
 ## 7. Immediate queue
 
-P00.01 → P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. Do not jump directly from the empty dashboard shell to live action execution.
+P00.01 → P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Complete P11–P13 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.

@@ -13,7 +13,15 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | Phase | Status |
 | --- | --- |
 | P00 | TODO — CI diagnosis and build verification |
-| P01–P10 | TODO |
+| P01–P09 | TODO |
+| P11 | TODO — Windows notifications and tray |
+| P12 | TODO — connectivity and relog recovery |
+| P13 | TODO — fishing OCR and analytics |
+| P10 | TODO — release after all feature gates |
+
+## Requirements expansion
+
+2026-12-14: roadmap extended with P11 Windows native notifications and tray integration, P12 predecessor-style internet cutoff monitoring and relog recovery, and P13 OCR fishing catch recognition and dashboard analytics. Documentation only; implementation and tests are pending. Existing task identifiers and immediate P00 priority retained.
 
 ## Next task
 

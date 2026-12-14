@@ -14,6 +14,8 @@ Use the common observation/event contracts for character/account progression, co
 
 MaxDPS shares P17/P27 combat events and P19 session storage. C++ supplies captured frames and timestamps; Rust reconstructs observations and computes pure trial metrics; C# coordinates trials and comparison UX. See [MaxDPS specification](MAXDPS.md). No external-command path is part of this module.
 
+P32 Earnings Dashboard consumes the shared P16/P17 event ledger and P19 time semantics; Rust recognizes and reconciles OCR events and calculates pure rate samples, while C# renders synchronized multi-unit chart series, filters and history. No parallel capture or event bus. See [Earnings Dashboard](EARNINGS_DASHBOARD.md).
+
 ## Data flow
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
@@ -41,5 +43,5 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P31 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P32 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

@@ -146,7 +146,7 @@ pub struct Detector {
 fn check(ok: bool, path: &str, msg: &str) -> Result<(), Error> {
     if ok { Ok(()) } else { Err(error(path, msg)) }
 }
-fn identifier(id: &str, path: &str) -> Result<(), Error> {
+pub(crate) fn identifier(id: &str, path: &str) -> Result<(), Error> {
     check(
         (1..=64).contains(&id.len())
             && id.as_bytes()[0].is_ascii_lowercase()

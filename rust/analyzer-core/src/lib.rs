@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod cooldown;
 pub mod events;
 pub mod frame;
 pub mod ocr;

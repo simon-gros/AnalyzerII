@@ -37,7 +37,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P04.03 | DONE (recordings) - profile ABI, recording reader, draft model, WPF editor, out-of-process OCR value/confidence preview, saved-override auto-load; live capture source deferred to P08 session wiring |
 | P04.04 | DONE - neutral tracked defaults (demo, demo-scaled, starter; all detectors disabled, enforced by test), user-local profiles via ProfileCatalog, editor New local profile |
 | P04 gate | DONE (fixture scope) - see P04 gate review below; live capture source and on-client anchor guard measurement remain with P08/P03 |
-| P05-P09 | TODO |
+| P05.01 | DONE - per-ability state and countdown model |
+| P05.02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -91,7 +92,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P04.03: calibration editor on top of profile::resolve and Profile::layout. A first local target recording exists (60 frames, see handoff log); recordings and their index stay outside the repository. Without the target, P04.04 neutral defaults/user-local configuration layout or P08.01/P08.02 can proceed. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P05.02: recognize numeric overlays and icon states across frames; distinguish local and shared cooldowns, resource availability and casting/channeling. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -101,6 +102,9 @@ P04.03: calibration editor on top of profile::resolve and Profile::layout. A fir
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P05.01 / main: Rust cooldown::Tracker, observed vs estimated durations, confidence and freshness, six deterministic synthetic tests. See docs/COOLDOWNS.md. No live recognition, UI or scheduling. Next P05.02.
+- cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (72 tests). Native/managed not rerun for Rust-only change. Hosted CI not run (billing).
 
 - 2026-12-14 / P04.04 + P04 gate / main: profiles/defaults/starter.json; Rust tracked-profile rule test (negative check: enabling a tracked detector fails it); desktop/AnalyzerII.Core/Profiles/ProfileCatalog.cs; tests/managed/ProfileCatalogTests.cs (15 checks: tracked ids, local-inside-tracked refused, starter disabled/live, bad/duplicate/unknown ids, local write location, inherited disabled detectors, tracked-id shadowing reported with local source, override separate, tracked tree byte-identical); smoke copies all tracked profiles; editor uses the catalog and adds New local profile (UIA-verified, test file removed). profiles/README.md and docs/CALIBRATION.md updated. Next: P05 smart cooldown tracking per roadmap order, or owner priority among P08.01 (MVVM architecture), P11 notifications, P12 connectivity; P03 representative acceptance still needs owner label review and a second session.
 

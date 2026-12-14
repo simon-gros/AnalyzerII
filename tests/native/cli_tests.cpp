@@ -5,6 +5,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <dwmapi.h>
+#include <chrono>
 #include <iostream>
 #include <stdexcept>
 
@@ -36,6 +37,10 @@ void exercise(const fs::path& temp) {
     check(run({L"record", L"0", L"gdi", L"x", L"y"}, L"bad") == 2, "zero count");
     check(run({L"record", L"10001", L"gdi", L"x", L"y"}, L"bad") == 2, "limit");
     check(run({L"bench", L"1x", L"wgc", L"x", L"y"}, L"bad") == 2, "malformed count");
+    for (auto ms : {L"0", L"600001", L"-5", L"", L"1s"})
+        check(run({L"record", L"--every-ms", ms, L"2", L"gdi", L"x", L"y"}, L"bad") == 2, "bad interval");
+    check(run({L"record", L"--every-ms"}, L"bad") == 2, "missing interval");
+    check(run({L"bench", L"--every-ms", L"100", L"2", L"gdi", L"x", L"y"}, L"bad") == 2, "interval is record-only");
     check(run({L"shot", L"other", L"x", L"y"}, L"bad") == 2, "unknown source");
     check(run({L"shot", L"gdi", L"cli-tests.exe", L"CaptureCliFixture", L""}, L"bad") == 2, "empty title");
     check(run({L"shot", L"gdi", L"cli-tests.exe", L"NoSuchFixture"}, L"bad") == 1, "missing window");
@@ -43,6 +48,13 @@ void exercise(const fs::path& temp) {
     check(fs::is_empty(temp), "no output for failures or bench");
     check(run({L"shot", L"gdi", L"cli-tests.exe", L"CaptureCliFixture", L"Synthetic"}, L"shot") == 0, "shot");
     check(run({L"record", L"3", L"gdi", L"cli-tests.exe", L"CaptureCliFixture"}, L"record") == 0, "record");
+    {
+        const auto started = std::chrono::steady_clock::now();
+        check(run({L"record", L"--every-ms", L"300", L"3", L"gdi", L"cli-tests.exe", L"CaptureCliFixture"},
+                  L"spaced") == 0,
+              "spaced record");
+        check(std::chrono::steady_clock::now() - started >= std::chrono::milliseconds(600), "interval honoured");
+    }
     for (const auto& [folder, count] : {std::pair{L"shot", 1u}, std::pair{L"record", 3u}}) {
         const auto root = fs::directory_iterator(temp / folder)->path();
         auto source = ReplaySource::open(root);

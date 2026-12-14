@@ -19,6 +19,7 @@ constexpr auto usage =
     "analyzer-capture windows | backends | info | replay DIRECTORY\n"
     "analyzer-capture shot SOURCE EXE CLASS [TITLE]\n"
     "analyzer-capture record|bench COUNT SOURCE EXE CLASS [TITLE]\n"
+    "analyzer-capture record --every-ms MS COUNT SOURCE EXE CLASS [TITLE]\n"
     "SOURCE: wgc, gdi or desktop. COUNT: 1..10000. TITLE: substring.\n"
     "shot and record save local BMP replay data. bench writes no images.\n";
 
@@ -100,20 +101,31 @@ struct Recording {
     }
 };
 
+// Decimal 1..max without sign, spaces or leading text; 0 means invalid.
+unsigned bounded(std::wstring_view text, unsigned max) {
+    unsigned value = 0;
+    if (text.empty()) return 0;
+    for (auto c : text) {
+        if (c < L'0' || c > L'9') return 0;
+        value = value * 10 + static_cast<unsigned>(c - L'0');
+        if (value > max) return 0;
+    }
+    return value;
+}
+
 int live(std::span<const std::wstring_view> args, const fs::path& root) {
     const bool save = args[0] != L"bench";
     const bool shot = args[0] == L"shot";
+    const bool record = args[0] == L"record";
     args = args.subspan(1);
     unsigned count = 1;
+    unsigned every_ms = 0; // record only: minimum spacing between saved frames
+    if (record && !args.empty() && args.front() == L"--every-ms") {
+        if (args.size() < 2 || !(every_ms = bounded(args[1], 600000))) return 2;
+        args = args.subspan(2);
+    }
     if (!shot) {
-        if (args.empty()) return 2;
-        count = 0;
-        for (auto c : args.front()) {
-            if (c < L'0' || c > L'9') return 2;
-            count = count * 10 + static_cast<unsigned>(c - L'0');
-            if (count > 10000) return 2;
-        }
-        if (!count) return 2;
+        if (args.empty() || !(count = bounded(args.front(), 10000))) return 2;
         args = args.subspan(1);
     }
     if (args.size() != 3 && args.size() != 4) return 2;
@@ -150,6 +162,7 @@ int live(std::span<const std::wstring_view> args, const fs::path& root) {
         }
         samples.push_back(std::chrono::duration<double, std::milli>(after - before).count());
         if (save) recording.append(root, *frame);
+        if (every_ms && samples.size() < count) std::this_thread::sleep_for(std::chrono::milliseconds(every_ms));
         deadline = Clock::now() + 10s;
     }
     if (save) recording.manifest.close();

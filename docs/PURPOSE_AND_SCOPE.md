@@ -9,6 +9,7 @@ AnalyzerII continues the methodological direction of ClientAnalyzer: an educatio
 - **Event monitoring:** distinguish valid zero, unavailable data, estimated values and explicitly observed state; study event deduplication, rates, thresholds and lifecycle transitions.
 - **Simulated interactions:** use deterministic virtual scenarios and console/structured event outputs to examine state transitions, rule evaluation and scheduling without sending external-client commands from the laboratory.
 - **Session analysis:** measure progression, resource consumption, activity, performance, connectivity and recovery using authorized visible input or synthetic recordings.
+- **Controlled performance experiments (MaxDPS):** compare manually performed target-dummy rotations using fixed-duration damage measurements, repeated matched trials, observed ability timelines and isolated simulations. Study uncertainty and reproducibility instead of claiming an absolute optimum.
 - **Reproducibility:** publish testable hypotheses, sanitized fixtures, benchmark procedures and documented limitations; enable independent verification without requiring access to the target application.
 
 ## Practical scope and boundaries
@@ -25,4 +26,4 @@ Use supported, user-authorized data sources and verify applicable integration pe
 4. Compare outputs with ground truth; distinguish false positives, missed events and abstention.
 5. Inspect a clearly labeled dashboard, reproduce errors, and document results.
 
-See [Master Roadmap](MASTER_ROADMAP.md), [Research Applications](RESEARCH_APPLICATIONS.md) and [Cross-game reuse inventory](CROSS_GAME_REUSE.md). Current implementation status is tracked separately in [Development Status](DEVELOPMENT_STATUS.md).
+See [Master Roadmap](MASTER_ROADMAP.md), [Research Applications](RESEARCH_APPLICATIONS.md) and [Cross-game reuse inventory](CROSS_GAME_REUSE.md) and [MaxDPS](MAXDPS.md). Current implementation status is tracked separately in [Development Status](DEVELOPMENT_STATUS.md).

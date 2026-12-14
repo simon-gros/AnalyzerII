@@ -16,10 +16,11 @@ The initial milestone is a buildable development scaffold. Live capture, recogni
 
 ## Planned capabilities
 
-Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, equipment and economy, interface variants and ruleset compatibility.
+Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
 
 ## Development roadmap
 
+- [MaxDPS](docs/MAXDPS.md) — controlled target-dummy trials, DPS and rotation analysis.
 - [Research applications](docs/RESEARCH_APPLICATIONS.md) — domain-specific educational experiments and rationale.
 - [Master Roadmap](docs/MASTER_ROADMAP.md) — product requirements, implementation phases and acceptance gates.
 - [Cross-game reuse inventory](docs/CROSS_GAME_REUSE.md) — predecessor source audit and adaptation plan.

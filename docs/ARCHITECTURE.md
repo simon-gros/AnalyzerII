@@ -10,7 +10,9 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 
 ## Research and domain modules
 
-Use the common observation/event contracts for character/account progression, competitive review, professions, camp preparation, quests/instances, combat/companions, equipment/economy and interface/ruleset compatibility. Keep domain adapters independently testable, configuration versioned and unsupported observations explicit. The offline laboratory uses a virtual clock and synthetic or authorized replay inputs; it is isolated from live integrations and external commands. See [Purpose & Scope](PURPOSE_AND_SCOPE.md) and [Research Applications](RESEARCH_APPLICATIONS.md).
+Use the common observation/event contracts for character/account progression, competitive review, professions, camp preparation, quests/instances, combat/companions, MaxDPS trial metrics and rotation analysis, equipment/economy and interface/ruleset compatibility. Keep domain adapters independently testable, configuration versioned and unsupported observations explicit. The offline laboratory uses a virtual clock and synthetic or authorized replay inputs; it is isolated from live integrations and external commands. See [Purpose & Scope](PURPOSE_AND_SCOPE.md) and [Research Applications](RESEARCH_APPLICATIONS.md).
+
+MaxDPS shares P17/P27 combat events and P19 session storage. C++ supplies captured frames and timestamps; Rust reconstructs observations and computes pure trial metrics; C# coordinates trials and comparison UX. See [MaxDPS specification](MAXDPS.md). No external-command path is part of this module.
 
 ## Data flow
 
@@ -39,5 +41,5 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P30 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P31 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

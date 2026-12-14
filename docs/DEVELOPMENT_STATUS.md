@@ -35,6 +35,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P28 | TODO — equipment and economy planning |
 | P29 | TODO — interface/ruleset compatibility |
 | P30 | TODO — educational research and reproducibility |
+| P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -44,6 +45,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 2026-12-14: owner requested all cross-game reuse audit findings be incorporated. Added P14–P21, source mapping in docs/CROSS_GAME_REUSE.md, expanded dashboard and release acceptance. The audit is source-level only; implementation, licensing review and benchmarks remain pending. Existing IDs and hosted CI billing exception preserved.
 
 2026-12-14: expanded the roadmap with P22–P30 following a review of public feature descriptions. Added purpose/scope and research applications documents in the predecessor's methodological spirit. These are planned capabilities and reproducibility requirements, not verified support or implemented functionality. Target remains unnamed; existing billing exception and P00.02 priority retained.
+
+2026-12-14: added P31 MaxDPS and docs/MAXDPS.md, with fixed-window DPS, observed rotation timelines, matched repeated trials, post-trial analysis and offline simulation. Specification only; no implementation or live accuracy claimed. Existing roadmap priorities and billing exception remain unchanged.
 
 ## Next task
 

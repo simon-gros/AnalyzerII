@@ -12,6 +12,7 @@ The following research directions complement the generic predecessor audit. They
 | Combat and companion mechanics | How can observed timing, resource use and group effects explain outcomes? | Retrospective encounter timelines, pet telemetry, isolated combat simulator | P27 |
 | Equipment and economy | How can observed values, costs and missing fields support a transparent decision model? | Gear comparison, durability, budget and transaction worksheet | P28 |
 | UI presets and ruleset variation | How robust are recognition methods across presentation, accessibility and rule changes? | Compatibility matrix, layout variants, unsupported-state reporting | P29 |
+| MaxDPS target-dummy experiments | How do ability sequencing and timing affect measured sustained DPS under matched conditions? | Repeated baseline/candidate trials, ability timelines, variance and retrospective coaching | P31 |
 | Reproducible research | How can the above results be independently verified and taught? | Offline labs, documented experiments and benchmark procedures | P30 |
 
 ## Experiment templates
@@ -21,6 +22,8 @@ The following research directions complement the generic predecessor audit. They
 - **Quantitative analysis:** compute rates from known event timestamps, distinguish elapsed from active time, and compare estimated vs observed totals without inventing causal effects.
 - **Simulation laboratory:** define artificial abilities, resources, effects, cooldowns and encounter states; vary one parameter and compare deterministic outcomes without an external client.
 - **Human interface study:** compare layout variants, keyboard/controller-oriented labels, high contrast and accessibility; measure false recognition and recovery rather than assume visual equivalence.
+
+For the controlled target-dummy experiment protocol, measurement formulas and rotation comparison criteria, see [MaxDPS](MAXDPS.md).
 
 ## Scope of verification
 

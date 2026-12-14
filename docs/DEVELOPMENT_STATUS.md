@@ -2,6 +2,10 @@
 
 As of 2026-12-14. This file is the durable agent handoff; update after every completed or blocked task.
 
+## Public README refresh (2026-12-14)
+
+Reworked the repository landing page for nontechnical readers. Added original SVG banner, workflow diagram and explicitly labeled fictional dashboard concept under docs/assets. Current prototype limitations, reference-pack counts, local verification and hosted billing exception remain visible; technical documentation links preserved. No source, configuration, roadmap or test changes; no new runtime verification.
+
 ## Verified baseline
 
 - Repository initialized with C++23/CMake, Rust 2024/Cargo, C#/.NET 11 and a minimal WPF shell.

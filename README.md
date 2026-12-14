@@ -1,100 +1,201 @@
-# AnalyzerII
+<div align="center">
 
-AnalyzerII is a Windows-only, live-first gameplay observation, contextual intelligence and player-assistance application with supporting offline replay and analysis tools. It is built on Windows, for Windows. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
+<img src="docs/assets/readme-banner.svg" alt="AnalyzerII — Understand your game as you play" width="100%">
 
-## Purpose & scope
+**A desktop companion for understanding your gameplay, tracking your progress and making better-informed decisions.**
 
-AnalyzerII is intended as an educational and experimental software engineering project as well as a practical client-observation and session-analysis application. Following ClientAnalyzer's methodological approach, it studies dynamic state detection, visual recognition, event monitoring and deterministic simulated interactions through reproducible experiments. The offline laboratory works with synthetic or authorized recordings and does not send commands to an external application. Live analytics, recommendations and any authorized integrations are separate, explicitly documented capabilities. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md) for the research principles and boundaries.
+[![Platform](https://img.shields.io/badge/Platform-Windows%2011-0078D4?style=flat-square&logo=windows)](#try-the-prototype)
+[![Status](https://img.shields.io/badge/Status-Active%20development-D97706?style=flat-square)](#where-the-project-stands)
+[![Reference data](https://img.shields.io/badge/Knowledge-Local%20reference%20packs-0F766E?style=flat-square)](#knowledge-that-stays-with-you)
 
-## Live-first product direction
+[Explore the features](#what-can-it-help-with) · [See development progress](docs/DEVELOPMENT_STATUS.md) · [Browse the roadmap](docs/MASTER_ROADMAP.md) · [Try the prototype](#try-the-prototype)
 
-Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
+</div>
 
-The intended operational loop is running game → continuous authorized capture → calibrated OCR/pixel recognition → typed game-context observations → temporal analysis → live dashboard, contextual reference sheets, notifications and player-facing actions (such as alerts, watchlists, checklists and suggested next steps). External game-control integrations remain separately permission-gated under P09; the default live experience does not issue game inputs. The operator plays the game.
+> [!IMPORTANT]
+> AnalyzerII is an **early development prototype**, not a finished consumer application. Continuous gameplay analysis and proactive notifications are the goal; many of the features described below are still planned.
 
-Development must use repeated actual gameplay sessions, not just one recorded session or synthetic windows. The first priority is a validated live vertical slice using existing infrastructure, then incremental game-derived features. On-demand Wowhead enrichment extends to items, NPCs, spells, abilities and other supported observed entities; provider access and edition coverage must be verified.
+## Meet AnalyzerII
 
-See [Live gameplay development and acceptance](docs/LIVE_GAMEPLAY.md) and [Reference Data](docs/REFERENCE_DATA.md).
+Imagine leveling a character while a second window keeps track of what you accomplish, explains the items you discover, and reminds you about useful opportunities you might otherwise miss.
 
-## Single-edition gameplay ontology
+AnalyzerII is being built to do exactly that. It is a Windows desktop companion focused on a single designated game edition. Its aim is to turn visible gameplay information into useful insights, without requiring you to manually record every statistic or repeatedly look up familiar game mechanics.
 
-AnalyzerII supports one designated game edition only. Neutral domain terminology and reusable engineering components do not imply a multi-game product, a compatibility target for other editions, or a need for a universal game engine. Validate every game-specific semantic rule against the designated edition, current build, ruleset and actual visible evidence.
+You play the game. AnalyzerII helps you understand what is happening.
 
-[Game ontology](docs/GAME_ONTOLOGY.md) establishes the neutral semantic model derived from the designated edition's published mechanics and reference database. [Gameplay use cases](docs/GAMEPLAY_USE_CASES.md) specifies 30 player-assistance workflows, including travel and service stops, trainer/rank/proficiency planning, supply contracts, reputation and trade currencies, collections and seasonal reminders, interaction explanations and recovery, companion care, equipment preparation and profession synergies. All are planned until validated in actual gameplay; shared capture, events and reference infrastructure must serve them.
+## What can it help with?
 
-## Prepopulated game reference database
+The following is the **planned player experience**. Individual features become available as they are implemented and tested against actual gameplay.
 
-The [Game Database](docs/GAME_DATABASE.md) provides curated edition/build-scoped offline class, ability, rank and other reference knowledge, separate from actual character observations. The first [Hunter pack](game-data/README.md) contains 71 ability definitions and 277 level/rank records plus selected Wowhead spell mechanics; coverage and build compatibility remain partial. Build a local SQLite projection without running the game or making network requests. Future P33 integration will check the local pack before cache or targeted live enrichment.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-## Core learning curve
+### 📈 Leveling & progress
 
-AnalyzerII is intended to accumulate persistent class-specific knowledge from successive character sessions. Observed leveling milestones, ability acquisition and ranks, rotation experiments and companion progression inform versioned, level-appropriate plans for new characters of the same class. Knowledge transfer preserves evidence and uncertainty without copying character-specific achievements or totals. The learner is a foundational component, not a separate optional utility. See [Learning Curve](docs/LEARNING_CURVE.md).
+Track experience per hour, levels, milestones and personal goals. Find candidate ability ranks to learn when visiting your class trainer.
 
-## Technology
+</td>
+<td width="50%" valign="top">
 
-- C++23 and CMake: native capture abstractions, frame handling and replay tooling.
-- Rust (edition 2024) and Cargo: deterministic parsing, recognition and rules engine.
-- C# and .NET 11: desktop dashboard, session lifecycle, settings and reporting.
+### 🎣 Fishing & professions
 
-The project has progressed beyond the initial scaffold to an integrated desktop prototype (P08.06). Native capture, recognition, profile calibration and deterministic replay are implemented in bounded slices; general live analytics and release acceptance remain open. The current implementation is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
+Understand catch rates, gathering yields, skill improvements, recipe requirements and material shortages.
 
-## Current development state — 2026-12-14
+</td>
+</tr>
+<tr>
+<td valign="top">
 
-Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests.
+### ⚔️ Combat & companions
 
-| Area | Current capability | Remaining work |
-| --- | --- | --- |
-| P00–P01 | Windows build/check script, shared frame/event contracts, BMP replay and C ABI | Hosted verification unavailable under billing exception |
-| P02 | WGC, explicit GDI/desktop fallback, window discovery, capture CLI and bounded lifecycle | Remaining DPI/multi-monitor matrix and post-fix soak |
-| P03–P04 | Windows OCR, optional local PP-OCRv6 Medium, guarded pixel recognition, profile v2 and recording calibration editor | Representative guarded OCR acceptance and live editor source |
-| P05–P07 | Offline ability readiness, health and threat panels, contextual advice and isolated simulation | Continuous calibrated live detector routing |
-| P08 | WPF/MVVM shell, themes, 19 navigation entries, labeled sample dashboard, filtered events, masked previews and health replay/export | Tray, notification delivery, broader UI acceptance and integrated live metrics |
-| P08.06 | Explicit PID WGC monitoring, opt-in region display and manual calibrated numeric snapshot | No continuous OCR metrics, automatic reconnect or verified character session |
-| P32 | Synthetic EXP/hour, gold/hour and aggregate drops/hour chart with independent scales and gaps | Observed ledger, exact rates, selectable individual items and history |
-| P31/P33/P34/P35 | Specifications and planned navigation (character selector disabled) | Implementation and acceptance pending |
+Review health, ability readiness, threat and companion status. Compare manually performed combat trials to understand your damage output.
 
-The latest source handoff reports all eight local Release check stages passed, including 27 OCR preview checks and 91 shell checks. The live OCR demonstration used a synthetic window, not representative client accuracy evidence. Hosted Actions are reported as not run (billing) per the owner decision; no hosted pass or release readiness is claimed.
+</td>
+<td valign="top">
 
-## Getting started (Windows 11 x64)
+### 🪙 Gold, loot & inventory
 
-Install the prerequisites in [Development](docs/DEVELOPMENT.md), then run from the repository root:
+See experience, gold and individual item acquisition rates together. Understand item rarity, documented uses and available bag space.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🧭 Quests & exploration
+
+Follow objective progress, discover relevant reference information, and prepare for travel, trainer visits or instance entry.
+
+</td>
+<td valign="top">
+
+### 🔔 Contextual reminders
+
+Receive configurable notifications for meaningful observed changes, such as a progression milestone or a low supply of an important item.
+
+</td>
+</tr>
+</table>
+
+Additional planned workflows include reputation, supply contracts, equipment comparison, campsite preparation, collections, personal match review and cross-character progression. Explore the [30 gameplay use cases](docs/GAMEPLAY_USE_CASES.md) for the full picture.
+
+<p align="center">
+<img src="docs/assets/dashboard-concept.svg" alt="Illustrative dashboard concept showing fictional experience, gold, loot, activity trends and contextual reminders" width="100%">
+<br>
+<sub>Design illustration with fictional values — not a screenshot of the current application.</sub>
+</p>
+
+## How it works
+
+<p align="center"><img src="docs/assets/workflow.svg" alt="Intended workflow: play, observe visible information, add knowledge and provide feedback" width="100%"></p>
+
+AnalyzerII uses screen capture and **optical character recognition (OCR)** — technology that reads text from images — alongside visual recognition to understand selected parts of the game interface. It combines qualified observations with a local reference database, so it can distinguish what is happening now from what is documented about the game.
+
+For example, after a character gains a level, a future trainer assistant could consult the local ability database to identify ranks worth checking. It would only mark an ability as learned when there is actual evidence of that change.
+
+The goal is continuous analysis during play. Recording and replay support testing and retrospective review; they are not required for the intended live experience.
+
+## Knowledge that stays with you
+
+AnalyzerII already includes two curated, versioned reference packs. They can be used offline through the provided database builder, without running the game or contacting an online provider.
+
+<table>
+<tr>
+<td align="center" width="25%"><h2>71</h2>Hunter ability definitions</td>
+<td align="center" width="25%"><h2>277</h2>Rank / level records</td>
+<td align="center" width="25%"><h2>93</h2>Starting-region quests</td>
+<td align="center" width="25%"><h2>85</h2>NPCs and quest targets</td>
+</tr>
+</table>
+
+The Hunter and Alliance starting-region packs cover selected class abilities, companion training, racial abilities, quests, NPCs, areas and travel connections. They are partial reference datasets, not an exhaustive catalog, and their compatibility with the current game build must be verified.
+
+The planned application will consult compatible local data first and use targeted, permitted external reference lookups for missing or outdated information. A separate learning system is intended to remember useful patterns from previous character sessions, helping you plan subsequent characters without copying their accomplishments.
+
+[Explore the reference database](game-data/README.md) · [Starting-region data](docs/SKYBORNE_STARTER_DATA.md) · [Learning system](docs/LEARNING_CURVE.md)
+
+## Where the project stands
+
+As of **December 14, 2026**, the application has progressed from an initial codebase to an integrated Windows desktop prototype. The source baseline remains P08.06; subsequent reference-data work has added offline database tools and curated packs.
+
+| Area | Status |
+| --- | --- |
+| Desktop interface, light/dark themes and demo workspace | Implemented prototype |
+| Window capture and manual calibrated numeric reading | Partial live integration |
+| Health, cooldown and threat analysis | Offline tools implemented |
+| Replay, calibration and derived metric export | Implemented in bounded slices |
+| Local reference packs and offline database builder | Added; runtime integration and tests pending |
+| Continuous live metrics, experience/gold/drop tracking | In development / planned |
+| Real-time notifications and contextual online enrichment | Planned |
+| Persistent class learning and remaining assistance modules | Planned |
+
+The most recent documented Windows checks passed all eight local Release stages. The live OCR demonstration used a synthetic window, and only one representative game recording is documented so far. The new database tests have not yet been executed independently. Hosted CI verification is unavailable under the documented billing exception.
+
+The next major milestone is a working continuous loop from actual gameplay capture to verified observations, dashboard updates and notifications, followed by local-first reference lookup and more game-specific features.
+
+[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md)
+
+## Try the prototype
+
+AnalyzerII currently targets **Windows 11 x64**. There is no finished consumer installer advertised here; the current workflow is to build the prototype from source.
+
+1. Install the prerequisites listed in the [development guide](docs/DEVELOPMENT.md).
+2. Clone or download this repository.
+3. Open PowerShell in its root directory and run:
 
 ```powershell
 .\scripts\check.ps1
 dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 ```
 
-The desktop starts idle. Choose Start demo in Overview for the bundled health replay; pause or finish to export played derived metrics to a new JSON/CSV file. Cooldowns, Health and Threat open independent offline tools. Sample mode is explicit and labeled. Diagnostics supports masked local replay previews. For authorized live window monitoring, see [Capture](docs/CAPTURE.md#overview-live-window-status-p0806) and [OCR](docs/OCR.md#live-numeric-snapshot-p0806); local verified models and a calibrated enabled field are required for numeric preview. No automatic external commands are issued.
+The desktop starts idle. Select **Start demo** in Overview to explore the bundled health replay without running the game. Cooldowns, Health and Threat provide independent offline tools. Sample data is explicitly labeled. For the limited authorized live monitoring and manual numeric preview, consult the [capture guide](docs/CAPTURE.md#overview-live-window-status-p0806) and [OCR guide](docs/OCR.md#live-numeric-snapshot-p0806).
 
-## Capture CLI
+To experiment with the reference database independently, install Python 3.11+ and follow the [database guide](game-data/README.md).
 
-After a Release build, run `build\native\analyzer-capture.exe --help`. See the [capture guide](docs/CAPTURE.md#capture-cli-p0205) for explicit window selection, local screenshots and recordings, offline replay and benchmarking.
+## Your control and privacy
 
-## Remaining product capabilities
+AnalyzerII is designed around user-authorized visible information. The current software does not inject code into the game, read protected process memory, intercept private traffic or issue external gameplay commands. Recording is opt-in. The default planned experience provides information and guidance while the player remains in control. Any future integration involving external actions is separately permission-gated; prohibited automation and restriction bypass are outside the project scope.
 
-Beyond the implemented slices, the roadmap requires continuous calibrated capture/OCR and cooldown, health and threat integration; dynamic interface discovery; fishing, inventory and supplies; progression goals; loot/currency/combat telemetry; measured EXP/hour, gold/hour and individual item drops/hour; edition-specific contextual enrichment of observed items, NPCs, spells, abilities and other supported entities; status effects; AFK/capture health; efficiency/history; native notifications; connectivity recovery; and Battle.net launcher-to-designated-character login. These remain incomplete or planned as detailed in the phase status matrix. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
+The project also serves as an educational software-engineering laboratory for computer vision, OCR, data analysis and reproducible experiments. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md).
 
-## Development roadmap
+## Explore the project
 
-- [Learning Curve](docs/LEARNING_CURVE.md) — class knowledge, progression milestones and cross-character transfer.
-- [Login & Character Selection](docs/LOGIN_AND_CHARACTER.md) — launcher integration, dashboard character profiles and verified session re-entry.
-- [Reference Data](docs/REFERENCE_DATA.md) — Wowhead reference integration, item metadata, source probabilities and contextual tips.
-- [Earnings Dashboard](docs/EARNINGS_DASHBOARD.md) — OCR-derived experience, gold and individual drop rates with layered charts.
-- [MaxDPS](docs/MAXDPS.md) — controlled target-dummy trials, DPS and rotation analysis.
-- [Research applications](docs/RESEARCH_APPLICATIONS.md) — domain-specific educational experiments and rationale.
-- [Master Roadmap](docs/MASTER_ROADMAP.md) — product requirements, implementation phases and acceptance gates.
-- [Cross-game reuse inventory](docs/CROSS_GAME_REUSE.md) — predecessor source audit and adaptation plan.
-- [Agent instructions](AGENTS.md) — coding workflow and handoff requirements.
-- [Development status](docs/DEVELOPMENT_STATUS.md) — verified progress and next task.
-- [Architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md) — technical baseline.
-- [Frame contract](docs/FRAME_CONTRACT.md) — frame descriptor, regions, bounds and ordering rules.
-- [Event stream contract](docs/EVENTS.md) — NDJSON observation and session events, strict validation and stream rules.
-- [Offline replay](docs/REPLAY.md) — replay manifests, BMP decoding and deterministic playback.
-- [Native/Rust C ABI](docs/ABI.md) — session handles, ownership, buffer negotiation, back-pressure and panic containment.
-- [Capture](docs/CAPTURE.md) — capture backend interface, window discovery and DPI handling.
-- [OCR](docs/OCR.md), [Calibration](docs/CALIBRATION.md), [Cooldowns](docs/COOLDOWNS.md), [Health](docs/HEALTH.md) and [Threat](docs/THREAT.md) — implemented component contracts and limitations.
+| For players and curious visitors | For developers and contributors |
+| --- | --- |
+| [Gameplay use cases](docs/GAMEPLAY_USE_CASES.md) | [Development guide](docs/DEVELOPMENT.md) |
+| [Live gameplay vision](docs/LIVE_GAMEPLAY.md) | [Architecture](docs/ARCHITECTURE.md) |
+| [Game database](docs/GAME_DATABASE.md) | [Master roadmap](docs/MASTER_ROADMAP.md) |
+| [Earnings dashboard](docs/EARNINGS_DASHBOARD.md) | [Development status](docs/DEVELOPMENT_STATUS.md) |
+| [MaxDPS research](docs/MAXDPS.md) | [Agent instructions](AGENTS.md) |
+| [Character learning](docs/LEARNING_CURVE.md) | [Game ontology](docs/GAME_ONTOLOGY.md) |
 
-- [Live gameplay](docs/LIVE_GAMEPLAY.md) — primary development workflow, continuous analysis, proactive feedback, representative session validation and acceptance criteria.
+<details>
+<summary><strong>Technical stack and component documentation</strong></summary>
 
-- [Game ontology](docs/GAME_ONTOLOGY.md) and [Gameplay use cases](docs/GAMEPLAY_USE_CASES.md) — source-backed single-edition domain model and roadmap expansion P36–P40.
-- [High Order starting-region data](docs/SKYBORNE_STARTER_DATA.md) — populated Alliance Hunter starting-zone reference pack, quest and NPC relations, racial abilities and departure handoff.
+| Technology | Role |
+| --- | --- |
+| C++23 / CMake | Native capture, frame handling and replay |
+| Rust 2024 / Cargo | Recognition, parsing and deterministic analysis |
+| C# / .NET 11 / WPF | Windows interface, settings and session presentation |
+| Python / SQLite | Offline reference pack authoring and queries |
+
+- [Capture](docs/CAPTURE.md), [OCR](docs/OCR.md), [Calibration](docs/CALIBRATION.md)
+- [Frame contract](docs/FRAME_CONTRACT.md), [Event stream](docs/EVENTS.md), [Native/Rust ABI](docs/ABI.md), [Replay](docs/REPLAY.md)
+- [Cooldowns](docs/COOLDOWNS.md), [Health](docs/HEALTH.md), [Threat](docs/THREAT.md)
+- [Reference data](docs/REFERENCE_DATA.md), [Login and character selection](docs/LOGIN_AND_CHARACTER.md)
+- [Research applications](docs/RESEARCH_APPLICATIONS.md), [Predecessor reuse inventory](docs/CROSS_GAME_REUSE.md)
+
+After a Release build, run `build\native\analyzer-capture.exe --help` for the capture CLI.
+
+</details>
+
+---
+
+<div align="center">
+
+**AnalyzerII** · Observe. Understand. Learn.
+
+[Development history](https://github.com/simon-gros/AnalyzerII/commits/main/) · [Report an issue](https://github.com/simon-gros/AnalyzerII/issues)
+
+</div>

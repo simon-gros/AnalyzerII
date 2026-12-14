@@ -15,7 +15,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P00.01 | WAIVED — hosted CI billing investigation, by owner instruction |
 | P00.02 | DONE on Windows; Linux NOT RUN (no local Linux environment; hosted CI not run, billing) |
 | P00.03 | DONE on Windows (scripts/check.ps1); scripts/check.sh written but NOT RUN (no Linux or bash available) |
-| P00.04 | TODO - release/debug artifact convention and CI test-report convention |
+| P00.04 | DONE on Windows - Release/Debug artifact layout and artifacts/check report convention; CI workflow not yet switched (hosted runs unavailable, billing) |
 | P01–P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -66,8 +66,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P00.04: introduce a release/debug artifact convention and a CI test-report convention; no model downloads in mandatory unit-test jobs. Linux verification for P00.02/P00.03 (including a first run of scripts/check.sh) remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. After P00, begin P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P01.01: define the frame descriptor (BGRA8, dimensions, stride, frame ID, monotonic clock), region coordinates and safe bounds; reject overflow/truncation, with tests in each language that owns it. Then P01.02-P01.03. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. Linux verification of P00.02-P00.04 (first run of scripts/check.sh) remains outstanding until a Linux environment (WSL distribution, container or hosted runner) is available. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P00.04 / main
+- State: DONE on Windows; Linux script NOT RUN; CI workflow unchanged.
+- Changes and paths: CMakePresets.json adds a `debug` preset (build/native-debug); `default` stays Release in build/native. scripts/check.ps1 gains -Configuration Release|Debug and writes artifacts/check/ (cleared per run): <step>.log, ctest-junit.xml (ctest --output-junit) and summary.json (schema analyzerii.check-summary.v1). A summary that cannot be written fails the run. scripts/check.sh mirrors this with --debug. docs/DEVELOPMENT.md "Artifacts and reports" defines the output layout, report files, pass criterion, CI upload convention (artifact check-<os>-<component>) and the no-model-download rule for mandatory unit-test jobs; artifacts/package/<version>/ reserved for P10.04.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> 8/8 pass, exit 0, summary.json result pass with toolchain and commit; .\scripts\check.ps1 -Configuration Debug -Only native,managed -> 4/4 pass, build/native-debug and bin/Debug produced; fake cargo returning 3 -> rust steps fail/3, summary result fail, exit 1. Found and fixed during verification: Windows PowerShell 5.1 throws "Argument types do not match" for @() over a generic List[object]; the script had printed the error but still exited 0, so summary errors now fail the run.
+- Acceptance criteria evidence: documented release/debug artifact convention and a machine-readable test-report convention produced by a single command; mandatory checks download nothing.
+- Risks / skipped tests / blockers: scripts/check.sh not executed or syntax-checked (no Linux, no bash on this host). CI does not yet upload artifacts/check; switching the workflow is deferred until hosted runs can be verified. Rust and managed suites have no JUnit output (no extra test-runner dependency added).
+- Next unblocked task: P01.01.
 
 - Date / task ID / branch or commit: 2026-12-14 / P00.03 / main
 - State: DONE on Windows; Linux script NOT RUN.

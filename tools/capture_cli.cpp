@@ -8,7 +8,9 @@
 #include <shlobj.h>
 #include <algorithm>
 #include <fstream>
+#include <cstdint>
 #include <limits>
+#include <optional>
 #include <fcntl.h>
 #include <io.h>
 #include <thread>
@@ -214,10 +216,15 @@ int live(std::span<const std::wstring_view> args, const fs::path& root) {
     std::vector<double> samples;
     const auto start = Clock::now();
     auto deadline = start + 10s;
+    // --every-ms spacing uses the frames' own capture timestamps. A buffered source (WGC frame
+    // pool) can return a frame captured just after the previous save; saving it would record a
+    // frame every_ms old. Such frames are skipped and the next, fresh frame is taken instead.
+    std::optional<std::uint64_t> due_ns;
     while (samples.size() < count) {
         const auto before = Clock::now();
         auto frame = session.poll(before);
         const auto after = Clock::now();
+        if (frame && due_ns && frame->descriptor.monotonic_ns < *due_ns) continue;
         if (!frame) {
             // Never follow a replacement window or silently wait for an ambiguous choice.
             if (auto error = session.selection_error()) {
@@ -234,7 +241,10 @@ int live(std::span<const std::wstring_view> args, const fs::path& root) {
         }
         samples.push_back(std::chrono::duration<double, std::milli>(after - before).count());
         if (save) recording.append(root, *frame);
-        if (every_ms && samples.size() < count) std::this_thread::sleep_for(std::chrono::milliseconds(every_ms));
+        if (every_ms && samples.size() < count) {
+            due_ns = frame->descriptor.monotonic_ns + std::uint64_t{every_ms} * 1'000'000;
+            std::this_thread::sleep_for(std::chrono::milliseconds(every_ms));
+        }
         deadline = Clock::now() + 10s;
     }
     if (save) recording.manifest.close();

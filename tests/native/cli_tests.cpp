@@ -56,6 +56,14 @@ void exercise(const fs::path& temp) {
                   L"spaced") == 0,
               "spaced record");
         check(std::chrono::steady_clock::now() - started >= std::chrono::milliseconds(600), "interval honoured");
+        // Spacing must hold between the saved frames' own capture timestamps, not only wall time.
+        auto spaced = ReplaySource::open(fs::directory_iterator(temp / L"spaced")->path());
+        check(spaced && spaced->entries().size() == 3, "spaced manifest count");
+        if (spaced) {
+            const auto& e = spaced->entries();
+            for (std::size_t i = 1; i < e.size(); ++i)
+                check(e[i].monotonic_ns - e[i - 1].monotonic_ns >= 300'000'000ULL, "captured frames are spaced");
+        }
     }
     for (const auto& [folder, count] : {std::pair{L"shot", 1u}, std::pair{L"record", 3u}}) {
         const auto root = fs::directory_iterator(temp / folder)->path();

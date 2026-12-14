@@ -50,7 +50,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P07.03 | DONE - offline party threat panel and contextual advice |
 | P07.04 | DONE - defensive request validation in synthetic trials |
 | P08.01 | DONE - WPF shell MVVM foundation and cancellable demo checks |
-| P08.02-P09 | TODO |
+| P08.02 | IN PROGRESS - design foundation committed: dark/light palettes, shared control styles, contrast tests, keyboard focus, adaptive card grid, reduced-motion switch; theme persistence and remaining control templates open |
+| P08.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -228,6 +229,14 @@ P08.02: shared desktop design system, accessible themes, adaptive layouts and ke
 - Synthetic window: open + first ROI 223.4 ms, mean cached-capable ROI readback 0.0128 ms, grow/shrink + full grab 30.9/31.5 ms, forced device rebuild + grab 174.7 ms. Actual hardware loss not induced. Full P02 matrix and soak pending. Hosted CI not run (billing).
 - Next: P02.03.
 
+
+- Date / task ID / branch or commit: 2026-12-14 / P08.02 (foundation) / main
+- State: IN PROGRESS.
+- Changes and paths: desktop/AnalyzerII.Desktop/Design/ adds Dark.xaml and Light.xaml (identical Ui.* palette keys), Controls.xaml (window, input, button, primary, card, caption, heading and vector icon styles; Abilities/Health/Threat geometries) and CardColumns (1/2/3 card columns from the available content width). App.xaml merges palette + controls and defaults Ui.MotionAllowed to False. Main, ability, health, threat and calibration windows use DynamicResource palette brushes instead of literal colours (the calibration frame backdrop stays neutral on purpose). Main window: theme switch button and Ctrl+T (palette dictionary swapped in place, open windows follow), Reduce motion checkbox (on by default; ability flash also requires Windows client-area animation), accelerator keys and screen-reader names on card buttons, polite live region for demo status. Threat rows get a keyboard focus ring and per-row automation names. Fixed the ability window title, which contained a broken character, and its "Open replay..." label. tests/managed/DesignTests.cs checks palette key parity and WCAG contrast (text 4.5:1, focus 3:1) on canvas, surface and raised backgrounds for both themes.
+- Commands and observed results: .\scripts\check.ps1 -> 8/8 pass; managed smoke includes 34 design checks. UI Automation smoke on the Release build: Reduce motion starts on and "Flash on ready" is disabled; clearing it enables flash (Windows animations on); the theme button switches to Light and relabels; ability window title reads correctly; closing exits with code 0. WGC window captures of the main window in both themes checked visually (readable, no clipping); captures deleted afterwards.
+- Acceptance criteria evidence: palette contrast is enforced by test, not by eye; reduced motion is the default.
+- Risks / skipped tests / blockers: chosen theme and Reduce motion are not persisted (belongs with P08.06 settings persistence). Checkbox, slider, list box and scrollbar still use default WPF templates (the checkbox box stays white in dark theme). Owned windows (ability, health, threat) are not listed by analyzer-capture windows, so only the main window was captured. Other DPI and scaling checks remain for P08.07. Hosted CI not run (billing).
+- Next unblocked task: finish P08.02 (remaining control templates, theme/motion persistence), then P08.03 navigation shell.
 
 - Date / task ID / branch or commit: 2026-12-14 / P02.01 / main
 - State: DONE.

@@ -5,73 +5,69 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:local="clr-namespace:AnalyzerII.Desktop" mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type=local:ShellPreview, IsDesignTimeCreatable=True}"
-    Title="AnalyzerII" Width="990" Height="600" MinWidth="720" MinHeight="440"
-    WindowStartupLocation="CenterScreen" Background="#101720" Foreground="#F3F7FC" FontFamily="Segoe UI">
+    Title="AnalyzerII" Width="990" Height="650" MinWidth="420" MinHeight="360"
+    WindowStartupLocation="CenterScreen" Style="{StaticResource Ui.Window}">
+    <Window.InputBindings>
+        <KeyBinding Gesture="Ctrl+1" Command="{Binding Abilities}"/>
+        <KeyBinding Gesture="Ctrl+2" Command="{Binding Health}"/>
+        <KeyBinding Gesture="Ctrl+3" Command="{Binding Threat}"/>
+        <KeyBinding Gesture="Escape" Command="{Binding Cancel}"/>
+    </Window.InputBindings>
     <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="16,9"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Background" Value="#78E1C7"/><Setter Property="Foreground" Value="#102D31"/>
-            <Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalAlignment" Value="Left"/>
-        </Style>
-        <Style x:Key="Panel" TargetType="Border">
-            <Setter Property="Background" Value="#1B2837"/><Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Padding" Value="20"/><Setter Property="Margin" Value="6"/>
-        </Style>
-        <Style x:Key="Caption" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#B2C4D8"/><Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
-        <Style x:Key="Heading" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="21"/><Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-        </Style>
-        <Style x:Key="Count" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
-            <Setter Property="Foreground" Value="#78E1C7"/><Setter Property="Margin" Value="0,18,0,12"/>
+        <local:CardColumns x:Key="Columns"/>
+        <Style TargetType="Button" BasedOn="{StaticResource Ui.Button}"/>
+        <Style x:Key="Count" TargetType="TextBlock" BasedOn="{StaticResource Ui.Caption}">
+            <Setter Property="Foreground" Value="{DynamicResource Ui.Accent}"/><Setter Property="Margin" Value="0,18,0,12"/>
         </Style>
     </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="26,24">
-            <DockPanel Margin="6,0,6,24">
+        <StackPanel x:Name="ContentBand" Margin="24,20">
+            <DockPanel Margin="6,0,6,6">
                 <Button DockPanel.Dock="Right" Content="Profiles / Calibration" Command="{Binding Calibration}"
-                    AutomationProperties.Name="Open profiles and calibration" Background="#D9E5F4" VerticalAlignment="Center"/>
-                <StackPanel>
-                    <TextBlock Text="AnalyzerII" FontWeight="SemiBold" FontSize="30"/>
-                    <TextBlock Text="OFFLINE WORKSPACE    /    NO ACTIVE CAPTURE" Foreground="#78E1C7" FontWeight="SemiBold" Margin="0,4,0,0"/>
-                </StackPanel>
+                    AutomationProperties.Name="Open profiles and calibration" VerticalAlignment="Center"/>
+                <TextBlock Text="AnalyzerII" FontWeight="SemiBold" FontSize="29" VerticalAlignment="Center"/>
             </DockPanel>
-            <TextBlock Text="Replay tools" Style="{StaticResource Heading}" Margin="6,0,0,0"/>
-            <TextBlock Text="Open a local replay or choose the synthetic demo inside a tool." Style="{StaticResource Caption}" Margin="6,2,6,12"/>
-            <UniformGrid Columns="3">
-                <Border Style="{StaticResource Panel}"><StackPanel>
-                    <TextBlock Text="Abilities" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="Cooldowns, readiness and priority order" Style="{StaticResource Caption}" MinHeight="58"/>
+            <WrapPanel Margin="6,0,6,18">
+                <TextBlock Text="OFFLINE  /  NO CAPTURE" Foreground="{DynamicResource Ui.Accent}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                <Button x:Name="ThemeButton" Content="Light theme" Click="SwitchTheme" ToolTip="Switch theme (Ctrl+T)"
+                    AutomationProperties.AcceleratorKey="Ctrl+T" Padding="10,4" Margin="0,0,14,0"/>
+                <CheckBox x:Name="Motion" Content="Reduce motion" Foreground="{DynamicResource Ui.Ink}" VerticalAlignment="Center"
+                    IsChecked="True" Checked="MotionChanged" Unchecked="MotionChanged" ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
+            </WrapPanel>
+            <TextBlock Text="Replay tools" Style="{StaticResource Ui.Heading}" Margin="6,0,0,0"/>
+            <TextBlock Text="Open a local replay or choose the synthetic demo inside a tool." Style="{StaticResource Ui.Caption}" Margin="6,2,6,12"/>
+            <UniformGrid Columns="{Binding ActualWidth, ElementName=ContentBand, Converter={StaticResource Columns}}">
+                <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Abilities}"/>
+                    <TextBlock Text="Abilities" Style="{StaticResource Ui.Heading}"/>
+                    <TextBlock Text="Cooldowns, readiness and priority order" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
                     <TextBlock Text="{Binding Counts.Abilities, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open abilities" Command="{Binding Abilities}" AutomationProperties.Name="Open ability replay"/>
+                    <Button Content="Open abilities" Style="{StaticResource Ui.Primary}" Command="{Binding Abilities}" AutomationProperties.AcceleratorKey="Ctrl+1" ToolTip="Open abilities replay (Ctrl+1)" AutomationProperties.Name="Open ability replay"/>
                 </StackPanel></Border>
-                <Border Style="{StaticResource Panel}"><StackPanel>
-                    <TextBlock Text="Health" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="Entity health, trends and threshold alerts" Style="{StaticResource Caption}" MinHeight="58"/>
+                <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Health}"/>
+                    <TextBlock Text="Health" Style="{StaticResource Ui.Heading}"/>
+                    <TextBlock Text="Entity health, trends and threshold alerts" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
                     <TextBlock Text="{Binding Counts.Health, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open health" Command="{Binding Health}" AutomationProperties.Name="Open health replay"/>
+                    <Button Content="Open health" Style="{StaticResource Ui.Primary}" Command="{Binding Health}" AutomationProperties.AcceleratorKey="Ctrl+2" ToolTip="Open health replay (Ctrl+2)" AutomationProperties.Name="Open health replay"/>
                 </StackPanel></Border>
-                <Border Style="{StaticResource Panel}"><StackPanel>
-                    <TextBlock Text="Threat" Style="{StaticResource Heading}"/>
-                    <TextBlock Text="Party roles, threat margins and warnings" Style="{StaticResource Caption}" MinHeight="58"/>
+                <Border Style="{StaticResource Ui.Card}"><StackPanel>
+                    <Path Style="{StaticResource Ui.Icon}" Data="{StaticResource Ui.Threat}"/>
+                    <TextBlock Text="Threat" Style="{StaticResource Ui.Heading}"/>
+                    <TextBlock Text="Party roles, threat margins and warnings" Style="{StaticResource Ui.Caption}" MinHeight="44"/>
                     <TextBlock Text="{Binding Counts.Threat, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
-                    <Button Content="Open threat" Command="{Binding Threat}" AutomationProperties.Name="Open threat replay"/>
+                    <Button Content="Open threat" Style="{StaticResource Ui.Primary}" Command="{Binding Threat}" AutomationProperties.AcceleratorKey="Ctrl+3" ToolTip="Open threat replay (Ctrl+3)" AutomationProperties.Name="Open threat replay"/>
                 </StackPanel></Border>
             </UniformGrid>
-            <Border Style="{StaticResource Panel}" Margin="6,12,6,0">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                        <Button Content="Check demos" Command="{Binding Check}" Background="#D9E5F4"/>
-                        <Button Content="Cancel" Command="{Binding Cancel}" Background="#D9E5F4" Margin="8,0,0,0"/>
-                    </StackPanel>
-                    <StackPanel>
+            <Border Style="{StaticResource Ui.Card}" Margin="6,12,6,0">
+                <StackPanel>
                         <TextBlock Text="Synthetic data" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,4"/>
-                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Ui.Caption}" AutomationProperties.LiveSetting="Polite"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                        <Button Content="Check demos" Command="{Binding Check}"/>
+                        <Button Content="Cancel" Command="{Binding Cancel}" AutomationProperties.AcceleratorKey="Esc" Margin="8,0,0,0"/>
                     </StackPanel>
-                </DockPanel>
+                </StackPanel>
             </Border>
         </StackPanel>
     </ScrollViewer>

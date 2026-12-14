@@ -3,7 +3,6 @@ using Microsoft.Win32;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace AnalyzerII.Desktop.Abilities;
@@ -72,7 +71,8 @@ public partial class AbilityWindow : Window
         Clock.Text = $"{board.Position * 0.25:0.00} / {(board.Count - 1) * 0.25:0.00} s";
         Suggestion.Text = display.Recommendation is string id ? $"Suggested next:  {id}" : "No recommendation";
         var edge = advancing && display.Alert != null;
-        Banner.Background = edge && Visual.IsChecked == true ? Brushes.Teal : new SolidColorBrush(Color.FromRgb(32,50,70));
+        var flash = edge && Visual.IsEnabled && Visual.IsChecked == true && SystemParameters.ClientAreaAnimation;
+        Banner.SetResourceReference(Border.BackgroundProperty, flash ? "Ui.Highlight" : "Ui.Raised");
         if (edge && Audio.IsChecked == true) System.Media.SystemSounds.Asterisk.Play();
     }
 }

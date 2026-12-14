@@ -6,7 +6,33 @@ namespace AnalyzerII.Desktop;
 
 public partial class MainWindow : Window
 {
-    public MainWindow() => InitializeComponent();
+    private bool light;
+    public MainWindow()
+    {
+        InitializeComponent();
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != System.Windows.Input.Key.T || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+            e.Handled = true;
+            if (!e.IsRepeat) SwitchTheme(this, e);
+        };
+    }
+
+    private void SwitchTheme(object sender, RoutedEventArgs e)
+    {
+        // Replace only the palette. Existing windows keep their styles and bindings.
+        var name = light ? "Dark" : "Light";
+        var palette = new ResourceDictionary { Source = new Uri($"pack://application:,,,/Design/{name}.xaml") };
+        Application.Current.Resources.MergedDictionaries[0] = palette;
+        light = !light;
+        ThemeButton.Content = light ? "Dark theme" : "Light theme";
+    }
+
+    private void MotionChanged(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.CheckBox box && Application.Current is App app)
+            app.Resources["Ui.MotionAllowed"] = box.IsChecked == false && SystemParameters.ClientAreaAnimation;
+    }
 }
 
 internal sealed class UiDispatcher(Dispatcher dispatcher) : IUiDispatcher

@@ -28,7 +28,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.05 | DONE - analyzer-capture CLI and replay-compatible local output |
 | P02 gate | PARTIAL - 1080p/1440p/4K at 175% passed; other DPI, multi-monitor and soak pending |
 | P03.01 | DONE - Rust contract, Windows baseline and optional PP-OCRv6 Medium adapter |
-| P03.02-P09 | TODO |
+| P03.02 | DONE - per-region OCR, grouped client boxes and exact numeric normalization |
+| P03.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -80,8 +81,12 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P03.02: region preprocessing, grouping and numeric normalization. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P03.03: profile DirectML and CPU inference, cache readiness and fallback. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P03.02 / main: Rust ocr::region settings, levels/scale, client boxes, line grouping, provider language validation and exact decimal parsing. Raw strings opt-in. See docs/OCR.md and analyzer-ppocr/examples/compare.rs.
+- cargo fmt --all -- --check, offline locked workspace Clippy (all targets, medium, -D warnings) and cargo test --workspace --offline --locked --features analyzer-ppocr/medium -- --include-ignored passed (28 tests). Ran compare with and without --holdout and --enhance. Default Medium 106/106 synthetic labels, 74/74 numbers; enhanced 103/106 and 72/74 with no wrong numeric emissions. Kept enhancement opt-in. Native/managed not rerun for Rust-only change; hosted CI not run (billing). Next P03.03.
+
 
 - 2026-12-14 / P03.01 / main: analyzer-ppocr optional Medium adapter, pinned offline files, explicit Windows fallback and synthetic comparison. Commands in docs/OCR.md. Feature tests and Clippy passed. Exact development/second-set results: Medium 34/34 and 72/72; Windows 29/34 and 56/72. Both blank controls passed for Medium. Local models only; no runtime or model redistribution. P03.05 and device profiling remain open.
 - .\scripts\check.ps1: first run failed native.wgc on growth; unchanged rerun passed all eight steps (11/11 native). Intermittent resize issue remains open. Hosted CI not run (billing). Next P03.02.

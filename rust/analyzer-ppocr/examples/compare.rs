@@ -2,7 +2,10 @@
 use ab_glyph::{Font, FontArc, ScaleFont, point};
 use analyzer_core::{
     frame::{FrameDescriptor, PIXEL_FORMAT_BGRA8, Region},
-    ocr::{Provider, read},
+    ocr::{
+        Provider,
+        region::{Number, Settings, analyze},
+    },
 };
 use analyzer_ppocr::open_preferred;
 use analyzer_windows_ocr::WindowsOcr;
@@ -61,7 +64,12 @@ fn digits(block: bool) -> Vec<u8> {
     pixels
 }
 
-fn recognize(p: &mut dyn Provider, pixels: &[u8], region: Region) -> String {
+fn recognize(
+    p: &mut dyn Provider,
+    pixels: &[u8],
+    region: Region,
+    enhance: bool,
+) -> (String, Option<Number>) {
     let f = FrameDescriptor {
         frame_id: 1,
         monotonic_ns: 1,
@@ -70,12 +78,24 @@ fn recognize(p: &mut dyn Provider, pixels: &[u8], region: Region) -> String {
         stride_bytes: (WIDTH * 4) as u32,
         format: PIXEL_FORMAT_BGRA8,
     };
-    let r = read(p, &f, pixels, region).expect("engine failed");
-    r.lines
+    let language = p.language().to_owned();
+    let settings = Settings {
+        keep_text: true, // Only synthetic benchmark labels are compared verbatim.
+        language: Some(&language),
+        scale: if enhance { 2 } else { 1 },
+        levels: if enhance { (28, 218) } else { (0, 255) },
+        ..Default::default()
+    };
+    let r = analyze(p, &f, pixels, region, settings).expect("engine failed");
+    let number = r.single_number();
+    let text = r
+        .rows
         .into_iter()
-        .map(|l| l.text)
+        .flatten()
+        .map(|l| l.text.unwrap())
         .collect::<Vec<_>>()
-        .join(" ")
+        .join(" ");
+    (text, number)
 }
 fn main() {
     let root = PathBuf::from(env::var_os("ANALYZER_OCR_MODELS").expect("set ANALYZER_OCR_MODELS"));
@@ -108,7 +128,8 @@ fn main() {
             }
         }
     }
-    if env::args().nth(1).as_deref() == Some("--holdout") {
+    let enhance = env::args().any(|a| a == "--enhance");
+    if env::args().any(|a| a == "--holdout") {
         cases.clear();
         for file in ["arial.ttf", "calibri.ttf"] {
             let font = FontArc::try_from_vec(std::fs::read(fonts.join(file)).unwrap()).unwrap();
@@ -124,16 +145,35 @@ fn main() {
     for value in [0, 255] {
         let blank = vec![value; WIDTH * HEIGHT * 4];
         assert!(
-            recognize(pp.as_mut(), &blank, inset).is_empty(),
+            recognize(pp.as_mut(), &blank, inset, enhance).0.is_empty(),
             "false positive on blank"
         );
     }
+    let mut numeric = 0;
+    let mut exact_numbers = 0;
+    let mut false_numbers = 0;
     let mut scores = [0; 2];
     let mut same = 0;
     let mut wrong_agree = 0;
     for (i, (truth, pixels, roi)) in cases.iter().enumerate() {
-        let a = recognize(&mut win, pixels, *roi);
-        let b = recognize(pp.as_mut(), pixels, *roi);
+        let (a, _) = recognize(&mut win, pixels, *roi, enhance);
+        let (b, value) = recognize(pp.as_mut(), pixels, *roi, enhance);
+        // Independent ground truth: never use the parser under test as its own oracle.
+        let expected = match *truth {
+            "28739" => Some((28739, 0)),
+            "106508" => Some((106508, 0)),
+            "84.25" => Some((8425, 2)),
+            "90317" => Some((90317, 0)),
+            "850062" => Some((850062, 0)),
+            "19.75" => Some((1975, 2)),
+            "0" => Some((0, 0)),
+            "Level 48" | "Coins 402" | "Total 150" => None,
+            _ => panic!("missing numeric ground truth"),
+        }
+        .map(|(coefficient, scale)| Number { coefficient, scale });
+        numeric += usize::from(expected.is_some());
+        exact_numbers += usize::from(expected.is_some() && value == expected);
+        false_numbers += usize::from(value.is_some() && value != expected);
         scores[0] += usize::from(a == *truth);
         scores[1] += usize::from(b == *truth);
         if !a.is_empty() && a == b {
@@ -145,7 +185,7 @@ fn main() {
         }
     }
     println!(
-        "cases={} exact_windows={} exact_medium={} agreed={same} wrong_agreements={wrong_agree}",
+        "enhance={enhance} numbers={exact_numbers}/{numeric} false_numbers={false_numbers} cases={} exact_windows={} exact_medium={} agreed={same} wrong_agreements={wrong_agree}",
         cases.len(),
         scores[0],
         scores[1]

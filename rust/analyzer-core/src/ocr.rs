@@ -1,6 +1,8 @@
 //! Versioned, synchronous OCR boundary. No capture, logging or model loading here.
 use crate::frame::{FrameDescriptor, FrameError, Region, RegionError, RegionView};
 
+pub mod region;
+
 pub const OCR_CONTRACT_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -9,6 +11,7 @@ pub enum OcrError {
     Region(RegionError),
     Unavailable,
     UnsupportedLanguage,
+    InvalidSettings,
     ImageTooLarge,
     RecognitionFailed,
     InvalidOutput,

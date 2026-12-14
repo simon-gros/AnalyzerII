@@ -1,11 +1,35 @@
-# Recognition profiles v2 (P04.01)
+# Recognition profiles v2 (P04.01, P04.02)
 
 [Demo](demo/base.json) is synthetic, replay-only and disabled. [JSON Schema](profile-v2.schema.json) is a Draft-07 structural check for editors. The authoritative load path is `analyzer_core::profile::Profile::parse(bytes)`; do not deserialize directly or rely on schema validation alone. Rust checks cross-field constraints and duplicate keys. Parse synchronously off the capture thread. The result owns its data. Validate any edits before publishing a new immutable snapshot; on error retain the previous valid snapshot and show `path` plus `message` locally. No file writes, capture, model loading or execution occur here.
 
 - UTF-8 JSON object, at most 1 MiB. Use integer literals, no unknown properties. Version 1 was provisional: recreate from the v2 demo and recalibrate rather than inferring missing settings. IDs are lowercase ASCII identifiers, unique per collection. Each collection has 1..256 entries. References are exact and case-sensitive.
-- `reference` describes the calibrated physical client dimensions and UI scale, not monitor DPI. Coordinates are absolute top-left client pixels, right/bottom exclusive. Every region must fit and name distinct existing anchors. Anchors are expected RGB triples with inclusive per-channel tolerance; a tolerance accepting every color is invalid. All referenced anchors must match. Do not apply a layout to a different scale or resolution without calibration.
+- `reference` describes the calibrated physical client dimensions and UI scale, not monitor DPI. Coordinates are absolute top-left client pixels, right/bottom exclusive. Every region must fit and name distinct existing anchors. Anchors are expected RGB triples with inclusive per-channel tolerance; a tolerance accepting every color is invalid. All referenced anchors must match. Do not apply a layout to a different scale or resolution unless its `scaling` mode is declared (see below) and the scaled anchors are verified.
 - `source` is `replay` or `live`, never a selector or authorization. `enabled` is required and represents intent only. An uncalibrated detector, unavailable template or missing binding must stay inactive. Keep private layouts and target selectors local. Never commit personal recordings or recognized messages.
 - `ocrNumber` expects `count`, `milliseconds` or `basisPoints`; `colorCoverage` expects `basisPoints`; `iconPresence` expects `boolean` (0/1). One percentage point equals 100 basis points. Thresholds use integer units. Enter at or above `threshold`, leave at or below `threshold - hysteresis`, retain prior state between them. Hysteresis is positive and cannot exceed threshold.
 - `confidenceFloorBp` is a score floor on 0..10000, not a probability. A missing score cannot satisfy a positive floor. `staleAfterMs` is monotonic age since the last accepted observation, at least `pollIntervalMs` and at most one day. Stale or missing evidence must not become zero. These are configuration contracts, not a running evaluation loop.
 
-Run `cargo test --locked --offline -p analyzer-core profile::` from the repository root. The tests consume the checked-in demo and mutate copies in memory.
+Run `cargo test --locked --offline -p analyzer-core profile::` from the repository root. The tests consume the checked-in demo layers and the layout fixture and mutate copies in memory.
+
+## Scaling, inheritance and local overrides (P04.02)
+
+**Placement.** `attach` (anchors and regions, default `topLeft`) is one of `topLeft`, `top`, `topRight`, `left`, `center`, `right`, `bottomLeft`, `bottom`, `bottomRight`: the client-rectangle point an element keeps its offset from. Coordinates stay absolute reference pixels; the offset is derived from them, so existing v2 files keep their meaning.
+
+**Scaling.** `scaling` (default `fixed`) decides how `Profile::layout(Target { width, height, uiScalePercent })` maps geometry onto a measured client size and the user's UI scale setting. `fixed` accepts only the reference and otherwise fails with path `scaling`. `uiScale` scales offsets and sizes by target/reference UI scale. `uiScaleHeight` also multiplies by the client height ratio, and `uiScaleFit` by the smaller of the width and height ratios. The scale is an exact integer ratio (`scale_num / scale_den`). Each region edge maps to `attach + (edge - attach) * scale` and is rounded once, half up. Anchors map their pixel centre and floor. The reference target maps onto itself exactly (`exact`). An element that would leave the client or collapse to zero size is an error (`regions[i].width`, `regions[i].x`, `anchors[i].x`, ...), never clipped. Colours and tolerances are unchanged; scaled anchors can land on antialiased pixels, so verify them on the actual client before enabling a detector. The mode is a declared model of how a layout scales, not proof that the target application follows it. Shared cases: `tests/fixtures/profile_layout.tsv` (expected values computed by hand).
+
+**Inheritance.** `profile::resolve(catalog, id, local)` takes borrowed documents (`Document { name, bytes }`) and returns `Resolved { profile, chain, base_digest }`. It does not read or write files. A layer is a v2 object with `id` and optional `extends: "<parent id>"`. Only the merged result must be a complete profile. Merge, from the root to the requested profile:
+
+- Objects merge key by key, and a later layer replaces scalars and non-keyed arrays (`rgb`, a region's `anchors`) whole.
+- `anchors`, `regions` and `detectors` merge by `id`. A matching entry merges field by field, a new entry is appended after inherited ones, and `{"id": "...", "remove": true}` (nothing else) deletes an inherited entry. Removing an unknown id is an error.
+- `null` is rejected everywhere; omit a field or remove an entry instead. Duplicate keys, duplicate ids in a layer, other schema versions, unknown or duplicated profile ids, cycles and chains deeper than 8 layers are errors.
+- The merged result is validated by `Profile::parse`. Errors report the merged path and `source`, the document that last set that field. When a valid edit makes an inherited value invalid (for example `pollIntervalMs` above an inherited `staleAfterMs`), `source` names the layer that set the reported field.
+- Catalog order does not affect the result. Broken unrelated documents are ignored unless the requested id cannot be found.
+
+**Local overrides.** A local override is applied last and keeps user changes out of tracked baselines:
+
+```json
+{ "schemaVersion": 2, "overrides": { "id": "demo", "digest": "fnv1a64:<16 hex>" }, "detectors": [{ "id": "meter.value", "enabled": true }] }
+```
+
+It may not contain `id` or `extends` and uses the same merge rules. `digest` must equal `Resolved::base_digest` of the tracked chain it was saved against: FNV-1a 64 over canonical JSON with sorted keys. This is change detection, not a security hash. If the baseline changes, resolution fails with path `overrides.digest` until the override is reviewed and saved again; it is never silently reapplied. Keep overrides under user-local configuration, not in `profiles/`.
+
+Example: [demo/scaled.json](demo/scaled.json) extends the demo with `uiScaleHeight`. Its detector stays disabled.

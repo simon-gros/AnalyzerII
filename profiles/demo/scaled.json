@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 2,
+  "id": "demo-scaled",
+  "extends": "demo",
+  "scaling": "uiScaleHeight",
+  "regions": [
+    {
+      "id": "meter",
+      "attach": "topLeft"
+    }
+  ]
+}

@@ -3,18 +3,27 @@ use crate::frame::{MAX_FRAME_DIMENSION, Region};
 use serde::Deserialize;
 use std::collections::HashSet;
 
+mod layers;
+mod layout;
+pub use layers::{Document, MAX_DEPTH, Resolved, digest, resolve};
+pub use layout::{Layout, PlacedAnchor, PlacedRegion, Target};
+
 pub const VERSION: u32 = 2;
 pub const MAX_BYTES: usize = 1 << 20;
 
-#[derive(Debug, PartialEq, Eq)]
+/// A validation failure: `path` names the field in the (merged) profile, `source` the document
+/// that last set it when known (layered resolution only).
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Error {
     pub path: String,
     pub message: String,
+    pub source: Option<String>,
 }
 fn error(path: &str, message: &str) -> Error {
     Error {
         path: path.into(),
         message: message.into(),
+        source: None,
     }
 }
 
@@ -25,6 +34,8 @@ pub struct Profile {
     pub id: String,
     pub source: Source,
     pub reference: Reference,
+    #[serde(default)]
+    pub scaling: Scaling,
     pub poll_interval_ms: u32,
     pub anchors: Vec<Anchor>,
     pub regions: Vec<Field>,
@@ -43,12 +54,41 @@ pub struct Reference {
     pub height: u32,
     pub ui_scale_percent: u32,
 }
+/// How geometry follows the target client: `fixed` (default) accepts only the reference;
+/// the others scale element offsets and sizes by the UI scale ratio, optionally multiplied by
+/// the client height ratio or the smaller of the width and height ratios.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Scaling {
+    #[default]
+    Fixed,
+    UiScale,
+    UiScaleHeight,
+    UiScaleFit,
+}
+/// The client-rectangle point an element keeps its scaled offset from.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Attach {
+    #[default]
+    TopLeft,
+    Top,
+    TopRight,
+    Left,
+    Center,
+    Right,
+    BottomLeft,
+    Bottom,
+    BottomRight,
+}
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Anchor {
     pub id: String,
     pub x: i32,
     pub y: i32,
+    #[serde(default)]
+    pub attach: Attach,
     pub rgb: [u8; 3],
     pub tolerance: u8,
 }
@@ -60,6 +100,8 @@ pub struct Field {
     pub y: i32,
     pub width: i32,
     pub height: i32,
+    #[serde(default)]
+    pub attach: Attach,
     pub anchors: Vec<String>,
 }
 impl Field {
@@ -140,6 +182,13 @@ impl Profile {
         let root: serde_json::Value =
             serde_json::from_slice(bytes).map_err(|e| error("$", &e.to_string()))?;
         check(root.is_object(), "$", "expected object")?;
+        for key in ["extends", "overrides"] {
+            check(
+                root.get(key).is_none(),
+                key,
+                "layered document; resolve it with profile::resolve",
+            )?;
+        }
         check(
             root["schemaVersion"] == VERSION,
             "schemaVersion",
@@ -325,6 +374,15 @@ mod tests {
     #[test]
     fn fail_closed_on_version_shape_and_unknown_keys() {
         reject("/schemaVersion", json!(1), "schemaVersion");
+        for (pointer, key, value, path) in [
+            ("", "scaling", json!("stretch"), "scaling"),
+            ("/regions/0", "attach", json!("middle"), "regions[0].attach"),
+            ("", "extends", json!("demo"), "extends"),
+        ] {
+            let mut v = demo();
+            v.pointer_mut(pointer).unwrap()[key] = value;
+            assert_eq!(parse(&v).unwrap_err().path, path);
+        }
         reject("/reference", json!([1920, 1080, 100]), "reference");
         reject("/anchors/0/rgb/2", json!(256), "anchors[0].rgb[2]");
         let mut v = demo();

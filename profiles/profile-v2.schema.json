@@ -53,6 +53,10 @@
         }
       }
     },
+    "scaling": {
+      "enum": ["fixed", "uiScale", "uiScaleHeight", "uiScaleFit"],
+      "default": "fixed"
+    },
     "pollIntervalMs": {
       "type": "integer",
       "minimum": 1,
@@ -84,6 +88,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 16383
+          },
+          "attach": {
+            "enum": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"],
+            "default": "topLeft"
           },
           "rgb": {
             "type": "array",
@@ -142,6 +150,10 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 16384
+          },
+          "attach": {
+            "enum": ["topLeft", "top", "topRight", "left", "center", "right", "bottomLeft", "bottom", "bottomRight"],
+            "default": "topLeft"
           },
           "anchors": {
             "type": "array",

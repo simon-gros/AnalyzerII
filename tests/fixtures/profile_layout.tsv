@@ -1,0 +1,27 @@
+# Profile layout fixture v1. Columns (tab-separated): case, scaling, attach, reference "w h uiScale", element "region x y w h" or "anchor x y", target "w h uiScale", expected "x y w h" (region), "x y" (anchor) or "error <path>".
+# Expected values are computed by hand: each edge maps to attach + (edge - attach) * scale and rounds half up; an anchor maps its pixel centre and floors.
+height-1440	uiScaleHeight	topLeft	1920 1080 100	region 84 64 320 96	2560 1440 100	112 85 427 128
+height-2160	uiScaleHeight	topLeft	1920 1080 100	region 84 64 320 96	3840 2160 100	168 128 640 192
+ui-125	uiScale	topLeft	1920 1080 100	region 84 64 320 96	1920 1080 125	105 80 400 120
+bottom-right	uiScaleHeight	bottomRight	1920 1080 100	region 1600 1000 300 60	2560 1440 100	2133 1333 400 80
+center	uiScaleHeight	center	1920 1080 100	region 760 500 400 80	2560 1440 100	1013 667 534 106
+fit-ultrawide	uiScaleFit	topRight	1920 1080 100	region 1600 20 300 40	3440 1440 100	3013 27 400 53
+fit-4x3	uiScaleFit	center	1920 1080 100	region 760 500 400 80	1920 1440 100	760 680 400 80
+height-4x3	uiScaleHeight	center	1920 1080 100	region 760 500 400 80	1920 1440 100	693 667 534 106
+half-up	uiScaleHeight	topLeft	100 100 100	region 1 1 1 1	150 150 100	2 2 1 1
+half-up-from-end	uiScaleHeight	bottomRight	100 100 100	region 97 97 1 1	150 150 100	146 146 1 1
+fixed-reference	fixed	topLeft	1920 1080 100	region 84 64 320 96	1920 1080 100	84 64 320 96
+fixed-other	fixed	topLeft	1920 1080 100	region 84 64 320 96	2560 1440 100	error scaling
+fixed-other-ui	fixed	topLeft	1920 1080 100	region 84 64 320 96	1920 1080 125	error scaling
+down-half	uiScaleHeight	topLeft	1920 1080 100	region 84 64 1 1	960 540 100	42 32 1 1
+down-collapse	uiScaleHeight	topLeft	1920 1080 100	region 85 64 1 1	960 540 100	error regions[0].width
+outside-x	uiScale	topLeft	1920 1080 100	region 1600 64 300 96	1920 1080 200	error regions[0].x
+outside-y	uiScale	topLeft	1920 1080 100	region 84 900 100 100	1920 1080 200	error regions[0].y
+right-ui-125	uiScale	right	1920 1080 100	region 1600 500 300 80	1920 1080 125	1520 490 375 100
+bottom-center	uiScaleHeight	bottom	1920 1080 100	region 860 1000 200 60	2560 1440 100	1147 1333 266 80
+anchor-1440	uiScaleHeight	topLeft	1920 1080 100	anchor 80 60	2560 1440 100	107 80
+anchor-2160	uiScaleHeight	topLeft	1920 1080 100	anchor 80 60	3840 2160 100	161 121
+anchor-last-pixel	uiScaleHeight	bottomRight	1920 1080 100	anchor 1919 1079	2560 1440 100	2559 1439
+anchor-center	uiScaleHeight	center	1920 1080 100	anchor 960 540	2560 1440 100	1280 720
+anchor-outside	uiScale	topLeft	1920 1080 100	anchor 1000 60	1920 1080 200	error anchors[0].x
+anchor-fixed	fixed	topLeft	1920 1080 100	anchor 80 60	3840 2160 100	error scaling

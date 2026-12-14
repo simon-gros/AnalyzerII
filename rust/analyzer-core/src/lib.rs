@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod events;
 pub mod frame;
 
 /// Parse a finite numeric observation; absent or invalid input is unknown.

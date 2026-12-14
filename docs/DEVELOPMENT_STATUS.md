@@ -17,7 +17,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P00.03 | DONE - scripts/check.ps1 one-command checks, toolchain versions recorded |
 | P00.04 | DONE - Release/Debug artifact layout and artifacts/check report convention; CI not yet switched to the script (hosted runs unavailable, billing) |
 | P01.01 | DONE - frame descriptor, regions, bounds and ordering contract v1 (C++ and Rust, shared fixture) |
-| P01.02-P09 | TODO |
+| P01.02 | DONE - NDJSON event stream contract v1 (Rust producer, C# consumer, shared fixtures) |
+| P01.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -69,8 +70,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P01.02: specify NDJSON observation and session events with schema examples and JSON validation; add compatibility and malformed-input tests in all languages. Reuse the frame_id/monotonic_ns semantics from docs/FRAME_CONTRACT.md. Then P01.03 replay. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P01.03: build offline replay from ordered synthetic BMP or PNG fixtures and timestamps (play/pause, stepping, deterministic time, end-of-stream), producing frames that satisfy docs/FRAME_CONTRACT.md. Then P01.04 C ABI. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P01.02 / main
+- State: DONE.
+- Changes and paths: docs/EVENTS.md specifies event stream contract v1: NDJSON framing (UTF-8, 64 KiB lines, CRLF accepted), strict JSON (no duplicate keys, depth <= 8, finite numbers, no unpaired surrogates), integer/id/type-name rules, envelope (schema_version, type, sequence, session_id, monotonic_ms, correlation_id), session.started/session.ended/observation payloads, value-vs-quality and timing consistency, ordered line error codes, stream rules and forward compatibility (unknown fields ignored, unknown types skipped). Rust: rust/analyzer-core/src/events.rs (parse_line, Event::to_json_line which validates its own output, split_lines, StreamValidator) with serde 1 / serde_json 1 (new dependencies, Cargo.lock updated). C#: desktop/AnalyzerII.Core/Events/ (EventModel, EventParser, EventStream) on System.Text.Json. Shared fixtures in tests/fixtures/events/: event_lines.tsv (141 cases), event_streams.txt (21 cases), examples.ndjson. tests/managed now runs measurement and event contract tests (EventTests.cs). C++ produces frames only and has no event code.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> all steps pass; cargo test 11 passed (events: line cases, stream cases, examples round trip, exact 65536-byte limit, invalid UTF-8 and BOM, CRLF splitting, writer refusing NaN and inconsistent events); managed smoke 47 measurement + 162 event cases. Negative check: flipping one expectation fails both suites.
+- Acceptance criteria evidence: before writing the spec, a probe showed serde_json and System.Text.Json disagree on 1e400, unpaired surrogates, duplicate keys and nesting limits; the spec makes all of these invalid_json and both implementations agree on every shared case.
+- Risks / skipped tests / blockers: no process-boundary transport yet (P08 wiring). Hosted CI not run (billing).
+- Next unblocked task: P01.03.
 
 - Date / task ID / branch or commit: 2026-12-14 / P01.01 / main
 - State: DONE.

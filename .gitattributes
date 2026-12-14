@@ -8,3 +8,5 @@
 *.md text eol=lf
 *.tsv text eol=lf
 *.ps1 text eol=crlf
+tests/fixtures/** text eol=lf
+*.ndjson text eol=lf

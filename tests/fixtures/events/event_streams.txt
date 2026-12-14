@@ -1,0 +1,97 @@
+# Shared event stream cases (P01.02). Read by the Rust and C# test suites. See docs/EVENTS.md, "Stream rules".
+# Each case starts with "## stream: <name>" and "## expect: <result>"; every following line up to the next "## stream:" is one stream line.
+## stream: complete session with an unsupported event
+## expect: ok
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"future.event","sequence":3,"session_id":"s-1","monotonic_ms":20,"anything":[1,2]}
+{"schema_version":1,"type":"observation","sequence":4,"session_id":"s-1","monotonic_ms":20,"frame_id":4,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":20,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"session.ended","sequence":5,"session_id":"s-1","monotonic_ms":30,"reason":"stopped"}
+## stream: minimal session
+## expect: ok
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"session.ended","sequence":2,"session_id":"s-1","monotonic_ms":0,"reason":"stopped"}
+## stream: producer stopped without session.ended
+## expect: unterminated
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: only session.started
+## expect: unterminated
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+## stream: no lines
+## expect: empty
+## stream: starts with an observation
+## expect: first_event_not_session_started@1
+{"schema_version":1,"type":"observation","sequence":1,"session_id":"s-1","monotonic_ms":0,"frame_id":1,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":0,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"session.ended","sequence":2,"session_id":"s-1","monotonic_ms":10,"reason":"stopped"}
+## stream: starts with an unsupported event
+## expect: first_event_not_session_started@1
+{"schema_version":1,"type":"future.event","sequence":1,"session_id":"s-1","monotonic_ms":0,"anything":[1,2]}
+{"schema_version":1,"type":"session.started","sequence":2,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+## stream: session started twice
+## expect: duplicate_session_started@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"session.started","sequence":2,"session_id":"s-1","monotonic_ms":10,"profile_id":"demo","mode":"synthetic"}
+## stream: session id changes
+## expect: session_id_changed@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"observation","sequence":3,"session_id":"s-2","monotonic_ms":20,"frame_id":3,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":20,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: first sequence is not 1
+## expect: sequence_not_contiguous@1
+{"schema_version":1,"type":"session.started","sequence":5,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"session.ended","sequence":6,"session_id":"s-1","monotonic_ms":10,"reason":"stopped"}
+## stream: sequence gap
+## expect: sequence_not_contiguous@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"observation","sequence":4,"session_id":"s-1","monotonic_ms":20,"frame_id":4,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":20,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: sequence repeats
+## expect: sequence_not_contiguous@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":20,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":20,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: sequence gap on unsupported event
+## expect: sequence_not_contiguous@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"future.event","sequence":3,"session_id":"s-1","monotonic_ms":10,"anything":[1,2]}
+## stream: time goes backwards
+## expect: time_regressed@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":100,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":100,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"observation","sequence":3,"session_id":"s-1","monotonic_ms":99,"frame_id":3,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":99,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: equal times are allowed
+## expect: ok
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":5,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":5,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":5,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"observation","sequence":3,"session_id":"s-1","monotonic_ms":5,"frame_id":3,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":5,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"session.ended","sequence":4,"session_id":"s-1","monotonic_ms":5,"reason":"stopped"}
+## stream: event after session.ended
+## expect: event_after_end@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"session.ended","sequence":2,"session_id":"s-1","monotonic_ms":10,"reason":"stopped"}
+{"schema_version":1,"type":"observation","sequence":3,"session_id":"s-1","monotonic_ms":20,"frame_id":3,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":20,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+## stream: unsupported event after session.ended
+## expect: event_after_end@3
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"session.ended","sequence":2,"session_id":"s-1","monotonic_ms":10,"reason":"stopped"}
+{"schema_version":1,"type":"future.event","sequence":3,"session_id":"s-1","monotonic_ms":20,"anything":[1,2]}
+## stream: invalid line inside a session
+## expect: missing_field:sequence@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":true,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}
+{"schema_version":1,"type":"session.ended","sequence":3,"session_id":"s-1","monotonic_ms":20,"reason":"stopped"}
+## stream: malformed JSON inside a session
+## expect: invalid_json@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,
+{"schema_version":1,"type":"session.ended","sequence":3,"session_id":"s-1","monotonic_ms":20,"reason":"stopped"}
+## stream: blank line inside a session
+## expect: invalid_json@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+
+{"schema_version":1,"type":"session.ended","sequence":3,"session_id":"s-1","monotonic_ms":20,"reason":"stopped"}
+## stream: inconsistent observation
+## expect: inconsistent:value@2
+{"schema_version":1,"type":"session.started","sequence":1,"session_id":"s-1","monotonic_ms":0,"profile_id":"demo","mode":"synthetic"}
+{"schema_version":1,"type":"observation","sequence":2,"session_id":"s-1","monotonic_ms":10,"frame_id":2,"source":"pixel","entity_id":"player","signal_id":"in_combat","value":null,"unit":null,"confidence":1,"quality":"valid","observed_at_ms":10,"expires_at_ms":null,"provenance":{"detector":"combat_state","detector_version":1}}

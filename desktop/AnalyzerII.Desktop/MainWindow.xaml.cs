@@ -1,18 +1,42 @@
+using AnalyzerII.Core.Shell;
+using System.Windows;
+using System.Windows.Threading;
+
 namespace AnalyzerII.Desktop;
 
-public partial class MainWindow : System.Windows.Window
+public partial class MainWindow : Window
 {
     public MainWindow() => InitializeComponent();
+}
 
-    private void OnThreat(object sender, System.Windows.RoutedEventArgs e) =>
-        new Threat.ThreatWindow { Owner = this }.Show();
+internal sealed class UiDispatcher(Dispatcher dispatcher) : IUiDispatcher
+{
+    public void Post(Action publish)
+    {
+        if (!dispatcher.HasShutdownStarted) dispatcher.InvokeAsync(publish);
+    }
+}
 
-    private void OnHealth(object sender, System.Windows.RoutedEventArgs e) =>
-        new Health.HealthWindow { Owner = this }.Show();
+internal sealed class ToolWindows(Window owner) : IToolWindows
+{
+    public void Open(Tool tool)
+    {
+        Window window = tool switch
+        {
+            Tool.Calibration => new Calibration.CalibrationWindow(),
+            Tool.Abilities => new Abilities.AbilityWindow(),
+            Tool.Health => new Health.HealthWindow(),
+            Tool.Threat => new Threat.ThreatWindow(),
+            _ => throw new ArgumentOutOfRangeException(nameof(tool))
+        };
+        window.Owner = owner;
+        window.Show();
+    }
+}
 
-    private void OnAbilities(object sender, System.Windows.RoutedEventArgs e) =>
-        new Abilities.AbilityWindow { Owner = this }.Show();
-
-    private void OnCalibration(object sender, System.Windows.RoutedEventArgs e) =>
-        new Calibration.CalibrationWindow { Owner = this }.Show();
+// Instantiated only by the XAML designer. No filesystem, capture or native calls.
+public sealed class ShellPreview
+{
+    public string Status => "Designer preview - synthetic replay counts";
+    public DemoCounts Counts => new(24, 17, 13);
 }

@@ -1,23 +1,78 @@
 <Window x:Class="AnalyzerII.Desktop.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="AnalyzerII" Width="960" Height="600"
-    WindowStartupLocation="CenterScreen">
-    <Grid Background="#14181F">
-        <StackPanel Margin="36">
-            <TextBlock Text="AnalyzerII" FontSize="32" Foreground="#F1F4F7" />
-            <TextBlock Text="Session analytics" FontSize="18" Foreground="#AAB6C4" Margin="0,8,0,24" />
-            <Border Background="#222A35" Padding="20" CornerRadius="6">
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:local="clr-namespace:AnalyzerII.Desktop" mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type=local:ShellPreview, IsDesignTimeCreatable=True}"
+    Title="AnalyzerII" Width="990" Height="600" MinWidth="720" MinHeight="440"
+    WindowStartupLocation="CenterScreen" Background="#101720" Foreground="#F3F7FC" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="16,9"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Background" Value="#78E1C7"/><Setter Property="Foreground" Value="#102D31"/>
+            <Setter Property="BorderThickness" Value="0"/><Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="Panel" TargetType="Border">
+            <Setter Property="Background" Value="#1B2837"/><Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="20"/><Setter Property="Margin" Value="6"/>
+        </Style>
+        <Style x:Key="Caption" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#B2C4D8"/><Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="FontSize" Value="14"/>
+        </Style>
+        <Style x:Key="Heading" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="21"/><Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+        </Style>
+        <Style x:Key="Count" TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+            <Setter Property="Foreground" Value="#78E1C7"/><Setter Property="Margin" Value="0,18,0,12"/>
+        </Style>
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26,24">
+            <DockPanel Margin="6,0,6,24">
+                <Button DockPanel.Dock="Right" Content="Profiles / Calibration" Command="{Binding Calibration}"
+                    AutomationProperties.Name="Open profiles and calibration" Background="#D9E5F4" VerticalAlignment="Center"/>
                 <StackPanel>
-                    <TextBlock Text="Session status" Foreground="#AAB6C4" />
-                    <TextBlock Text="Idle — development scaffold" Foreground="#F1F4F7" FontSize="22" Margin="0,8,0,0" />
-                    <TextBlock Text="No capture or recognition is active." Foreground="#AAB6C4" Margin="0,8,0,0" />
-                    <Button Content="Profiles / Calibration..." Click="OnCalibration" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="12,6" AutomationProperties.Name="Open profiles and calibration" />
-                    <Button Content="Ability replay..." Click="OnAbilities" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open ability replay" />
-                    <Button Content="Health replay..." Click="OnHealth" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open health replay" />
-                    <Button Content="Threat replay..." Click="OnThreat" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open threat replay" />
+                    <TextBlock Text="AnalyzerII" FontWeight="SemiBold" FontSize="30"/>
+                    <TextBlock Text="OFFLINE WORKSPACE    /    NO ACTIVE CAPTURE" Foreground="#78E1C7" FontWeight="SemiBold" Margin="0,4,0,0"/>
                 </StackPanel>
+            </DockPanel>
+            <TextBlock Text="Replay tools" Style="{StaticResource Heading}" Margin="6,0,0,0"/>
+            <TextBlock Text="Open a local replay or choose the synthetic demo inside a tool." Style="{StaticResource Caption}" Margin="6,2,6,12"/>
+            <UniformGrid Columns="3">
+                <Border Style="{StaticResource Panel}"><StackPanel>
+                    <TextBlock Text="Abilities" Style="{StaticResource Heading}"/>
+                    <TextBlock Text="Cooldowns, readiness and priority order" Style="{StaticResource Caption}" MinHeight="58"/>
+                    <TextBlock Text="{Binding Counts.Abilities, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                    <Button Content="Open abilities" Command="{Binding Abilities}" AutomationProperties.Name="Open ability replay"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Panel}"><StackPanel>
+                    <TextBlock Text="Health" Style="{StaticResource Heading}"/>
+                    <TextBlock Text="Entity health, trends and threshold alerts" Style="{StaticResource Caption}" MinHeight="58"/>
+                    <TextBlock Text="{Binding Counts.Health, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                    <Button Content="Open health" Command="{Binding Health}" AutomationProperties.Name="Open health replay"/>
+                </StackPanel></Border>
+                <Border Style="{StaticResource Panel}"><StackPanel>
+                    <TextBlock Text="Threat" Style="{StaticResource Heading}"/>
+                    <TextBlock Text="Party roles, threat margins and warnings" Style="{StaticResource Caption}" MinHeight="58"/>
+                    <TextBlock Text="{Binding Counts.Threat, StringFormat=Demo: {0} ticks, FallbackValue='Demo: unchecked'}" Style="{StaticResource Count}"/>
+                    <Button Content="Open threat" Command="{Binding Threat}" AutomationProperties.Name="Open threat replay"/>
+                </StackPanel></Border>
+            </UniformGrid>
+            <Border Style="{StaticResource Panel}" Margin="6,12,6,0">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Button Content="Check demos" Command="{Binding Check}" Background="#D9E5F4"/>
+                        <Button Content="Cancel" Command="{Binding Cancel}" Background="#D9E5F4" Margin="8,0,0,0"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Synthetic data" FontWeight="SemiBold" FontSize="16" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding Status}" Style="{StaticResource Caption}" AutomationProperties.LiveSetting="Polite"/>
+                    </StackPanel>
+                </DockPanel>
             </Border>
         </StackPanel>
-    </Grid>
+    </ScrollViewer>
 </Window>

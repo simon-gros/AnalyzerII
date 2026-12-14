@@ -28,6 +28,13 @@ public partial class App : Application
             window.ViewModel.LoadRecording(args[1], frame);
             return;
         }
-        new MainWindow().Show();
+        var windowShell = new MainWindow();
+        MainWindow = windowShell;
+        var shell = new AnalyzerII.Core.Shell.ShellViewModel(
+            new ToolWindows(windowShell), new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
+            new UiDispatcher(windowShell.Dispatcher));
+        windowShell.DataContext = shell;
+        windowShell.Closed += (_, _) => shell.Dispose();
+        windowShell.Show();
     }
 }

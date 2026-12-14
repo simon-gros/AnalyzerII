@@ -1,28 +1,8 @@
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace AnalyzerII.Desktop;
 
-// Minimal MVVM helpers for the calibration editor. P08.01 replaces these with the shared
-// application architecture (DI, cancellation, dispatcher policy).
-public abstract class ObservableObject : INotifyPropertyChanged
-{
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected void Raise([CallerMemberName] string? name = null) =>
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-
-    protected bool Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-            return false;
-        field = value;
-        Raise(name);
-        return true;
-    }
-}
-
+// Calibration uses WPF's automatic requery for editing and selection changes.
 public sealed class RelayCommand(Action execute, Func<bool>? canExecute = null) : ICommand
 {
     public event EventHandler? CanExecuteChanged

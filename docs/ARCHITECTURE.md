@@ -28,7 +28,14 @@ P34 adds a C# launcher and character-session coordinator shared with P12 recover
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
 
-The first development baseline contains independent language smoke tests and a minimal WPF shell. The capture backend, OCR adapter, profile engine, event transport and dashboard integration are not implemented yet.
+The desktop starts in an offline workspace. Capture and OCR components are not automatically attached to the shell. Demo data is never a substitute for live observations.
+
+## Desktop shell (P08.01)
+
+- App.OnStartup composes the shell with constructor-injected tool navigation, bundled replay validation and UI dispatch. The direct --calibrate entry remains separate. MainWindow binds commands rather than handling navigation clicks. ToolWindows owns WPF window construction and assigns the shell as owner.
+- AnalyzerII.Core.Shell contains the observable base shared with calibration, the shell view model, explicit command invalidation and service contracts. Calibration retains WPF automatic command requery. ShellPreview supplies XAML designer data only; it performs no I/O.
+- UI state and commands belong to the dispatcher thread. Check demos runs the three bounded synthetic files through their existing readers on a worker. No recording discovery, target access or model downloads. Counts are ticks, not durations or measured activity. Only complete results are published through IUiDispatcher; failed checks leave counts unknown and allow retry.
+- One check at a time. Cancellation is cooperative between reads and decodes, not an interrupt of an in-progress native call. Cancellation before dispatcher publication discards the result. Closing the window cancels work, disables commands and ignores late callbacks without blocking shutdown. See tests/managed/ShellTests.cs for deterministic lifecycle tests.
 
 ## Interface principles
 

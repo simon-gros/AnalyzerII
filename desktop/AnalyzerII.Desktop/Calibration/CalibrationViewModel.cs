@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using AnalyzerII.Core.Ocr;
+using AnalyzerII.Core.Shell;
 using AnalyzerII.Core.Profiles;
 using AnalyzerII.Core.Replay;
 using Microsoft.Win32;

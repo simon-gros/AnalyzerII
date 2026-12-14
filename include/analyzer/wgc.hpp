@@ -20,6 +20,7 @@ public:
         std::uint64_t frames_received = 0;    // distinct frames delivered by Windows
         std::uint64_t pool_recreations = 0;   // after the window changed size
         std::uint64_t device_recreations = 0; // after device loss (or reset_device)
+        std::uint64_t close_timeouts = 0;     // session closes abandoned after the shutdown bound
     };
 
     // Whether Windows.Graphics.Capture is available on this host.

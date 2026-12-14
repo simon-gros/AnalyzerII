@@ -20,6 +20,9 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
+#include <thread>
+#include <utility>
 
 namespace analyzer {
 namespace {
@@ -46,6 +49,51 @@ template <typename T> winrt::com_ptr<T> surface_texture(const d3d::IDirect3DSurf
 }
 
 bool device_lost(HRESULT hr) { return hr == DXGI_ERROR_DEVICE_REMOVED || hr == DXGI_ERROR_DEVICE_RESET; }
+
+// Closing the session makes a synchronous call to the capture server, which can wait on
+// messages sent to this thread. Close on a worker while this thread dispatches only inbound
+// sent messages (posted messages stay queued). Returns false if the bound elapsed; the
+// worker is then detached and finishes or is reclaimed at process exit.
+bool close_capture(wgc::GraphicsCaptureSession session, wgc::Direct3D11CaptureFramePool pool,
+                   std::uint32_t bound_ms) noexcept {
+    if (!session && !pool) return true;
+    try {
+        auto done = std::make_shared<winrt::handle>(CreateEventW(nullptr, TRUE, FALSE, nullptr));
+        if (!*done) return false;
+        std::thread worker([session = std::move(session), pool = std::move(pool), done]() mutable noexcept {
+            const HRESULT init = RoInitialize(RO_INIT_MULTITHREADED);
+            try {
+                if (session) session.Close();
+                if (pool) pool.Close();
+            } catch (...) {
+            }
+            session = nullptr;
+            pool = nullptr;
+            if (SUCCEEDED(init)) RoUninitialize();
+            SetEvent(done->get());
+        });
+        const auto deadline = GetTickCount64() + bound_ms;
+        for (;;) {
+            const auto now = GetTickCount64();
+            if (now >= deadline) break;
+            HANDLE h = done->get();
+            const DWORD r = MsgWaitForMultipleObjectsEx(1, &h, static_cast<DWORD>(deadline - now), QS_SENDMESSAGE, 0);
+            if (r == WAIT_OBJECT_0) {
+                worker.join();
+                return true;
+            }
+            if (r == WAIT_OBJECT_0 + 1) {
+                MSG msg;
+                PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE);
+                continue;
+            }
+            if (r != WAIT_TIMEOUT) break;
+        }
+        worker.detach();
+    } catch (...) {
+    }
+    return false;
+}
 
 } // namespace
 
@@ -74,13 +122,8 @@ struct WgcCaptureBackend::Impl {
     std::uint32_t staging_height = 0;
 
     void stop() noexcept {
-        try {
-            if (session) session.Close();
-            if (pool) pool.Close();
-        } catch (...) {
-        }
-        session = nullptr;
-        pool = nullptr;
+        if (!close_capture(std::exchange(session, nullptr), std::exchange(pool, nullptr), 2000))
+            ++stats.close_timeouts;
         item = nullptr;
         rt_device = nullptr;
         latest = nullptr;

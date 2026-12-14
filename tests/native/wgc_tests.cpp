@@ -88,6 +88,7 @@ void exercise(HWND hwnd) {
     check(next && next->descriptor.frame_id > restored->descriptor.frame_id &&
           next->descriptor.monotonic_ns >= restored->descriptor.monotonic_ns &&
           backend.stats().device_recreations == 1, "post-reset ordering");
+    check(backend.stats().close_timeouts == 0, "bounded close completed");
     std::cout << "reset + grab ms=" << elapsed(start) << ", acquired=" << backend.stats().frames_received << '\n';
     DestroyWindow(hwnd);
     check(backend.grab(roi) == std::unexpected(CaptureError::target_gone), "closed");

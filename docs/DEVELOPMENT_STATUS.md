@@ -26,7 +26,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.03 | DONE - explicit GDI and desktop fallback with visibility checks |
 | P02.04 | DONE - capture lifecycle, cancellation and bounded recovery |
 | P02.05 | DONE - analyzer-capture CLI and replay-compatible local output |
-| P02 gate | PARTIAL - 1080p/1440p/4K at 175% passed; other DPI, multi-monitor and soak pending |
+| P02 gate | PARTIAL - 1080p/1440p/4K at 175% passed; WGC first-resize race and shutdown stall fixed; other DPI, multi-monitor and soak pending |
 | P03.01 | DONE - Rust contract, Windows baseline and optional PP-OCRv6 Medium adapter |
 | P03.02 | DONE - per-region OCR, grouped client boxes and exact numeric normalization |
 | P03.03 | DONE - offline model readiness, CPU recovery and Release device comparison |
@@ -85,8 +85,12 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P04.02: relative regions, UI scale calibration, inheritance and local overrides. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance, including WGC shutdown monitoring. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P04.02: relative regions, UI scale calibration, inheritance and local overrides. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P02.02 shutdown stall / main: committed the P04.01 work (5994433) and first-resize fix (cfdfb47) left uncommitted by the previous session. Reverified P04.01 Rust checks, 46 passed. Rust tests with analyzer-ppocr/medium need ORT_LIB_LOCATION, otherwise they fail at link with OrtGetApiBase unresolved (local ORT cache dir under %LOCALAPPDATA%\ort.pyke.io\dfbin).
+- Stall: 4/50 serial wgc-tests launches hung >20 s after reset output. cdb on a hung process: main thread in GraphicsCaptureSession::Close -> ServerCaptureSessionCore::StopCapture, blocked in a synchronous ALPC/COM call from the backend destructor after DestroyWindow. Fix in src/native/wgc.cpp close_capture: session/pool Close on a worker thread; the caller waits with MsgWaitForMultipleObjectsEx(QS_SENDMESSAGE) and dispatches only sent messages, bounded at 2000 ms, then detaches and counts Stats::close_timeouts (new field). Temporary tracing showed exactly one sent message dispatched during the live-target close in every run; mechanism consistent with a sent-message deadlock but not fully proven (no unpumped worker control run). Tracing removed; test asserts close_timeouts == 0. docs/CAPTURE.md documents the semantics.
+- After the fix: 100/100 wgc-tests launches exit 0 (p50/max 459/793 ms, 20 s bound), 100/100 session-tests exit 0, 0 close timeouts. .\scripts\check.ps1 passed all eight steps (11/11 native, 37+1 Rust, managed smoke, WPF build). Hosted CI not run (billing). Pre-existing: Clippy warns about unused analyzer-core dependency in analyzer-ppocr without the medium feature. Next: P02 soak rerun, then P04.02.
 
 - 2026-12-14 / P04.01 / main: profiles/profile-v2.schema.json, disabled replay demo and analyzer-core Profile::parse. See profiles/README.md for units, bounds and semantics. No live routing. Ajv Draft-07 accepted demo and rejected six malformed variants.
 - cargo fmt --all -- --check; cargo clippy --workspace --locked --offline --all-targets --features analyzer-ppocr/medium -- -D warnings; cargo test --workspace --offline --locked --all-targets --features analyzer-ppocr/medium -- --include-ignored passed (46 tests). Native/managed not rerun for Rust/profile change. Hosted CI not run (billing). Next P04.02.

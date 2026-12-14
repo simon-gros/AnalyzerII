@@ -58,6 +58,8 @@ pub struct Report<'a> {
     pub tank: Option<&'a str>,
     pub rule: Rule,
     pub warning: Warning,
+    /// A latched warning alone is not evidence that the metric is still low.
+    pub low_now: bool,
 }
 #[derive(Debug, PartialEq, Eq)]
 pub enum ConfigError {
@@ -268,6 +270,7 @@ impl<'a> Tracker<'a> {
             tank,
             rule: self.rule,
             warning,
+            low_now: observed.is_some_and(|v| v <= self.low),
         })
     }
     fn measure(&self, tank: &str) -> Option<i128> {

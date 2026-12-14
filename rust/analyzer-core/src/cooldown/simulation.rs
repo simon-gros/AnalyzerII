@@ -22,6 +22,7 @@ pub enum Reason {
     InvalidEvidence,
     ReadinessLost,
     PriorityChanged,
+    PolicyBlocked,
     Stopped,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -171,7 +172,7 @@ impl Simulator {
             .is_some()
             .then(|| self.finish(Outcome::Cancelled(Reason::Stopped)))
     }
-    fn suppress(&mut self, reason: Reason) -> Step {
+    pub(crate) fn suppress(&mut self, reason: Reason) -> Step {
         if self.pending.is_some() {
             Step::Finished(self.finish(Outcome::Cancelled(reason)))
         } else {
@@ -186,6 +187,19 @@ impl Simulator {
         frame_id: u64,
         manual: Option<bool>,
         readings: &[Reading<'_>],
+    ) -> Result<Step, Error> {
+        self.tick_if(now_ns, frame_id, manual, readings, true)
+    }
+
+    /// A domain rule may veto a request but never bypass readiness or expiry.
+    /// Still observe local cooldown transitions while the rule is inactive.
+    pub(crate) fn tick_if(
+        &mut self,
+        now_ns: u64,
+        frame_id: u64,
+        manual: Option<bool>,
+        readings: &[Reading<'_>],
+        permitted: bool,
     ) -> Result<Step, Error> {
         let expired = self.advance(now_ns)?;
         let repeated = self
@@ -245,6 +259,9 @@ impl Simulator {
             if winner.is_none() && (!slot.consumed || pending) && r.ready_now() {
                 winner = Some(i);
             }
+        }
+        if !permitted {
+            return Ok(self.suppress(Reason::PolicyBlocked));
         }
         if let Some(p) = &self.pending {
             let Some(i) = winner else {

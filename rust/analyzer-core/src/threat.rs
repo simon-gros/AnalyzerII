@@ -11,6 +11,7 @@ use crate::{
 };
 
 pub mod dashboard;
+pub mod simulation;
 pub mod tracking;
 
 pub const VERSION: u32 = 1;

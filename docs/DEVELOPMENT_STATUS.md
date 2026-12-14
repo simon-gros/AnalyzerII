@@ -48,7 +48,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P07.01 | DONE - guarded single-frame threat rows and independent metrics |
 | P07.02 | DONE - configured role association, trends and threat warnings |
 | P07.03 | DONE - offline party threat panel and contextual advice |
-| P07.04-P09 | TODO |
+| P07.04 | DONE - defensive request validation in synthetic trials |
+| P08-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -102,7 +103,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P07.04: synthetic defensive request validation with explicit role, threshold and ability readiness. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P08.01: WPF/MVVM shell, observable state, commands, dependency injection, cancellation and UI dispatch. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -112,6 +113,9 @@ P07.04: synthetic defensive request validation with explicit role, threshold and
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P07.04 / main: Rust DefensiveTrial joins the threat tracker and closed ability simulator. Self tank, current low threshold, fresh matching readiness and confirmation required. No live execution. See THREAT.md. Next P08.01.
+- cargo test --locked --offline -p analyzer-core defensive_trials passed seven synthetic tests. scripts/check.ps1 Release passed all eight stages (126 Rust tests passed, one ignored). Hosted checks not run (billing).
 
 - 2026-12-14 / P07.03 / main: Rust tracker-backed threat replay ABI and WPF party panel with contextual advice. See THREAT.md and ABI.md. No live execution. Next P07.04.
 - scripts/check.ps1 Release passed all eight stages including 20 managed threat checks after correcting the demo stale timeout. Windows UI Automation verified stepping, trend, warning entry, hold, restart, missing meter, weak evidence, stale state and recovery. Synthetic only; hosted CI not run (billing).

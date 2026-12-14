@@ -275,3 +275,6 @@ fn malformed_or_empty_reports_do_not_reuse_prior_values() {
     assert_eq!(r.warning, Warning::Clear);
     assert_eq!(r.associations[0].trend, None);
 }
+
+#[path = "defensive_trials.rs"]
+mod defensive_trials;

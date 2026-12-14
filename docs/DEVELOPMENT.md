@@ -75,11 +75,13 @@ Follow AGENTS.md and the Master Roadmap. Use the shortest applicable feedback lo
 | Change | Iteration / handoff check |
 | --- | --- |
 | Rust-only parser, detector or rule | Focused cargo test while iterating; then `.\scripts\check.ps1 -Only rust` |
-| Managed core / WPF | Focused managed smoke or desktop build; then `.\scripts\check.ps1 -Only managed,desktop` as applicable |
+| Managed core / WPF | Focused managed smoke or desktop build; then `.\scripts\check.ps1 -Only managed,desktop` as applicable **with current matching native artifacts**. If missing/stale or ABI changed, include native: `.\scripts\check.ps1 -Only native,managed,desktop`. |
 | Native capture / ABI | Relevant CMake/CTest target, then `.\scripts\check.ps1 -Only native`; also Rust/managed consumers when their contract changes |
 | Reference pack / builder | `python -m unittest discover -s game-data -p test_database.py`; validate sources, keys, relations and compatibility |
 | Documentation only | Check links, task IDs, status and semantic consistency; no application rebuild unless code changed |
 | Cross-cutting integration / release | Full `.\scripts\check.ps1` and applicable live/phase gates; final P10 requires all release checks |
+
+The ordinary model-free Rust check does not enable the optional PP-OCR medium feature. For relevant OCR-worker changes, additionally build the real optional binary with `cargo build -p analyzer-ppocr --features medium --release --locked --bin analyzer-ocr-service` on the supported Windows toolchain; use the documented local models and configured service path from [OCR](OCR.md). Test the subprocess protocol with a fake worker separately from actual provider/model tests; a model-free pass does not prove the optional worker starts or performs correctly. Inspect the copied native DLL/executable and build configuration; conditional copy in the managed project is not a guarantee of matching artifacts.
 
 Run the smallest targeted check during edits; record actual exit statuses in the active handoff. Use feature branches and focused pull requests where appropriate. No mandatory full clean build for every minor edit, no duplicate verification of unaffected layers. A missing test run is explicitly unverified, never a pass. Preserve reproducible regression fixtures. Full Windows verification and live evidence remain required at their applicable gates.
 

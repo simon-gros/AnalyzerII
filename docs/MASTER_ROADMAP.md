@@ -10,7 +10,7 @@ The complete feature scope is unchanged: all P00–P40 phases (P10 final release
 
 ## Immediate queue — live-first
 
-Execute one small usable slice at a time. **Start at A1**; A1 and A2 can overlap where a single authorized observation already exists. Select the next unblocked slice if game access or a specific dependency is unavailable. Do not expand sample-only UI or generic infrastructure as a substitute for live progress.
+Execute one small usable slice at a time. **Start at A1**; consult [Source Audit](SOURCE_AUDIT.md) sections SA01–SA07 for the concrete existing code seams before implementing A1/A2. A1 and A2 can overlap where a single authorized observation already exists. Select the next unblocked slice if game access or a specific dependency is unavailable. Do not expand sample-only UI or generic infrastructure as a substitute for live progress.
 
 | Order | Delivery slice / task IDs | Smallest useful result | Evidence required before marking slice accepted |
 | --- | --- | --- | --- |
@@ -30,6 +30,8 @@ Execute one small usable slice at a time. **Start at A1**; A1 and A2 can overlap
 
 All previous task IDs and acceptance requirements are retained. Read only the applicable phase and linked specialist specification; use repository search for the exact ID (e.g. `P08.09`). The order of phase IDs is not a scheduling mandate.
 
+| Catalog | Phase IDs |
+| --- | --- |
 | [Core runtime, recognition, feedback and lifecycle](ROADMAP_TASKS_CORE.md) | P00, P01, P02, P03, P04, P05, P06, P07, P08, P09, P11, P12 |
 | [Gameplay observations and analytical modules](ROADMAP_TASKS_GAMEPLAY.md) | P13, P14, P15, P16, P17, P18, P19, P20, P22, P23, P24, P25, P26, P27, P28, P29, P31, P32 |
 | [Reference knowledge, character sessions and expanded assistance](ROADMAP_TASKS_KNOWLEDGE.md) | P33, P34, P35, P36, P37, P38, P39, P40 |

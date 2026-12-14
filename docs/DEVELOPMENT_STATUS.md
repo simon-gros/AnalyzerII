@@ -102,6 +102,13 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 - **Next:** A1/A2 in [Master Roadmap](MASTER_ROADMAP.md#immediate-queue--live-first). If live access is unavailable, record the missing evidence and take an independent useful task such as P33.07 tests/P33.09 offline reader, not another speculative scaffold.
 - **Blockers:** representative live input, remaining capture/OCR gates, database runtime tests, provider access/compatibility, hosted CI billing.
 
+## Source audit follow-up (2026-12-14)
+
+- **Task:** static implementation audit against consolidated roadmap, baseline 5c5be48.
+- **State:** no code or pack changes, no new gates passed. [Source Audit](SOURCE_AUDIT.md) records ten findings (SA01–SA10) mapped to existing task IDs: separate preview/analysis authorization, persistent OCR, frame identity/cancellation, reusable qualification, canonical events, incremental domain logic, shared lifecycle, measured ledger, reference reader, build dependencies.
+- **Verification:** source inspection of relevant native/Rust/managed/SQLite paths, build definitions and regression tests; not a Windows build, live session or independently executed database test.
+- **Next:** A1/A2 as before; implement SA01–SA05 at the smallest useful seam, not a broad refactor. SA09 is independent useful work if game access is blocked. See roadmap for exact order.
+
 ## Future handoff format
 
 Append a short entry with date, task ID, commit/branch, implementation status and changed paths; commands and actual results; relevant acceptance evidence; limitations/blocked checks; next eligible queue item. Update the status row only when warranted. Move detailed logs to [Development History](DEVELOPMENT_HISTORY.md) when they exceed the needs of the next coding task. Do not append a second roadmap or repeat all prior results.

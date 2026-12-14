@@ -134,7 +134,7 @@ The most recent documented Windows checks passed all eight local Release stages.
 
 The next milestone is one working continuous loop from a real game field to verified observations, dashboard updates and notifications, followed by measured progression/loot and local-first reference assistance. The [short active roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) is the authoritative delivery order; all detailed phase requirements are preserved in its linked task catalogs.
 
-[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md)
+[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md) · [Source audit for developers](docs/SOURCE_AUDIT.md)
 
 ## Try the prototype
 

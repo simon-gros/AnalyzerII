@@ -110,3 +110,7 @@ P33.07–P33.09 add immutable versioned reference packs and a generated SQLite l
 ## Implementation economy
 
 One logical owner for each state: native capture owns frames, Rust owns qualified observations and deterministic interpretation, managed session coordinator owns lifecycle and presentation, reference service owns definition lookup, and the canonical observation ledger owns measured events. Extend existing records and adapters only when needed. Use SQLite projection for curated references; do not build a second reference framework or a separate ledger per feature. Reference lookup is compatible pack → permitted cache → targeted provider lookup; no network dependency on capture. Use the existing UI, dispatcher, configuration and notification primitives. Do not introduce a new queue, scheduler, store or library without a concrete reason and tests.
+
+## Prototype-to-live implementation audit
+
+[Source Audit](SOURCE_AUDIT.md) maps current code to the required integration seams. Preserve the existing native backends, Rust recognizers, profiles, ABI/event contract and WPF views. Extend the session-scoped analysis authorization independently of preview visibility; reuse a persistent OCR worker and original frame identity; publish through the canonical sequencer. Do not feed complete offline replays into the live loop or add a second ledger. Read only the finding relevant to the selected roadmap task.

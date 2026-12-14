@@ -9,27 +9,12 @@ use oar_ocr::{
     domain::tasks::TextDetectionConfig,
     prelude::{OAROCR, OAROCRBuilder},
 };
-use sha2::{Digest, Sha256};
-use std::{fs::File, io, path::Path};
+use std::path::Path;
 
-// oar-ocr-core 0.11.2 registry. Pin both models and the matching vocabulary.
-const FILES: [(&str, u64, &str); 3] = [
-    (
-        "pp-ocrv6_medium_det.onnx",
-        62032837,
-        "eb13b44b25bb36f89528b68720af8a61d9cf381176107f465db1757b65d086e1",
-    ),
-    (
-        "pp-ocrv6_medium_rec.onnx",
-        76554979,
-        "9c09abf0957f7968c7586464b7397b84ad2387a0497a351af40e9acc71b673ba",
-    ),
-    (
-        "ppocrv6_dict.txt",
-        74947,
-        "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
-    ),
-];
+pub mod cache;
+use cache::FILES;
+pub use cache::verify;
+mod recovery;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Device {
@@ -42,22 +27,6 @@ pub enum OpenError {
     Missing(&'static str),
     Integrity(&'static str),
     Runtime,
-}
-
-pub fn verify(root: &Path) -> Result<(), OpenError> {
-    for (name, size, expected) in FILES {
-        let mut file = File::open(root.join(name)).map_err(|_| OpenError::Missing(name))?;
-        let meta = file.metadata().map_err(|_| OpenError::Missing(name))?;
-        if !meta.is_file() || meta.len() != size {
-            return Err(OpenError::Integrity(name));
-        }
-        let mut hash = Sha256::new();
-        io::copy(&mut file, &mut hash).map_err(|_| OpenError::Missing(name))?;
-        if format!("{:x}", hash.finalize()) != expected {
-            return Err(OpenError::Integrity(name));
-        }
-    }
-    Ok(())
 }
 
 pub struct Medium(OAROCR);
@@ -75,6 +44,8 @@ impl Medium {
                     OrtExecutionProvider::DirectML { device_id: Some(0) },
                     OrtExecutionProvider::CPU,
                 ]);
+        } else {
+            config = config.with_execution_providers(vec![OrtExecutionProvider::CPU]);
         }
         let [det, rec, dict] = FILES.map(|(name, _, _)| root.join(name));
         // Match the upstream Medium preset while resolving explicit local paths only.
@@ -140,7 +111,7 @@ impl Provider for Medium {
     }
 }
 
-/// The selected provider remains fixed for the session. A fallback is always observable.
+/// The preferred engine can switch once to the same model on CPU after a runtime failure.
 pub struct Selection {
     pub provider: Box<dyn Provider>,
     pub fallback_reason: Option<OpenError>,
@@ -152,10 +123,10 @@ pub fn open_preferred(
     root: &Path,
     fallback_language: Option<&str>,
 ) -> Result<Selection, OpenError> {
-    match Medium::open(root, Device::DirectMlWithCpuFallback) {
-        Ok(engine) => Ok(Selection {
+    match recovery::open(root) {
+        Ok((engine, fallback_reason)) => Ok(Selection {
             provider: Box::new(engine),
-            fallback_reason: None,
+            fallback_reason,
         }),
         Err(reason) => {
             let tag = fallback_language.ok_or(reason)?;

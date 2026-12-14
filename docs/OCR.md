@@ -10,7 +10,7 @@ Run `cargo test --locked -p analyzer-core ocr::` and, with en-US installed, `car
 
 With the `medium` feature, `analyzer_ppocr::open_preferred(root, fallback_language)` selects **PP-OCRv6 Medium** with DirectML requested and CPU execution allowed. The selected engine and optional startup fallback reason are visible to the caller. Pass `None` to require Medium or `Some("en-US")` to explicitly allow installed Windows OCR if startup fails. Never silently replace a blank reading with another engine's guess. Recognition scores are model outputs, not calibrated probabilities. Do not treat an unverified line as a confirmed measurement. No live UI or FFI routing is implied.
 
-Only an explicitly supplied local model directory is used. Size and SHA-256 pins in `rust/analyzer-ppocr/src/lib.rs` match the oar-ocr-core 0.11.2 registry for `pp-ocrv6_medium_det.onnx`, `pp-ocrv6_medium_rec.onnx` and `ppocrv6_dict.txt`. No automatic model or runtime download. The detector uses Medium preset thresholds; if no boxes are found on a line-shaped image, try whole-line recognition. Disable the optional feature for the normal offline replay build.
+Only an explicitly supplied local model directory is used. Size and SHA-256 pins in `rust/analyzer-ppocr/src/cache.rs` match the oar-ocr-core 0.11.2 registry for `pp-ocrv6_medium_det.onnx`, `pp-ocrv6_medium_rec.onnx` and `ppocrv6_dict.txt`. No automatic model or runtime download. The detector uses Medium preset thresholds; if no boxes are found on a line-shaped image, try whole-line recognition. Disable the optional feature for the normal offline replay build.
 
 Build on Windows x64 with Rust 1.95+, the Windows SDK, compatible preinstalled static ONNX Runtime with DirectML, and the dependencies in Cargo.lock. Set `ORT_LIB_LOCATION` to the directory containing onnxruntime.lib and make the matching DirectML.dll available. Set `ANALYZER_OCR_MODELS` to the verified local directory. With cached dependencies:
 
@@ -37,3 +37,23 @@ Output boxes are in original physical client pixels, not enlarged or desktop coo
 `NumberFormat` accepts one complete signed ASCII decimal with an explicit dot or comma convention. Thousands grouping is disabled by default; enabling it permits the opposite separator in groups of three. `Number` retains an exact signed i64 coefficient and a scale up to 18. Malformed punctuation, unsupported letters, overflow, and ambiguous multi-fragment fields return no single value. A parsed number is not proof of recognition accuracy.
 
 The `compare` example runs this path on both providers. Add `--enhance` after `--` (optionally with `--holdout`) for 2x scaling and levels 28–218. Ground truth for numeric fields is defined independently from the parser. On the two synthetic sets combined, unmodified Medium yielded 106/106 exact strings and 74/74 exact numbers. Enhancement yielded 103/106 and 72/74 with two numeric abstentions. Neither setting emitted a wrong number. Use enhancement only after testing the intended region; these samples are not a real-world accuracy estimate.
+
+## Offline readiness and device comparison (P03.03)
+
+Reuse an operator-provisioned local cache via `ANALYZER_OCR_MODELS`; no duplicate cache, downloads, uploads or silent repairs. Manifest `pp-ocrv6-medium/oar-0.11.2/v1` pins the detector, recognizer and dictionary by name, byte count and SHA-256. Before obtaining missing files, require explicit operator consent for the source, license, sizes and destination. Provision separately, then recheck; do not change the pins just to admit an unknown model. Keep the directory trusted and unchanged during initialization.
+
+With the local dependencies described above:
+
+```powershell
+cargo build --offline --locked --release -p analyzer-ppocr --features medium --example compare
+$bench = '.\target\release\examples\compare.exe'
+& $bench --check-cache
+& $bench --cpu --holdout
+& $bench --directml --holdout
+```
+
+Cache check reports every file without opening a session (0 verified, 1 missing/unreadable or corrupt, 2 unset root). This is file readiness, not proof of device availability. Forced benchmark modes skip Windows OCR and application-level retry. `--directml` still allows ORT to place unsupported operations on CPU. Omit `--holdout` for the development set. Timings use nearest-rank percentiles around region analysis, including RGB conversion and parsing but not fixture generation, initialization, blank checks or one warm-up. These tiny single-region measurements are not whole-frame throughput.
+
+Local Release run, RTX 5080 host, synthetic 72-case set: DirectML requested 41.919/44.159 ms p50/p95, 613.96 ms open; CPU-only (4 intra, 1 inter) 57.867/59.200 ms, 372.73 ms open. A separate PID-scoped Windows GPU counter run showed device activity, not exclusive placement. Both matched 72/72 plus 34/34 development labels, 74/74 numeric fields and zero wrong numeric outputs. Startup includes verifying the cache. Hardware and system load affect timings.
+
+`open_preferred` handles a runtime startup failure by opening a CPU-only session. A later recognition failure can trigger one CPU-only rebuild and retry of the same borrowed region; successful recovery stays on CPU (`pp-ocrv6-medium-cpu`). This is separate from internal ORT operator placement. Missing or corrupt files never trigger a CPU reload. Blank, malformed and low-confidence outputs are not retried. Windows fallback is an explicit startup option only. Treat errors as unavailable OCR; the borrowed frame remains usable by independent pixel readers. Device failure paths are tested with injected errors, not a physical GPU reset.

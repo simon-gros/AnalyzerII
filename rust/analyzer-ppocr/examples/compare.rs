@@ -7,8 +7,9 @@ use analyzer_core::{
         region::{Number, Settings, analyze},
     },
 };
-use analyzer_ppocr::open_preferred;
+use analyzer_ppocr::{Device, Medium, cache, open_preferred};
 use analyzer_windows_ocr::WindowsOcr;
+use std::time::Instant;
 use std::{env, path::PathBuf};
 
 const WIDTH: usize = 320;
@@ -98,10 +99,44 @@ fn recognize(
     (text, number)
 }
 fn main() {
-    let root = PathBuf::from(env::var_os("ANALYZER_OCR_MODELS").expect("set ANALYZER_OCR_MODELS"));
+    let Some(path) = env::var_os("ANALYZER_OCR_MODELS").filter(|p| !p.is_empty()) else {
+        eprintln!("Set ANALYZER_OCR_MODELS to a local model directory. No files downloaded.");
+        std::process::exit(2);
+    };
+    let root = PathBuf::from(path);
+    if env::args().any(|a| a == "--check-cache") {
+        let checks = cache::inspect(&root);
+        println!("manifest={}", cache::VERSION);
+        for ((name, size, hash), result) in cache::FILES.iter().zip(checks.iter()) {
+            println!("{name} bytes={size} expected_sha256={hash} status={result:?}");
+        }
+        if checks.iter().any(Result::is_err) {
+            std::process::exit(1);
+        }
+        return;
+    }
+    let mut device = None;
+    for flag in env::args().skip(1) {
+        match flag.as_str() {
+            "--cpu" if device.is_none() => device = Some(Device::Cpu),
+            "--directml" if device.is_none() => device = Some(Device::DirectMlWithCpuFallback),
+            "--holdout" | "--enhance" => (),
+            _ => {
+                eprintln!("expected [--cpu | --directml] [--holdout] [--enhance] or --check-cache");
+                std::process::exit(2);
+            }
+        }
+    }
     let fonts = PathBuf::from(env::var_os("WINDIR").unwrap()).join("Fonts");
-    let mut win = WindowsOcr::open("en-US").unwrap();
-    let mut pp = open_preferred(&root, None).unwrap().provider;
+    let mut win = device.is_none().then(|| WindowsOcr::open("en-US").unwrap());
+    let start = Instant::now();
+    let mut pp: Box<dyn Provider> = match device {
+        Some(selected) => {
+            Box::new(Medium::open(&root, selected).expect("benchmark provider unavailable"))
+        }
+        None => open_preferred(&root, None).unwrap().provider,
+    };
+    let open_ms = start.elapsed().as_secs_f64() * 1000.;
     let full = Region {
         x: 0,
         y: 0,
@@ -149,6 +184,9 @@ fn main() {
             "false positive on blank"
         );
     }
+    // Exclude initialization, blank controls and one text warm-up from latency.
+    let _ = recognize(pp.as_mut(), &cases[0].1, cases[0].2, enhance);
+    let mut times = Vec::with_capacity(cases.len());
     let mut numeric = 0;
     let mut exact_numbers = 0;
     let mut false_numbers = 0;
@@ -156,8 +194,9 @@ fn main() {
     let mut same = 0;
     let mut wrong_agree = 0;
     for (i, (truth, pixels, roi)) in cases.iter().enumerate() {
-        let (a, _) = recognize(&mut win, pixels, *roi, enhance);
+        let start = Instant::now();
         let (b, value) = recognize(pp.as_mut(), pixels, *roi, enhance);
+        times.push(start.elapsed().as_secs_f64() * 1000.);
         // Independent ground truth: never use the parser under test as its own oracle.
         let expected = match *truth {
             "28739" => Some((28739, 0)),
@@ -174,8 +213,10 @@ fn main() {
         numeric += usize::from(expected.is_some());
         exact_numbers += usize::from(expected.is_some() && value == expected);
         false_numbers += usize::from(value.is_some() && value != expected);
-        scores[0] += usize::from(a == *truth);
         scores[1] += usize::from(b == *truth);
+        let Some(win) = win.as_mut() else { continue };
+        let (a, _) = recognize(win, pixels, *roi, enhance);
+        scores[0] += usize::from(a == *truth);
         if !a.is_empty() && a == b {
             same += 1;
             wrong_agree += usize::from(a != *truth);
@@ -183,6 +224,18 @@ fn main() {
         if a != *truth || b != *truth {
             println!("case={i} expected={truth:?} windows={a:?} medium={b:?}");
         }
+    }
+    times.sort_by(f64::total_cmp);
+    let n = times.len();
+    println!(
+        "requested={device:?} provider={} open_ms={open_ms:.2} n={n} p50_ms={:.3} p95_ms={:.3} exact_medium={} numbers={exact_numbers}/{numeric} false_numbers={false_numbers}",
+        pp.name(),
+        times[(n - 1) / 2],
+        times[(95 * n - 1) / 100],
+        scores[1]
+    );
+    if device.is_some() {
+        return;
     }
     println!(
         "enhance={enhance} numbers={exact_numbers}/{numeric} false_numbers={false_numbers} cases={} exact_windows={} exact_medium={} agreed={same} wrong_agreements={wrong_agree}",

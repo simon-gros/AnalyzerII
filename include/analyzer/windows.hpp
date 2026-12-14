@@ -55,4 +55,7 @@ bool enable_per_monitor_dpi_awareness() noexcept;
 // Current information for one window, or nullopt if it no longer exists.
 [[nodiscard]] std::optional<WindowInfo> describe_window(WindowHandle handle);
 
+// Recheck visibility and ownership without enumerating unrelated windows.
+[[nodiscard]] bool is_selectable_window(WindowHandle handle) noexcept;
+
 } // namespace analyzer

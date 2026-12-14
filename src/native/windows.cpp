@@ -85,8 +85,7 @@ WindowInfo describe(HWND h) {
 
 BOOL CALLBACK collect(HWND h, LPARAM param) {
     auto& out = *reinterpret_cast<std::vector<WindowInfo>*>(param);
-    if (!IsWindowVisible(h) || cloaked(h) || GetWindow(h, GW_OWNER) != nullptr) return TRUE;
-    if (GetWindowTextLengthW(h) == 0) return TRUE;
+    if (!is_selectable_window(reinterpret_cast<WindowHandle>(h))) return TRUE;
     out.push_back(describe(h));
     return TRUE;
 }
@@ -124,6 +123,11 @@ std::expected<WindowInfo, SelectError> select_window(std::span<const WindowInfo>
     }
     if (!found) return std::unexpected(SelectError::not_found);
     return *found;
+}
+
+bool is_selectable_window(WindowHandle handle) noexcept {
+    const auto h = reinterpret_cast<HWND>(handle);
+    return IsWindowVisible(h) && !cloaked(h) && !GetWindow(h, GW_OWNER) && GetWindowTextLengthW(h) > 0;
 }
 
 std::vector<WindowInfo> list_windows() {

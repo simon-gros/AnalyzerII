@@ -24,7 +24,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P02.01 | DONE - CaptureBackend interface, ReplayCaptureBackend, window discovery/selection, per-monitor DPI v2 |
 | P02.02 | DONE - WGC backend, live tests and benchmark |
 | P02.03 | DONE - explicit GDI and desktop fallback with visibility checks |
-| P02.04-P09 | TODO |
+| P02.04 | DONE - capture lifecycle, cancellation and bounded recovery |
+| P02.05-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -76,8 +77,14 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P02.04: Capture lifecycle: idle, explicit selection, pause/restore, reconnect, cancellation, bounded retry and resource release. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P02.05: CLI windows, backends, shot, record, replay, bench and info. Keep recording opt-in and local. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P02.04 / main: DONE. Added capture_session.hpp/cpp, selectable-window guard, native.session and CMake wiring. See docs/CAPTURE.md for lifecycle and retry semantics. WGC now retains complete shrink frames rather than waiting for another repaint.
+- Initial tests exposed a static-window shrink timeout and an unready GDI fixture. Added explicit fixture painting and compositor synchronization. A standalone WGC run also stalled after printing its timings and was stopped. CTest --repeat until-fail:5 then passed five runs each of native.session and native.wgc. Added title-drift coverage; final .\scripts\check.ps1 passed all eight Release steps (9/9 native, 17/17 Rust, managed smoke and WPF build).
+- Tests cover idle, explicit selection, duplicate suppression, pinning across minimization/title changes, ambiguous and successful reconnect, retry exhaustion, in-flight cancellation and resource release. Cancellation is cooperative. WGC shutdown stall not reproduced in repeat runs; monitor during P02 soak. Full display matrix/soak pending. Hosted CI not run (billing).
+- Next: P02.05.
+
 
 - 2026-12-14 / P02.03 / main: DONE. Added GdiCaptureBackend in gdi.hpp and gdi.cpp, untrusted_frame in capture.hpp/cpp, CMake wiring, tests/native/gdi_tests.cpp and docs/CAPTURE.md.
 - .\scripts\check.ps1: all eight Release steps passed, including CTest 8/8, Rust 17/17, managed smoke and WPF build. Both live fallback modes rejected partial obstruction and accepted the adjacent clear crop on synthetic windows.

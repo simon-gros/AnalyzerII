@@ -129,20 +129,24 @@ struct WgcCaptureBackend::Impl {
             latest = nullptr;
             return false;
         }
-        if (size.Width != pool_size.Width || size.Height != pool_size.Height) {
-            // The old surface may be clipped. Release it before rebuilding the pool.
+        const bool resized = size.Width != pool_size.Width || size.Height != pool_size.Height;
+        auto source = surface_texture<ID3D11Texture2D>(newest.Surface());
+        D3D11_TEXTURE2D_DESC desc{};
+        source->GetDesc(&desc);
+        const auto width = static_cast<std::uint32_t>(size.Width);
+        const auto height = static_cast<std::uint32_t>(size.Height);
+        const auto rebuild = [&] {
+            source = nullptr;
             newest = nullptr;
-            latest = nullptr;
             pool.Recreate(rt_device, kFormat, 2, size);
             pool_size = size;
             ++stats.pool_recreations;
+        };
+        if (desc.Width < width || desc.Height < height) {
+            latest = nullptr; // growth clipped the new content; wait for a complete surface
+            rebuild();
             return false;
         }
-        const auto source = surface_texture<ID3D11Texture2D>(newest.Surface());
-        D3D11_TEXTURE2D_DESC desc{};
-        source->GetDesc(&desc);
-        const auto width = std::min<std::uint32_t>(desc.Width, static_cast<std::uint32_t>(std::max(size.Width, 0)));
-        const auto height = std::min<std::uint32_t>(desc.Height, static_cast<std::uint32_t>(std::max(size.Height, 0)));
         if (!latest || latest_width != width || latest_height != height) {
             D3D11_TEXTURE2D_DESC keep{};
             keep.Width = width;
@@ -161,6 +165,8 @@ struct WgcCaptureBackend::Impl {
         context->CopySubresourceRegion(latest.get(), 0, 0, 0, 0, source.get(), 0, &box);
         // SystemRelativeTime is QPC time in 100 ns units, the same clock as monotonic_now_ns().
         const auto ns = static_cast<std::uint64_t>(newest.SystemRelativeTime().count()) * 100;
+        // On shrink this may be the only frame a static window produces. Keep its valid crop.
+        if (resized) rebuild();
         latest_ns = std::max(latest_ns, ns);
         ++latest_id;
         ++stats.frames_received;

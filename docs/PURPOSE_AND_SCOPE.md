@@ -1,0 +1,28 @@
+# Purpose & scope
+
+AnalyzerII continues the methodological direction of ClientAnalyzer: an educational and experimental software engineering project concerned with how visible graphical interfaces can be represented as structured, testable state. It is also intended to develop a practical observational dashboard. The implementation uses C++ for native systems work, Rust for recognition and deterministic analysis, and C# for desktop presentation.
+
+## Educational and technical objectives
+
+- **Dynamic state detection:** identify relevant fields, panels and indicators even when their positions or presentation change.
+- **Computer vision and OCR:** investigate pixel statistics, text recognition, calibration, temporal consistency and uncertainty under different rendering conditions.
+- **Event monitoring:** distinguish valid zero, unavailable data, estimated values and explicitly observed state; study event deduplication, rates, thresholds and lifecycle transitions.
+- **Simulated interactions:** use deterministic virtual scenarios and console/structured event outputs to examine state transitions, rule evaluation and scheduling without sending external-client commands from the laboratory.
+- **Session analysis:** measure progression, resource consumption, activity, performance, connectivity and recovery using authorized visible input or synthetic recordings.
+- **Reproducibility:** publish testable hypotheses, sanitized fixtures, benchmark procedures and documented limitations; enable independent verification without requiring access to the target application.
+
+## Practical scope and boundaries
+
+The live application is intended to provide observation, accessible notifications, analytics and explanatory recommendations. The roadmap separately describes simulated action scheduling and optional explicitly authorized integration interfaces, including recovery. These are distinct from the educational replay laboratory. Do not claim that all future functionality is simulation-only or that a feature is implemented merely because it appears in the roadmap.
+
+Use supported, user-authorized data sources and verify applicable integration permissions for the particular environment. No injection, protected memory access, private traffic interception, restriction bypass, credentials collection or stealth. Educational motivation does not override usage restrictions. Public terminology is application-neutral to support transferable research; descriptions must remain accurate about actual capabilities, limitations and side effects.
+
+## Reproducible learning workflow
+
+1. Select a synthetic fixture or authorized observation.
+2. Define expected fields and a hypothesis.
+3. Run capture/replay, OCR and typed analysis under known conditions.
+4. Compare outputs with ground truth; distinguish false positives, missed events and abstention.
+5. Inspect a clearly labeled dashboard, reproduce errors, and document results.
+
+See [Master Roadmap](MASTER_ROADMAP.md), [Research Applications](RESEARCH_APPLICATIONS.md) and [Cross-game reuse inventory](CROSS_GAME_REUSE.md). Current implementation status is tracked separately in [Development Status](DEVELOPMENT_STATUS.md).

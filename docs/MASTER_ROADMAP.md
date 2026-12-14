@@ -7,7 +7,11 @@ Authority: this document is the implementation sequence and acceptance contract 
 
 AnalyzerII is a Windows-first C++23, Rust 2024 and C#/.NET 10 application for real-time visual observation, activity-specific analysis and session telemetry. It should reach the functional quality of ClientAnalyzer's screen capture, OCR and desktop dashboard while developing independent profiles, recognition models and presentation tailored to a different target application. Do not name that target in tracked public text, sample files, logs, project identifiers or commit messages. Use neutral identifiers and locally configured selectors. Do not copy target-specific profiles, thresholds or assets from the predecessor.
 
-Final product priorities: reliable visible-window capture; high-quality OCR and pixel recognition; a responsive modern desktop GUI; a rich live dashboard; smart cooldown monitoring; numeric health and threat monitoring; OCR-based fishing analytics; native Windows notifications; internet cutoff detection and session re-entry after disconnection; inventory and consumable tracking; experience and progression goals; loot, currency and combat analytics; AFK and capture-health monitoring; activity efficiency and historical statistics; buffs/debuffs; dynamic panel discovery; reusable cross-application engine infrastructure; configurable rules with explicit confidence, recency and availability. Action recommendations and automatic action scheduling are first-class design requirements. Actual action execution must remain isolated from observation and may be enabled only through an explicitly authorized integration in an environment permitting it. Synthetic execution is always available for development. Do not implement anti-detection, injection, protected memory access, private traffic interception, or circumvention of platform restrictions.
+Final product priorities: reliable visible-window capture; high-quality OCR and pixel recognition; a responsive modern desktop GUI; a rich live dashboard; smart cooldown monitoring; numeric health and threat monitoring; OCR-based fishing analytics; native Windows notifications; internet cutoff detection and session re-entry after disconnection; inventory and consumable tracking; experience and progression goals; loot, currency and combat analytics; AFK and capture-health monitoring; activity efficiency and historical statistics; buffs/debuffs; dynamic panel discovery; reusable cross-application engine infrastructure; account-wide progression, competitive match review, professions, camping/preparation, quest and instance progression, combat learning, equipment/economy planning, interface/ruleset compatibility and reproducible educational laboratories; configurable rules with explicit confidence, recency and availability. Action recommendations and automatic action scheduling are first-class design requirements. Actual action execution must remain isolated from observation and may be enabled only through an explicitly authorized integration in an environment permitting it. Synthetic execution is always available for development. Do not implement anti-detection, injection, protected memory access, private traffic interception, or circumvention of platform restrictions.
+
+### Educational purpose and methodological scope
+
+AnalyzerII continues ClientAnalyzer's purpose-and-scope approach: dynamic state detection, event monitoring, visual recognition and deterministic replay as reproducible software engineering experiments, alongside a practical live analytics application. See [Purpose & Scope](PURPOSE_AND_SCOPE.md) and [Research Applications](RESEARCH_APPLICATIONS.md). Use synthetic or authorized observations, explicit ground truth, transparent uncertainty and repeatable tests. Simulation emits structured results without external-client commands; live integrations remain distinct and accurately documented. The educational frame describes genuine learning and research deliverables and does not establish permission for external actions.
 
 ## 2. Reference audit
 
@@ -249,16 +253,107 @@ Cross-cutting phase: start P21.01/P21.02 after P00, before detailed P01–P04 im
 - P21.06 Build at least two distinct synthetic profiles with different layouts and activity vocabularies sharing the same core; run identical ABI, rule, replay, diagnostics and UI contract tests. Audit dependencies and version compatibility (keep .NET 10 baseline unless approved change), model licensing, documentation, release packaging and portability.
 - Gate: source audit recorded; no target-specific constants in shared layers; two independently configured synthetic profiles operate without source changes; shared modules have deterministic regression coverage, versioned interfaces and explicit reuse provenance; no unauthorized source/model redistribution or changes to the predecessor repository.
 
+### P22 — Character, account-wide challenges and horizontal progression
+
+Dependencies: P04/P16/P19; shared domain models may start after P01.
+
+- P22.01 Model local pseudonymous character identity, class/specification, level, ruleset, faction and profile version. Support compound display names and optional hidden components; use stable local IDs, never assume a visible name uniquely identifies an account.
+- P22.02 Add account-wide challenge and perk tracking across exploration, professions, adventures, competitive activities and instances. Distinguish shared earned points, per-character allocated points, unspent points and character-specific caps; limits are build-versioned configuration rather than constants. Track visible challenge completion and reward categories, including cosmetic rewards.
+- P22.03 Provide an offline perk/talent planning worksheet with manually entered or permitted imported data, alternative builds, prerequisites and point-budget validation. No modification of external character state, hidden talents or inaccessible data.
+- P22.04 Add character/account overview, per-character goals, challenge checklist and comparison across alternate characters; prevent cross-character duplication of shared unlocks.
+- Gate: multi-character fixtures, shared/per-character separation, hidden name components, changed cap, point-budget/prerequisite validation, incomplete and reset challenges, and no fabricated account data.
+
+### P23 — Competitive match, honor and seasonal analytics
+
+Dependencies: P04/P16/P17/P19.
+
+- P23.01 Recognize user-visible match scoreboards and personal progression panels; distinguish honor-like rewards, rank points, ranks, reputation, seasonal objectives and holiday bonuses. Store their independent units, reset semantics and versioned reward rules.
+- P23.02 Model match lifecycle (queued, entered, active, ended, interrupted, unknown), visible objective scores, capture-point/flag events and outcomes. Support team formats and different score limits as profile parameters, including mixed control-point and flag modes. Do not infer hidden enemy positions or private opponent information.
+- P23.03 Provide post-match review: personal performance, outcome, duration, observed objective contributions, progression gains, rank progress, rate estimates and seasonal checklist. Match history remains opt-in and pseudonymized; prefer aggregates over names of other participants.
+- P23.04 Include configurable manual reminders for weekly tasks and event periods based on verified local schedules; distinguish a forecast from actual earned progression. Do not automate queue entry, movement, target selection or competitive play.
+- Gate: scoreboards with changed columns, ties, abandoned matches, incomplete objective evidence, personal vs team metrics, distinct currency balances, seasonal transitions, reward multiplier uncertainty and no duplicated match rewards.
+
+### P24 — Professions, gathering and crafting laboratory
+
+Dependencies: P13/P15–P17/P19.
+
+- P24.01 Generalize fishing event recognition into profile-defined gathering, processing and crafting observations (resource nodes, harvesting, skinning, cooking, first aid and other production skills where visible). Separate completed actions, produced units, failed attempts, skill increases and material consumption.
+- P24.02 Read visible profession panels and recipe lists when explicitly selected; model recipe output quantity, reagent requirements, skill level, skill-up evidence, known/unknown recipes and optional crafting queue estimates. Support changed recipe catalogs and versioned skill rules.
+- P24.03 Add offline material bill-of-quantities and recipe planning with manual quantities or authorized imported catalog, cost assumptions and inventory reconciliation. Detect insufficient materials and explain estimates; no unattended gathering, crafting or purchasing.
+- P24.04 Provide profession dashboard: skill gains/hour, yield, observed material cost, output, resource usage and time/cost scenarios. Include manual goals and local notes for route/recipe experiments, not automatic navigation.
+- Gate: duplicate crafting messages, multi-output recipes, failed attempts, partial inventory, missing reagent prices, recipe updates, zero vs unknown quantities, skill-up without production and replay ledger reconciliation.
+
+### P25 — Campsite, rested-state and preparation research
+
+Dependencies: P14/P15/P20/P24.
+
+- P25.01 Recognize locally visible camp features, rest indicators, effect names and remaining durations where supported; model campsite membership only from positive visible evidence. Treat shared campsite features and buffs as distinct from personal spell effects.
+- P25.02 Track observed readiness, rest duration, preparation resources, buff uptime and cooldown/availability for configured camp features. Represent mutually exclusive effects and unknown stacking semantics using versioned configuration; do not assume stacking or apply effect math without evidence.
+- P25.03 Provide a preparation checklist for group activities, including manually selected consumables and camp contributions, rest state and visible buff coverage. Support synthetic experiments comparing preparation time and subsequent observed activity metrics without implying causality.
+- Gate: overlapping buffs, missing rest indicator, moved camp UI, effect expiry, mutually exclusive effects, contributor identity unknown, cooldown unknown and interrupted session. No placement or use of camp features by the application.
+
+### P26 — Quest, exploration and instance progression
+
+Dependencies: P04/P14/P16/P19/P22.
+
+- P26.01 Parse visible quest journal, objective counts, completion/turn-in markers, area labels and optional tracked-objective UI. Support multiple quests with similar names, partially visible lists and multi-stage objectives. Manual confirmation when OCR identity is ambiguous.
+- P26.02 Maintain offline quest/challenge checklist, zone completion observations, manual waypoint/route notes and optional user-provided or permitted reference catalog. No reading hidden coordinates, pathfinding for automated navigation or inferred unseen objectives.
+- P26.03 Model dungeon/raid access requirements, attunement or prerequisites, completion, difficulty, group size, lockout and reset metadata when visible or manually supplied. Version schedule data and distinguish planned releases from available content. Provide preparation and reset reminders from verified local inputs.
+- P26.04 Add Adventure and Instances view with completed objectives, remaining requirements, session notes, encounter review links and leveling-route comparisons from observed elapsed time and gains.
+- Gate: journal reorder, identical titles, progress rollback, hidden objectives, partial completion, changing access rules, timezone/reset boundaries, unavailable future content and offline route note import/export.
+
+### P27 — Combat mechanics and group learning laboratory
+
+Dependencies: P05–P07/P17/P20; advanced analysis may proceed offline using synthetic fixtures.
+
+- P27.01 Read visible built-in cooldown manager, cast/channel bars, swing indicators, damage/healing meters and role/resource panels when enabled. Adapt recognition to classic-style and enhanced interface arrangements; do not assume that optional panels are enabled.
+- P27.02 Build retrospective combat timeline with observed cast starts/completions, interruptions, cooldown uptime, resource changes, damage/healing, status effects, threat transitions and encounter phase markers where evidence supports them. Distinguish event timestamps from OCR observation times and missed events from actual inactivity.
+- P27.03 Analyze completed encounters for downtime, ability usage, resource efficiency, avoidable gaps only when evidence permits, group readiness, buff coverage and threat/health trends. Compare attempts and explain uncertainty; no automatic rotations, targeting or real-time competitive decision engine added by this phase.
+- P27.04 Add pet/companion observation for visible health, resource, happiness/status, ability readiness and ownership association where available; support multiple entities and unknown states without assuming one class model.
+- P27.05 Provide an isolated simulated combat laboratory: manually driven synthetic combat timeline, configurable abilities, resources, cast/shared cooldowns, effects and threat, deterministic virtual clock, replay and counterfactual scenario comparison. No external-client commands from the simulator.
+- Gate: cast/channel cancellation, overlapping effects, shared cooldown, meter resets, partial encounter, duplicate events, unavailable pet panel, role changes, class/spec changes and deterministic simulator replay. No observed metric reported as complete without coverage evidence.
+
+### P28 — Equipment, economy and preparation planner
+
+Dependencies: P15/P16/P17/P19/P24.
+
+- P28.01 Read selected visible equipment slots, item tooltips, durability, item requirements and stats where available; separate equipment identity from appearance/cosmetic changes. Support manually recorded gear sets and compare only explicitly known stats.
+- P28.02 Track user-visible repair costs, durability changes, purchased/sold amounts and personal auction or trade summaries where explicitly observed or manually provided. Distinguish observed transaction, listed price, fee estimate and realized net result; no automated bids, listings, purchases or market manipulation.
+- P28.03 Add offline budget, material cost and equipment comparison worksheet with configurable assumptions, provenance, uncertainty and scenario analysis. No price scraping of restricted sources or recommendation that assumes unverified market values.
+- P28.04 Provide maintenance/preparation reminders, durability and supply checklist, manually selected equipment goals and historical cost summaries.
+- Gate: cosmetic vs actual gear, missing tooltip fields, broken/unknown durability, currency conversion, fees, incomplete transactions, stale prices, quantity overflow and independent manual/scenario inputs.
+
+### P29 — Interface variants, accessibility and ruleset-aware compatibility
+
+Dependencies: P04/P08/P14/P18/P21; start compatibility fixtures early.
+
+- P29.01 Provide profile variants for classic-style and enhanced UI, separated or combined inventory, centered or edge panels, optional quest/advanced combat displays, visual model differences, DPI and UI scale, locale and color-vision settings. Detect candidate variant from positive evidence and require manual calibration on ambiguity.
+- P29.02 Model normal, competitive, roleplay and high-consequence/permanent-loss rulesets as configurable capability profiles, with explicit support status (planned, observed, verified, unsupported). Never assume planned rulesets are live; require versioned evidence. High-consequence sessions receive conservative warnings, clear uncertainty and no automatic execution.
+- P29.03 Support controller-oriented UI and keyboard-only AnalyzerII navigation, non-color status cues, scalable text, reduced motion, accessible notifications, and configurable high contrast. Observe supported UI without intercepting or remapping external input.
+- P29.04 Build compatibility matrix by client build/profile, language, layout, optional panels, display mode and ruleset. Regression-test profile drift after updates; invalidate unsupported calibrations, retain prior version history and provide manual repair.
+- Gate: at least two synthetic preset families, split/combined inventory, optional panel absence, controller-style labels, locale variations, inaccessible/high-consequence states, patch-induced layout drift and accessibility review.
+
+### P30 — Educational research, reproducibility and documentation
+
+Cross-cutting: start with P01 and P21. Dependencies for final gate: all supported features. See docs/PURPOSE_AND_SCOPE.md and docs/RESEARCH_APPLICATIONS.md.
+
+- P30.01 Document experiment design: question, observable inputs, hypothesis, ground truth, confidence, metrics, limitations and reproducible commands. Provide beginner-friendly C++ capture, Rust OCR/rule and C# visualization examples from synthetic fixtures.
+- P30.02 Provide offline experiment catalog: parsing reordered fields, invalid/zero measurements, deduplication, alternate layouts, image degradation, state transitions, rate estimation, synthetic combat, networking failure and dashboard visualization. Use deterministic virtual time and expected outputs.
+- P30.03 Provide data provenance, benchmark methodology, fixture authoring and privacy guidance. Keep training/test separation, report precision/recall, coverage and latency with denominators; publish no private recordings or proprietary assets without permission.
+- P30.04 Explain clearly which behavior is implemented, simulated, planned or authorized in each module and release. Educational purpose describes actual reproducible learning features, not an exemption from applicable rules or a claim that external actions are harmless. Keep target-neutral terminology for portability, not concealment of behavior. Review external integration permissions before enabling any.
+- P30.05 Produce educational walkthroughs and repeatable demo sessions, with annotated metrics, failure cases and expected outputs. Offline labs must work without external accounts, target application, real actions or network probes.
+- Gate: at least one reproducible experiment per core layer and domain group; documented expected outputs, tests and measured limitations; clear simulation labels; no unverified compliance, accuracy or implementation claims.
+
 ### P10 — Performance, reliability and release
 
-P10 final acceptance depends on P00–P09 and P11–P21; phase IDs are stable. P11–P21 are inserted before final release rather than renumbering existing tasks. P21 and independent foundational tasks begin early according to their dependencies.
+P10 final acceptance depends on P00–P09 and P11–P30; phase IDs are stable. P11–P30 are inserted before final release rather than renumbering existing tasks. P21, P30 and independent foundational tasks begin early according to their dependencies.
 
 - P10.01 Instrument acquisition, preprocessing, inference, event transport and UI latency. Initial engineering targets on documented Windows x64 reference hardware: <=16 ms median full-frame capture at 4K when supported, <=250 ms p95 selected-region recognition on accelerated provider, <=500 ms p95 observation-to-dashboard latency at default cadence. Tune based on measured hardware and workload, not predecessor claims.
 - P10.02 Bounded queues, latest-frame strategy, dropped-frame counters, backpressure, stale-value expiry, explicit resource cleanup, memory/CPU/GPU diagnostics and cancellation. Run 2-hour soak, restart/recovery and repeated start/stop tests.
 - P10.03 CI configuration: native Windows/Linux, Rust Windows/Linux, managed tests Windows/Linux and WPF Windows; integration/replay checks and Windows packaging smoke; OCR GPU benchmark optional, separately labeled. Run equivalent checks locally while hosted CI is unavailable due to billing; do not make a hosted green status a release gate under this exception.
 - P10.04 Package x64 Windows release with versioned components, runtime dependencies, model manifest and license notices. Install/uninstall and portable distribution tests; keep user config separate from program files.
 - P10.05 Publish release notes, user guide, supported layouts, known limitations, privacy details, troubleshooting, hashes and reproducible build instructions.
-- Gate: all mandatory tests pass; no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notifications, connectivity/re-entry, fishing, dynamic layouts, inventory/resources, progression, loot/currency/combat, AFK/capture health, efficiency/history, status effects and shared-core tests pass their respective gates.
+- Gate: all mandatory tests pass; no unresolved release-blocking defects; measured performance and known limitations recorded; clean-machine install/launch/stop verified; Windows notifications, connectivity/re-entry, fishing, dynamic layouts, inventory/resources, progression, loot/currency/combat, AFK/capture health, efficiency/history, status effects, shared-core tests and P22–P30 domain/educational acceptance gates pass.
 
 ## 5. Acceptance matrix
 
@@ -284,11 +379,20 @@ P10 final acceptance depends on P00–P09 and P11–P21; phase IDs are stable. P
 | Efficiency and history | P19 | Cycle/time calculations, persistence isolation, migrations and export |
 | Status effects | P20 | Icon, timer, stack, refresh/expiry and ambiguity fixtures |
 | Reusable analysis core | P21 | Provenance audit, modular contracts, two synthetic profile parity tests |
+| Account/character progression | P22 | Shared unlocks, distinct budgets, multi-character fixtures |
+| Competitive analytics | P23 | Match lifecycle, score, distinct rewards and season fixtures |
+| Professions | P24 | Recipe/material and gathering/crafting ledger tests |
+| Campsite/preparation | P25 | Rest and effect evidence, preparation scenario fixtures |
+| Quests and instances | P26 | Objective lifecycle, access and reset tests |
+| Combat learning and companions | P27 | Retrospective timeline, pet fixtures and deterministic simulator |
+| Equipment and economy | P28 | Tooltip, durability, budget and transaction reconciliation |
+| Interface/ruleset compatibility | P29 | Variant, locale, accessibility and drift matrix |
+| Educational research | P30 | Reproducible offline labs, ground truth and limitations |
 | Distribution | P10 | Package smoke and clean-machine verification |
 
 ## 6. Agent workflow and definition of done
 
-1. Read AGENTS.md, this roadmap, docs/ARCHITECTURE.md, docs/DEVELOPMENT.md, docs/DEVELOPMENT_STATUS.md and docs/CROSS_GAME_REUSE.md. Inspect current tree and git history; never assume a prior agent completed work.
+1. Read AGENTS.md, this roadmap, docs/ARCHITECTURE.md, docs/DEVELOPMENT.md, docs/DEVELOPMENT_STATUS.md and docs/CROSS_GAME_REUSE.md, docs/PURPOSE_AND_SCOPE.md and docs/RESEARCH_APPLICATIONS.md. Inspect current tree and git history; never assume a prior agent completed work.
 2. Select the earliest unblocked task or an independent task with explicit dependencies. Record task ID, branch, expected files and acceptance test plan.
 3. Inspect the corresponding predecessor layer if relevant; document reuse decisions and licenses. Implement the smallest cohesive vertical slice using production-quality code.
 4. Add deterministic unit tests, negative paths, integration tests and fixtures as relevant. Run the exact commands and inspect actual exit status. Never weaken a test to obtain green CI.
@@ -300,4 +404,4 @@ Cross-cutting definition of done: correct behavior on supported input; explicit 
 
 ## 7. Immediate queue
 
-P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Start P21.01/P21.02 after P00 and before detailed data/capture/profile implementation; P14 locator interfaces and P18 capture-health primitives can advance alongside foundational work. Implement P15–P20 once their prerequisites are available; integrate each feature with P08 and P11 rather than delaying all UI work. Complete P11–P21 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.
+P00.02 → P00.03 → P01.01 → P01.02 → P01.03. Once data contracts stabilize, P08.01/P08.02 may proceed in parallel with P02. Begin feature detector work after replay and profile contracts are stable. P11 notification infrastructure and P12 connectivity core may proceed as soon as their prerequisites are satisfied; P13 follows OCR/calibration. Start P21.01/P21.02 after P00 and before detailed data/capture/profile implementation; P14 locator interfaces and P18 capture-health primitives can advance alongside foundational work. Implement P15–P20 once their prerequisites are available; integrate each feature with P08 and P11 rather than delaying all UI work. Start P30 experiment design alongside P01/P21 and P29 compatibility fixtures alongside P04/P14. Develop P22–P28 after their listed prerequisites; extend the GUI via modular domain views (character/account, competitive review, professions/preparation, adventure/instances, combat laboratory and equipment/economy) rather than crowding Overview. Complete P11–P30 before P10 release acceptance. Do not jump directly from the empty dashboard shell to live action execution.

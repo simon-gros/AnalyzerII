@@ -2,6 +2,10 @@
 
 AnalyzerII is a Windows-first, profile-driven client observation and session analytics application, with portable offline replay and analysis components. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
 
+## Purpose & scope
+
+AnalyzerII is intended as an educational and experimental software engineering project as well as a practical client-observation and session-analysis application. Following ClientAnalyzer's methodological approach, it studies dynamic state detection, visual recognition, event monitoring and deterministic simulated interactions through reproducible experiments. The offline laboratory works with synthetic or authorized recordings and does not send commands to an external application. Live analytics, recommendations and any authorized integrations are separate, explicitly documented capabilities. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md) for the research principles and boundaries.
+
 ## Technology
 
 - C++23 and CMake: native capture abstractions, frame handling and replay tooling.
@@ -12,10 +16,11 @@ The initial milestone is a buildable development scaffold. Live capture, recogni
 
 ## Planned capabilities
 
-Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective.
+Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, inventory and supplies, progression goals, loot/currency/combat telemetry, status effects, AFK and capture-health monitoring, session efficiency/history, native notifications and connectivity recovery. All are roadmap requirements, not claims of implemented functionality. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, equipment and economy, interface variants and ruleset compatibility.
 
 ## Development roadmap
 
+- [Research applications](docs/RESEARCH_APPLICATIONS.md) — domain-specific educational experiments and rationale.
 - [Master Roadmap](docs/MASTER_ROADMAP.md) — product requirements, implementation phases and acceptance gates.
 - [Cross-game reuse inventory](docs/CROSS_GAME_REUSE.md) — predecessor source audit and adaptation plan.
 - [Agent instructions](AGENTS.md) — coding workflow and handoff requirements.

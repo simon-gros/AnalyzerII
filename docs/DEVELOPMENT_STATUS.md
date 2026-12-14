@@ -26,6 +26,15 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P19 | TODO — efficiency and historical statistics |
 | P20 | TODO — buffs, debuffs and status effects |
 | P21 | TODO — cross-application engine/reuse audit (start early) |
+| P22 | TODO — character/account-wide progression |
+| P23 | TODO — competitive match and seasonal analytics |
+| P24 | TODO — professions, gathering and crafting |
+| P25 | TODO — camping/rest/preparation research |
+| P26 | TODO — quest, exploration and instance progression |
+| P27 | TODO — combat and companion learning laboratory |
+| P28 | TODO — equipment and economy planning |
+| P29 | TODO — interface/ruleset compatibility |
+| P30 | TODO — educational research and reproducibility |
 | P10 | TODO — release after all feature gates |
 
 ## Requirements expansion
@@ -34,9 +43,11 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 2026-12-14: owner requested all cross-game reuse audit findings be incorporated. Added P14–P21, source mapping in docs/CROSS_GAME_REUSE.md, expanded dashboard and release acceptance. The audit is source-level only; implementation, licensing review and benchmarks remain pending. Existing IDs and hosted CI billing exception preserved.
 
+2026-12-14: expanded the roadmap with P22–P30 following a review of public feature descriptions. Added purpose/scope and research applications documents in the predecessor's methodological spirit. These are planned capabilities and reproducibility requirements, not verified support or implemented functionality. Target remains unnamed; existing billing exception and P00.02 priority retained.
+
 ## Next task
 
-P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02 early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
+P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02 and P30 experiment design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.
 
 ## Handoff log template
 

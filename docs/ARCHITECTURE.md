@@ -8,6 +8,10 @@ AnalyzerII uses the same broad separation of responsibilities as its predecessor
 | Analysis core | Rust | Deterministic parsing, OCR adapter interfaces, pixel measurements, generic locators, profile validation, typed rule evaluation, activity detectors, capture-health checks and event deduplication |
 | Presentation | C# / WPF | Session lifecycle, dashboard, charts, settings, accessible notifications, export |
 
+## Research and domain modules
+
+Use the common observation/event contracts for character/account progression, competitive review, professions, camp preparation, quests/instances, combat/companions, equipment/economy and interface/ruleset compatibility. Keep domain adapters independently testable, configuration versioned and unsupported observations explicit. The offline laboratory uses a virtual clock and synthetic or authorized replay inputs; it is isolated from live integrations and external commands. See [Purpose & Scope](PURPOSE_AND_SCOPE.md) and [Research Applications](RESEARCH_APPLICATIONS.md).
+
 ## Data flow
 
 Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
@@ -35,5 +39,5 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 2. Versioned frame/observation contracts and replay fixtures.
 3. Authorized visible-window capture and calibrated regions.
 4. Analysis and recognition adapters with confidence and failure semantics.
-5. Session metrics, dashboard integration, accessibility and P11–P21 features according to their dependencies.
+5. Session metrics, dashboard integration, accessibility and P11–P30 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.

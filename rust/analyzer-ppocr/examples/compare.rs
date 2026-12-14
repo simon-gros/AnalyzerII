@@ -1,0 +1,153 @@
+//! Local synthetic development benchmark. No input from live windows or private recordings.
+use ab_glyph::{Font, FontArc, ScaleFont, point};
+use analyzer_core::{
+    frame::{FrameDescriptor, PIXEL_FORMAT_BGRA8, Region},
+    ocr::{Provider, read},
+};
+use analyzer_ppocr::open_preferred;
+use analyzer_windows_ocr::WindowsOcr;
+use std::{env, path::PathBuf};
+
+const WIDTH: usize = 320;
+const HEIGHT: usize = 96;
+fn render(font: &FontArc, text: &str, size: f32, dark: bool) -> Vec<u8> {
+    let (base, ink) = if dark { (28., 218.) } else { (255., 0.) };
+    let mut image = vec![base as u8; WIDTH * HEIGHT * 4];
+    let scaled = font.as_scaled(size);
+    let mut x = 15.;
+    for ch in text.chars() {
+        let mut glyph = scaled.scaled_glyph(ch);
+        glyph.position = point(x, 48. + size * 0.32);
+        x += scaled.h_advance(glyph.id);
+        if let Some(g) = font.outline_glyph(glyph) {
+            let start = g.px_bounds().min;
+            g.draw(|x, y, coverage| {
+                let offset =
+                    ((start.y as usize + y as usize) * WIDTH + start.x as usize + x as usize) * 4;
+                image[offset..offset + 3].fill((base + (ink - base) * coverage).round() as u8);
+            });
+        }
+    }
+    assert!(x < WIDTH as f32);
+    for pixel in image.as_chunks_mut::<4>().0 {
+        pixel[3] = 255;
+    }
+    image
+}
+
+fn digits(block: bool) -> Vec<u8> {
+    let mut pixels = vec![255; WIDTH * HEIGHT * 4];
+    let glyphs = [
+        [14, 17, 1, 2, 4, 8, 31],
+        [14, 17, 17, 14, 17, 17, 14],
+        [31, 1, 2, 4, 8, 8, 8],
+        [30, 1, 1, 14, 1, 1, 30],
+        if block {
+            [14, 17, 17, 15, 1, 1, 14]
+        } else {
+            [14, 17, 17, 15, 1, 2, 12]
+        },
+    ];
+    for (i, glyph) in glyphs.iter().enumerate() {
+        for y in 0..49 {
+            for x in 0..35 {
+                if glyph[y / 7] & (16 >> (x / 7)) != 0 {
+                    let pos = ((24 + y) * WIDTH + 24 + i * 43 + x) * 4;
+                    pixels[pos..pos + 3].fill(0);
+                }
+            }
+        }
+    }
+    pixels
+}
+
+fn recognize(p: &mut dyn Provider, pixels: &[u8], region: Region) -> String {
+    let f = FrameDescriptor {
+        frame_id: 1,
+        monotonic_ns: 1,
+        width: WIDTH as u32,
+        height: HEIGHT as u32,
+        stride_bytes: (WIDTH * 4) as u32,
+        format: PIXEL_FORMAT_BGRA8,
+    };
+    let r = read(p, &f, pixels, region).expect("engine failed");
+    r.lines
+        .into_iter()
+        .map(|l| l.text)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+fn main() {
+    let root = PathBuf::from(env::var_os("ANALYZER_OCR_MODELS").expect("set ANALYZER_OCR_MODELS"));
+    let fonts = PathBuf::from(env::var_os("WINDIR").unwrap()).join("Fonts");
+    let mut win = WindowsOcr::open("en-US").unwrap();
+    let mut pp = open_preferred(&root, None).unwrap().provider;
+    let full = Region {
+        x: 0,
+        y: 0,
+        width: WIDTH as i32,
+        height: HEIGHT as i32,
+    };
+    let inset = Region {
+        x: 8,
+        y: 8,
+        width: 240,
+        height: 80,
+    };
+    let mut cases = vec![
+        ("28739", digits(false), inset),
+        ("28739", digits(true), inset),
+    ];
+    for file in ["segoeui.ttf", "consola.ttf"] {
+        let font = FontArc::try_from_vec(std::fs::read(fonts.join(file)).unwrap()).unwrap();
+        for size in [18., 36.] {
+            for dark in [true, false] {
+                for label in ["28739", "106508", "84.25", "Total 150"] {
+                    cases.push((label, render(&font, label, size, dark), full));
+                }
+            }
+        }
+    }
+    if env::args().nth(1).as_deref() == Some("--holdout") {
+        cases.clear();
+        for file in ["arial.ttf", "calibri.ttf"] {
+            let font = FontArc::try_from_vec(std::fs::read(fonts.join(file)).unwrap()).unwrap();
+            for size in [16., 24., 32.] {
+                for dark in [true, false] {
+                    for label in ["90317", "850062", "19.75", "Level 48", "0", "Coins 402"] {
+                        cases.push((label, render(&font, label, size, dark), full));
+                    }
+                }
+            }
+        }
+    }
+    for value in [0, 255] {
+        let blank = vec![value; WIDTH * HEIGHT * 4];
+        assert!(
+            recognize(pp.as_mut(), &blank, inset).is_empty(),
+            "false positive on blank"
+        );
+    }
+    let mut scores = [0; 2];
+    let mut same = 0;
+    let mut wrong_agree = 0;
+    for (i, (truth, pixels, roi)) in cases.iter().enumerate() {
+        let a = recognize(&mut win, pixels, *roi);
+        let b = recognize(pp.as_mut(), pixels, *roi);
+        scores[0] += usize::from(a == *truth);
+        scores[1] += usize::from(b == *truth);
+        if !a.is_empty() && a == b {
+            same += 1;
+            wrong_agree += usize::from(a != *truth);
+        }
+        if a != *truth || b != *truth {
+            println!("case={i} expected={truth:?} windows={a:?} medium={b:?}");
+        }
+    }
+    println!(
+        "cases={} exact_windows={} exact_medium={} agreed={same} wrong_agreements={wrong_agree}",
+        cases.len(),
+        scores[0],
+        scores[1]
+    );
+}

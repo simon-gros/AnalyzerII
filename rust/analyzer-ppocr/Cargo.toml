@@ -1,0 +1,25 @@
+[package]
+name = "analyzer-ppocr"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+
+[features]
+medium = ["dep:oar-ocr", "dep:image", "dep:sha2", "dep:ort", "dep:analyzer-windows-ocr"]
+
+[dependencies]
+analyzer-core = { path = "../analyzer-core" }
+oar-ocr = { version = "=0.11.2", optional = true, default-features = false, features = ["directml", "simd"] }
+ort = { version = "=2.0.0-rc.15", optional = true, default-features = false, features = ["copy-dylibs"] }
+image = { version = "0.25", optional = true, default-features = false }
+sha2 = { version = "0.10", optional = true }
+
+
+analyzer-windows-ocr = { path = "../analyzer-windows-ocr", optional = true }
+
+[dev-dependencies]
+ab_glyph = "0.2.33"
+
+[[example]]
+name = "compare"
+required-features = ["medium"]

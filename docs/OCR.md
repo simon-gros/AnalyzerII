@@ -5,3 +5,25 @@
 The scripted fake exists only in core unit tests. `analyzer-windows-ocr` uses Microsoft windows 0.62.2 (MIT OR Apache-2.0) with installed Windows.Media.Ocr languages. No language packs, model weights or system binaries are bundled. Word rectangles form line bounds; Windows exposes no confidence. No OCR engine is loaded by the native replay path.
 
 Run `cargo test --locked -p analyzer-core ocr::` and, with en-US installed, `cargo test --locked -p analyzer-windows-ocr -- --ignored --nocapture`. The latter checks a blank region and an original synthetic 28739 glyph strip, and separately reports a harder block-tail variant. These are development diagnostics, not held-out accuracy estimates.
+
+## Accuracy-first local provider
+
+With the `medium` feature, `analyzer_ppocr::open_preferred(root, fallback_language)` selects **PP-OCRv6 Medium** with DirectML requested and CPU execution allowed. The selected engine and optional startup fallback reason are visible to the caller. Pass `None` to require Medium or `Some("en-US")` to explicitly allow installed Windows OCR if startup fails. Never silently replace a blank reading with another engine's guess. Recognition scores are model outputs, not calibrated probabilities. Do not treat an unverified line as a confirmed measurement. No live UI or FFI routing is implied.
+
+Only an explicitly supplied local model directory is used. Size and SHA-256 pins in `rust/analyzer-ppocr/src/lib.rs` match the oar-ocr-core 0.11.2 registry for `pp-ocrv6_medium_det.onnx`, `pp-ocrv6_medium_rec.onnx` and `ppocrv6_dict.txt`. No automatic model or runtime download. The detector uses Medium preset thresholds; if no boxes are found on a line-shaped image, try whole-line recognition. Disable the optional feature for the normal offline replay build.
+
+Build on Windows x64 with Rust 1.95+, the Windows SDK, compatible preinstalled static ONNX Runtime with DirectML, and the dependencies in Cargo.lock. Set `ORT_LIB_LOCATION` to the directory containing onnxruntime.lib and make the matching DirectML.dll available. Set `ANALYZER_OCR_MODELS` to the verified local directory. With cached dependencies:
+
+```powershell
+$env:ORT_SKIP_DOWNLOAD = '1'
+cargo test --locked --offline -p analyzer-ppocr --features medium
+cargo clippy --locked --offline -p analyzer-ppocr --features medium --all-targets -- -D warnings
+cargo run --locked --offline -p analyzer-ppocr --features medium --example compare
+cargo run --locked --offline -p analyzer-ppocr --features medium --example compare -- --holdout
+```
+
+The comparison renders synthetic labels in memory using installed fonts. Exact equality includes case and punctuation. Model selection set: 32 Segoe UI/Consolas light/dark samples plus two block digits strips. A second set uses different labels, Arial/Calibri and three different sizes. Two solid blank controls must return no Medium text. No private captures or fonts are stored.
+
+2026-12-14 local results: Windows en-US 29/34 and 56/72; Medium 34/34 and 72/72. Before enabling the line retry, Medium scored 32/34. The second set was run after choosing the policy, not used to tune it. These tests are synthetic and not the representative P03.05 accuracy gate. No claim of exclusive GPU execution, real-world accuracy, or latency parity.
+
+Licensing: upstream [detector](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_det) and [recognizer](https://huggingface.co/PaddlePaddle/PP-OCRv6_medium_rec) cards list Apache-2.0. oar-ocr 0.11.2 and ab_glyph are Apache-2.0; ort rc.15, image and sha2 are MIT OR Apache-2.0. Local use only here: no weights, dictionary, fonts or runtime binaries distributed. Review redistribution notices and conversion provenance before packaging.

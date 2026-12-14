@@ -22,7 +22,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P01.04 | DONE - versioned C ABI (rust/analyzer-ffi, analyzer_core.h), C++ CoreSession, cross-language tests |
 | P01 gate | DONE - identical replay input gives identical ordered events (golden file, C++ and C# checks); invalid frames rejected; replay needs no external application or OCR download |
 | P02.01 | DONE - CaptureBackend interface, ReplayCaptureBackend, window discovery/selection, per-monitor DPI v2 |
-| P02.02-P09 | TODO |
+| P02.02 | DONE - WGC backend, live tests and benchmark |
+| P02.03-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -74,8 +75,14 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P02.02: Windows.Graphics.Capture backend implementing CaptureBackend (D3D11 frame acquisition, resize recovery, GPU staging, device loss), with a benchmark and live tests on a window the test creates itself. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P02.03: GDI and desktop fallback using supported APIs; reject occluded or untrustworthy frames. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, P30 experiment design, P04 profile schema and P08.01/P08.02 managed shell. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- 2026-12-14 / P02.02 / main: DONE. Added wgc.hpp, wgc.cpp, CMake wiring, tests/native/wgc_tests.cpp and docs/CAPTURE.md. Fixed a crash when the WinRT apartment was torn down between probe and startup by keeping it alive per thread.
+- Three consecutive standalone runs passed, then .\scripts\check.ps1 passed all eight Release steps (CTest 7/7, Rust 17/17, managed smoke and desktop build).
+- Synthetic window: open + first ROI 223.4 ms, mean cached-capable ROI readback 0.0128 ms, grow/shrink + full grab 30.9/31.5 ms, forced device rebuild + grab 174.7 ms. Actual hardware loss not induced. Full P02 matrix and soak pending. Hosted CI not run (billing).
+- Next: P02.03.
+
 
 - Date / task ID / branch or commit: 2026-12-14 / P02.01 / main
 - State: DONE.

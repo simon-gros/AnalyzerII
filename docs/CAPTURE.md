@@ -1,6 +1,6 @@
 # Capture
 
-Status: P02.01 (abstractions, window discovery, DPI). Live pixel backends follow in P02.02 (Windows.Graphics.Capture) and P02.03 (GDI and desktop fallback); lifecycle in P02.04; the CLI in P02.05. Headers: `include/analyzer/capture.hpp`, `include/analyzer/windows.hpp`.
+Status: P02.01 and P02.02 implemented. GDI/desktop fallback, lifecycle and CLI follow in P02.03-P02.05.
 
 ## Backend interface
 
@@ -27,6 +27,14 @@ Errors (`CaptureError`): `unavailable`, `target_gone`, `target_minimized`, `empt
 ## DPI
 
 `enable_per_monitor_dpi_awareness()` makes the process per-monitor DPI aware (v2) and reports whether that is in effect. Call it before measuring windows: without it Windows reports logical sizes on scaled displays (at 175% a 3840-pixel-wide client would appear 2194 pixels wide). With it, client sizes and capture coordinates are physical pixels, and `WindowInfo::dpi` gives the scaling of the window's monitor.
+
+## Windows Graphics Capture (P02.02)
+
+WgcCaptureBackend (include/analyzer/wgc.hpp) opens an explicitly selected HWND. Enable per-monitor DPI awareness first. Probe, open, grab and destroy on one thread. WinRT stays initialized until thread exit. By default the Windows capture indicator is retained and cursor capture is disabled where supported. Nothing is recorded.
+
+The free-threaded frame pool feeds a private D3D11 texture. Only the requested client rectangle is staged for CPU access; mapped row padding is stripped. WGC supplies QPC-relative timestamps in 100 ns units, converted to ns. Repeated reads can reuse the same id and timestamp; do not treat these as new observations. Resize discards the old surface and rebuilds the pool. Observed minimization invalidates the cached texture. A missing matching frame times out after 1000 ms by default (capture_failed). Device removal/reset triggers one rebuild attempt; after failure call reset_device or reopen. Frame numbering survives reset.
+
+CTest native.wgc uses a temporary non-activating window with a known marker. It checks exact marker placement, bounds, grow/shrink, minimize/restore, forced device rebuild, ordering and closure. Unsupported hosts skip (77). Run build/native/wgc-tests.exe for timings. ROI readback measures 100 grabs of 19 x 13 pixels including cached frames, not fresh-frame throughput.
 
 ## Tests
 

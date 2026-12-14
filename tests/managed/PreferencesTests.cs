@@ -27,6 +27,37 @@ internal static class PreferencesTests
                 Check(!File.Exists(path + ".tmp"), "no temporary file left after save");
             }
 
+            var drafts = AlertDraft.From(UiPreferences.Default);
+            Check(drafts.Length == 11 && drafts.All(d => d.Seconds == "15"), "routine cooldown defaults");
+            var lost = drafts.Single(d => d.Id == "connectionLost");
+            var restored = drafts.Single(d => d.Id == "connectionRestored");
+            Check(lost.Enabled && lost.Sound && !restored.Sound && restored.Enabled, "distinct lifecycle sound defaults");
+            Check(!drafts.Single(d => d.Id == "milestone").Enabled, "milestones opt in");
+            lost.ShowPreview();
+            Check(lost.PreviewText.Contains("suppressed"), "repeat within cooldown");
+            lost.Seconds = "5";
+            Check(lost.PreviewText == "" && lost.Preview().Contains("allowed"), "clear stale preview and accept exact boundary");
+            lost.Enabled = false;
+            Check(lost.Preview().Contains("off") && restored.Enabled, "muting does not mute recovery");
+            foreach (var invalidValue in new[] { "-1", "", " 5", "1.5", "3601", "999999999999" })
+            {
+                lost.Seconds = invalidValue;
+                Check(lost.Read() == null, "invalid cooldown " + invalidValue);
+            }
+            lost.Seconds = "3600";
+            restored.Seconds = "0";
+            var edited = new UiPreferences(UiTheme.Light) { Alerts = System.Collections.Immutable.ImmutableDictionary.CreateRange(
+                drafts.ToDictionary(d => d.Id, d => d.Read()!)) };
+            Check(edited.Save(path) == null, "persist full policy set");
+            var (reload, issue) = UiPreferences.Load(path);
+            Check(issue == null && reload.ToJson() == edited.ToJson() && reload.Alerts["connectionLost"].CooldownSeconds == 3600
+                && reload.Alerts["connectionRestored"].CooldownSeconds == 0, "round trip independent policies");
+            Check((reload with { Section = "overview" }).Alerts.Count == 11, "navigation preserves policies");
+            foreach (var invalidValue in new[] { "null", "[]", "{\"unknown\":{}}", "{\"health\":null}", "{\"health\":{}}" })
+                Check(UiPreferences.Parse(Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"alerts\":" + invalidValue + "}")).Problem != null, "reject invalid alert document");
+            foreach (var invalidValue in new[] { "-1", "3601", "1.5", "0,\"cooldownSeconds\":1", "\"15\"" })
+                Check(UiPreferences.Parse(Encoding.UTF8.GetBytes(edited.ToJson().Replace("\"cooldownSeconds\":3600", "\"cooldownSeconds\":" + invalidValue))).Problem != null, "reject invalid saved cooldown " + invalidValue);
+
             (string Json, UiPreferences? Expected)[] cases =
             [
                 ("{\"schemaVersion\":1}", UiPreferences.Default),

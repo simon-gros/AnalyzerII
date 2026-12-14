@@ -65,3 +65,9 @@ The [Master Roadmap](MASTER_ROADMAP.md) supersedes this summary for task-level i
 4. Analysis and recognition adapters with confidence and failure semantics.
 5. Session metrics, dashboard integration, accessibility and P11–P35 features according to their dependencies.
 6. Profiling, resilience tests and packaging after all feature gates.
+
+## Alert preferences (P08.05)
+
+The managed shell owns optional ui.json v1 field alerts, keyed by AlertSettings category ID. Each entry requires enabled, sound and highPriority booleans and cooldownSeconds (integer 0-3600). Missing categories use defaults: 15 seconds, sound only for connection loss, high priority for connection loss and sign-in required, fishing milestones off. Invalid documents use the existing diagnostic/default path.
+
+WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. No session routing, OS delivery, replay sounds or changes to Rust thresholds. Real throttling, deduplication and delivery belong to P11.

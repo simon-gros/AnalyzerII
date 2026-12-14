@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text;
 using System.Text.Json;
 
@@ -23,6 +24,8 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
 
     public static bool IsSectionId(string? id) => id is not null && SectionId().IsMatch(id);
     public static bool IsProfileId(string? id) => id is not null && ProfileId().IsMatch(id);
+
+    public ImmutableDictionary<string, AlertPolicy> Alerts { get; init; } = ImmutableDictionary<string, AlertPolicy>.Empty;
 
     public const int SchemaVersion = 1;
     private const int MaxBytes = 16 * 1024;
@@ -110,6 +113,11 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
                     return (Default, "'profile' must be a profile id (letters, digits, '.', '_', '-')");
                 result = result with { Profile = profile.GetString() };
             }
+            if (root.TryGetProperty("alerts", out var alerts))
+            {
+                try { result = result with { Alerts = AlertSettings.Parse(alerts) }; }
+                catch (JsonException) { return (Default, "invalid alert settings"); }
+            }
             return (result, null);
         }
     }
@@ -123,6 +131,7 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
         text.Append($"{{\"schemaVersion\":{SchemaVersion},\"theme\":\"{(Theme == UiTheme.Light ? "light" : "dark")}\",\"reduceMotion\":{(ReduceMotion ? "true" : "false")}");
         if (Section is not null) text.Append($",\"section\":\"{Section}\"");
         if (Profile is not null) text.Append($",\"profile\":\"{Profile}\"");
+        if (Alerts.Count > 0) text.Append(",\"alerts\":").Append(AlertSettings.Serialize(Alerts));
         return text.Append("}\n").ToString();
     }
 

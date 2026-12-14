@@ -278,7 +278,39 @@
                                       ToolTip="Suppress replay flashes. Windows animation preferences always take priority."/>
                             <TextBlock x:Name="PreferenceNotice" Visibility="Collapsed" Foreground="{DynamicResource Ui.Warning}" TextWrapping="Wrap"
                                        Margin="0,12,0,0" AutomationProperties.LiveSetting="Assertive"/>
-                            <TextBlock Text="Saved per user. Only the theme, motion setting, last view and profile id are stored." Style="{StaticResource BarLabel}" Margin="0,14,0,0"/>
+                            <TextBlock Text="Saved per user. Appearance, last view, profile ID and alert preferences stay local." Style="{StaticResource BarLabel}" Margin="0,14,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Alert preferences" FontWeight="SemiBold" FontSize="16"/>
+                            <TextBlock Text="Preview only. Windows delivery is not connected. Replays never send notifications or play sounds." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <TextBlock Text="Cooldown applies to repeats of the same event. Use 0 to allow immediate repeats. Opposite transitions are independent." TextWrapping="Wrap" Margin="0,0,0,12"/>
+                            <WrapPanel>
+                                <Button Content="Save alerts" Click="SaveAlerts" Margin="0,0,8,6"/>
+                                <Button Content="Reset draft to defaults" Click="ResetAlerts" Margin="0,0,0,6"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="AlertNotice" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Foreground="{DynamicResource Ui.Accent}" Margin="0,6,0,10"/>
+                            <ItemsControl x:Name="AlertRows">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,14">
+                                            <TextBlock Text="{Binding Label}" FontWeight="SemiBold"/>
+                                            <WrapPanel>
+                                                <CheckBox Content="Enabled" IsChecked="{Binding Enabled}" AutomationProperties.Name="{Binding Label, StringFormat='Enable {0}'}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                                <CheckBox Content="Sound" IsChecked="{Binding Sound}" AutomationProperties.Name="{Binding Label, StringFormat='Sound for {0}'}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                                <CheckBox Content="High priority" IsChecked="{Binding HighPriority}" AutomationProperties.Name="{Binding Label, StringFormat='High priority for {0}'}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Cooldown (s)" VerticalAlignment="Center"/>
+                                                    <TextBox Style="{StaticResource Ui.Input}" Text="{Binding Seconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label, StringFormat='Cooldown seconds for {0}'}" Width="82" Margin="8,4,12,4"/>
+                                                </StackPanel>
+                                                <Button Content="Preview" Click="PreviewAlert" AutomationProperties.Name="{Binding Label, StringFormat='Preview {0}'}"/>
+                                            </WrapPanel>
+                                            <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Ui.Muted}" Text="{Binding PreviewText}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
                         </StackPanel>
                     </Border>
                 </StackPanel>

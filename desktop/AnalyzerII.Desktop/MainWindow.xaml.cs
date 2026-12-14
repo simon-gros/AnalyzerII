@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AnalyzerII.Core.Shell;
 using System.Windows;
 using System.Windows.Threading;
@@ -10,6 +11,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         // Reflect the loaded preferences; the handlers below see no change and do not save.
+        AlertRows.ItemsSource = AlertDraft.From(Appearance.Current);
         Motion.IsChecked = Appearance.Current.ReduceMotion;
         ShowTheme();
         Report(Appearance.LastProblem, "Appearance settings ignored: ");
@@ -33,6 +35,33 @@ public partial class MainWindow : Window
                     break;
             }
         };
+    }
+
+    private void ResetAlerts(object sender, RoutedEventArgs e)
+    {
+        AlertRows.ItemsSource = AlertDraft.From(UiPreferences.Default);
+        AlertNotice.Text = "Defaults loaded. Choose Save alerts to keep them.";
+    }
+
+    private void PreviewAlert(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AlertDraft draft }) draft.ShowPreview();
+    }
+
+    private void SaveAlerts(object sender, RoutedEventArgs e)
+    {
+        var rules = ImmutableDictionary.CreateBuilder<string, AlertPolicy>();
+        foreach (AlertDraft row in AlertRows.ItemsSource)
+        {
+            if (row.Read() is not AlertPolicy policy)
+            {
+                AlertNotice.Text = row.Preview();
+                return;
+            }
+            rules.Add(row.Id, policy);
+        }
+        var problem = Appearance.Change(Appearance.Current with { Alerts = rules.ToImmutable() });
+        AlertNotice.Text = problem is null ? "Alert preferences saved locally." : "Not saved to disk: " + problem;
     }
 
     private void SwitchTheme(object sender, RoutedEventArgs e)

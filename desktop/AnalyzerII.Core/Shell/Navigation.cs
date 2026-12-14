@@ -41,7 +41,7 @@ public static class Navigation
         new("efficiency", "Efficiency", "History", "P19", "Active time, idle time and efficiency analysis."),
         new("sessions", "Sessions / History", "History", "P19", "Past sessions and historical statistics."),
         new("profiles", "Profiles / Calibration", "Setup", "P04", "Edit interface regions on a recording and save local overrides.", Tool.Calibration, true),
-        new("settings", "Settings", "Setup", "P08.06", "Appearance is available now. Session, alert and export settings arrive in P08.06.", Available: true),
+        new("settings", "Settings", "Setup", "P08.06", "Appearance and alert preferences. Session and export settings arrive in P08.06.", Available: true),
         new("diagnostics", "Diagnostics", "Setup", "P18", "Verify the bundled synthetic replays. Capture health monitoring arrives in P18.", Available: true),
     ];
 

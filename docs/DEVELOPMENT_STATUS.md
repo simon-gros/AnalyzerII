@@ -55,7 +55,10 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P08.04 | DONE (no-session and sample scope) - Overview cards for 14 metrics with provenance labels, always-visible data-source banner, opt-in deterministic sample mode (never persisted), P32 layered rate chart with independent axes, gaps, legend toggles and keyboard readout, activity timeline; live/replay data waits for P08.06 and the metric phases |
 | P08.05 | IN PROGRESS - event log, sortable ability tiles, rolling health chart, party threat history, alert configuration and masked offline capture preview done; fishing panels pending P13 |
 | P08.06 | IN PROGRESS - offline health demo lifecycle, Overview integration, derived JSON/CSV export and WGC status with opt-in live region and numeric OCR snapshot done; tray, notifications and P34 integration open |
-| P08.07-P09 | TODO |
+| P08.07 | TODO — UI acceptance |
+| P08.08 | TODO — representative live game inventory and repeated session evidence |
+| P08.09 | TODO — continuous live analysis, dashboard and proactive feedback vertical slice |
+| P09 | TODO — live rule evaluation and separate authorization boundary |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -78,10 +81,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P30 | TODO — educational research and reproducibility |
 | P31 | TODO — MaxDPS target-dummy training and rotation comparison |
 | P32 | PARTIAL (presentation foundation only) — P08.04 synthetic EXP/gold/aggregate-drop chart; measured ledger, exact rate engine, selectable per-item series and history TODO |
-| P33 | TODO — external reference database, rarity/drop rates and contextual tips |
+| P33 | TODO — automatic live OCR-triggered Wowhead sheets for items, NPCs, spells/abilities and other supported entities |
 | P34 | TODO — disabled character selector in P08.03; launcher coordinator, identity verification and recovery absent |
 | P35 | TODO — foundational evidence/knowledge contracts, persistence and transfer (start early); navigation/specification only |
 | P10 | TODO — release after all feature gates |
+
+## Owner-directed change of aim (2026-12-14)
+
+Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
+
+Reviewed baseline: [878b237](https://github.com/simon-gros/AnalyzerII/commit/878b23733c1116255dbd9abfb0a253d9524a2601), a documentation commit over P08.06. The only documented representative real-game recording remains the P03.05 session; synthetic windows and fixture checks do not constitute additional gameplay validation. The manual numeric snapshot is not continuous live analysis. P08.08 and P08.09 are new TODO tasks for actual-game discovery and live feedback integration; P33 is expanded to entity-specific sheets. No code, capture or runtime tests were performed in this scope revision. See LIVE_GAMEPLAY.md.
 
 ## Requirements expansion
 
@@ -109,13 +118,13 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-1. Finish P08.06 tray minimize/restore and explicit shutdown with P11.03; implement P11 notification routing, throttling and actual Windows delivery separately from silent previews. Keep P34 integration and general live-session routing open.
-2. Close P02/P03 acceptance gaps: repeat the 30-minute soak after the shutdown fix; exercise 100/125/150% DPI and multiple monitors when available. Run representative OCR consistency checks and guarded held-out overlay/displaced cases at the owner's existing resolution/UI scale; synthetic fixtures cover other scales. Labels remain unreviewed.
-3. Start the independent P21 reuse/provenance and P35.01–P35.03 evidence/knowledge contract tasks now, alongside P30 experiment design; do not defer foundational learning until the dashboard is finished.
-4. Complete P08.05 fishing panels with P13 and P08.07 desktop accessibility, size/DPI, stress and responsiveness acceptance; wire qualified live observations from P05–P07 only with calibrated evidence and explicit source/freshness semantics.
-5. Advance P16/P17/P19/P32 shared ledger, exact rate computation and per-item series; P31, P33 and P34 remain separate specifications requiring implementation and acceptance. Retain all other dependency edges and P10 as the final release gate.
+1. P08.08 / P02–P04: attach to the actual authorized running game, perform a live UI/region inventory and record multiple distinct gameplay scenarios locally where consent permits. Calibrate enabled fields, verify identity/anchors and benchmark repeated live recognition. Do not treat synthetic windows as game validation.
+2. P08.09 / P05–P07 / P09 / P11: implement one continuous capture → qualified observation → state/event → dashboard → live notification vertical slice using existing infrastructure. Start with a visible, verifiable numeric or state field, then extend to health/cooldown/threat and observed progression/loot. Reuse a persistent bounded OCR worker, invalidate stale evidence and demonstrate stop/recovery. Prioritize this over more offline-only UI work.
+3. P33.01–P33.04 / P17: connect the first real OCR-recognized item to an edition-specific Wowhead reference sheet; add NPC, spell/ability and other supported observed entity types incrementally. Verify permitted access; cache, coalesce, keep observed data independent and show link/manual fallback when unavailable.
+4. P16/P17/P19/P32 and P35.01–P35.03: feed actual live events into the shared ledger, real-time rates and class learning evidence. Add live scenario-specific rules, notifications and contextual guidance; continue early P21 reuse and P30 reproducibility work.
+5. P08.06/P08.07/P11/P12/P34: complete lifecycle, tray, safe shutdown, accessibility, supported session entry and interruption recovery in parallel with live validation; close outstanding P02/P03 gates and retain P10 as the final release gate. Advance other domain modules by live vertical slices, not isolated speculative infrastructure.
 
-Windows-only; keep local verification and hosted billing nonexecution distinct. Do not mark an acceptance gate DONE based on a synthetic smoke test or a documentation update.
+Windows only; hosted billing exception remains. Live access must be available to perform representative validation; no claim of completion from replay-only work.
 
 ## P04 gate review (2026-12-14)
 

@@ -33,3 +33,7 @@ For the unified rate definitions and visualization requirements see [Earnings Da
 ## Scope of verification
 
 Public descriptions establish that these feature families are relevant, not that any particular screen layout, OCR grammar, game rule, reward cap or supported interface is stable. Use local, versioned calibration, manual inputs and authorized data where needed; support unavailable states and document unverified features. Keep the public documentation neutral and honest. Do not use the educational frame to conceal live functionality or claim permission that has not been established.
+
+## Live-first research acceptance
+
+The primary evidence for game-specific mechanics is repeated authorized gameplay, not simulated behavior. Begin each domain with a live scenario and verified visible inputs, develop a shared detector-to-analysis-to-feedback slice, compare actual outcomes and retain reproducible local fixtures for regression. Assess online latency, freshness, coverage and usefulness to the player. Offline experiments supplement rather than replace this evidence. Reference enrichment covers typed observed entities, not just loot; reference facts remain independent of current state. See LIVE_GAMEPLAY.md.

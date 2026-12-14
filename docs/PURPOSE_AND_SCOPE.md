@@ -2,6 +2,12 @@
 
 AnalyzerII continues the methodological direction of ClientAnalyzer: an educational and experimental software engineering project concerned with how visible graphical interfaces can be represented as structured, testable state. It is also intended to develop a practical observational dashboard. The implementation uses C++ for native systems work, Rust for recognition and deterministic analysis, and C# for desktop presentation.
 
+## Primary operational objective
+
+Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
+
+The project follows the practical live-observation approach of Screen Watcher and ClientAnalyzer: the running game is the principal source of evidence, and useful player-facing outputs are the primary measure of success. Study actual game mechanics through supported visible information, corroborate with edition-specific reference sources, and provide context-sensitive feedback while the user plays. The educational laboratory is a secondary validation environment. See [Live Gameplay](LIVE_GAMEPLAY.md).
+
 ## Educational and technical objectives
 
 - **Dynamic state detection:** identify relevant fields, panels and indicators even when their positions or presentation change.
@@ -21,9 +27,9 @@ Use supported, user-authorized data sources and verify applicable integration pe
 
 ## Reproducible learning workflow
 
-1. Select a synthetic fixture or authorized observation.
+1. Start with an authorized running-game observation; derive synthetic or replay fixtures from verified scenarios for regression.
 2. Define expected fields and a hypothesis.
-3. Run capture/replay, OCR and typed analysis under known conditions.
+3. Run continuous capture, OCR, typed analysis and real-time feedback under documented live conditions; reproduce failures using replay.
 4. Compare outputs with ground truth; distinguish false positives, missed events and abstention.
 5. Inspect a clearly labeled dashboard, reproduce errors, and document results.
 

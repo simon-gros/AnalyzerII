@@ -20,15 +20,23 @@ MaxDPS shares P17/P27 combat events and P19 session storage. C++ supplies captur
 
 P32 Earnings Dashboard consumes the shared P16/P17 event ledger and P19 time semantics; Rust recognizes and reconciles OCR events and calculates pure rate samples, while C# renders synchronized multi-unit chart series, filters and history. No parallel capture or event bus. See [Earnings Dashboard](EARNINGS_DASHBOARD.md).
 
-P33 adds an asynchronous, provider-neutral reference enrichment service, with C# owning permitted network/cache operations and Rust owning pure identity/statistics. Reference records join observed events by edition-scoped item identity, never mutate measured totals, and do not block capture/OCR. See [Reference Data](REFERENCE_DATA.md).
+P33 adds an asynchronous, provider-neutral reference enrichment service, with C# owning permitted network/cache operations and Rust owning pure identity/statistics. Reference records join observed events by edition-scoped typed entity identity, never mutate measured totals, and do not block capture/OCR. See [Reference Data](REFERENCE_DATA.md).
 
 P34 adds a C# launcher and character-session coordinator shared with P12 recovery. C++ supplies window discovery/capture, Rust supplies calibrated state/identity recognition, and C# owns local profiles, lifecycle and dashboard controls. Verified active character gates live session attachment; no credentials in configuration or telemetry. See [Login & Character Selection](LOGIN_AND_CHARACTER.md).
 
 ## Data flow
 
-Authorized visible input or synthetic fixture → native frame source → analysis engine → versioned observation events → managed session model → dashboard.
+Primary live path (planned integration): authorized running game → native WGC frame source → calibrated crop/anchor checks → bounded persistent OCR and pixel recognition → versioned observations → temporal game-context state/event ledger → real-time metrics and rules → dashboard, notifications, contextual reference sheets and player-facing guidance. Replay/synthetic inputs use the same analysis contracts through a separate clock and side-effect-disabled source.
 
 The desktop starts idle in an offline workspace. Capture and OCR do not start automatically. Explicit WGC monitoring and manual numeric preview are now attached to the shell in P08.06, separately from the synthetic health replay and layout sample. Demo data is never a substitute for live observations. The live preview does not feed the general observation/event pipeline or derived metrics yet.
+
+## Live-first integration architecture (P08.08/P08.09; planned)
+
+Use existing native capture and Rust recognition, profiles and ABI, rather than a second capture engine or dashboard event bus. Replace per-request preview startup for continuous analysis with a bounded long-lived worker; preserve the manual preview as a calibration diagnostic. A single session coordinator owns cancellation, source identity, frame time, lifecycle and quality. Separate immutable observations, derived temporal state, reference enrichment and policy decisions. Schedule only necessary calibrated regions by measured cadence and state changes; bound queue size, drop obsolete frames, publish freshness/coverage and invalidate state at discontinuities. Do not hardcode unobserved game rules.
+
+The reference provider consumes deduplicated entity-resolution events asynchronously and updates typed contextual sheets; no network dependency in acquisition. P09 evaluates qualified observations and produces recommendations/application-side actions, P11 routes notifications. External game control is not part of this default path and requires the separate authorization boundary.
+
+Instrument capture-to-observation-to-feedback latency and live CPU/GPU/memory use. Prove the loop on the running game before expanding domain subsystems. See [Live Gameplay](LIVE_GAMEPLAY.md).
 
 ## Desktop shell (P08.01)
 

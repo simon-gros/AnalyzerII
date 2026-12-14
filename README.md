@@ -1,10 +1,20 @@
 # AnalyzerII
 
-AnalyzerII is a Windows-only, profile-driven client observation and session analytics application with offline replay and analysis components. It is built on Windows, for Windows. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
+AnalyzerII is a Windows-only, live-first gameplay observation, contextual intelligence and player-assistance application with supporting offline replay and analysis tools. It is built on Windows, for Windows. It follows the architectural direction of ClientAnalyzer while establishing an independent codebase and data model.
 
 ## Purpose & scope
 
 AnalyzerII is intended as an educational and experimental software engineering project as well as a practical client-observation and session-analysis application. Following ClientAnalyzer's methodological approach, it studies dynamic state detection, visual recognition, event monitoring and deterministic simulated interactions through reproducible experiments. The offline laboratory works with synthetic or authorized recordings and does not send commands to an external application. Live analytics, recommendations and any authorized integrations are separate, explicitly documented capabilities. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md) for the research principles and boundaries.
+
+## Live-first product direction
+
+Live-first development is now the primary product and acceptance model. AnalyzerII must continuously observe an authorized running game, interpret visible state in its edition/build and activity context, update the dashboard and provide timely, useful feedback during play. Replay and synthetic fixtures are supporting regression and research tools, not substitutes for representative live validation. Reuse existing capture, OCR, profile, event, chart and rule components; avoid duplicate pipelines or speculative systems detached from observed game behavior.
+
+The intended operational loop is running game → continuous authorized capture → calibrated OCR/pixel recognition → typed game-context observations → temporal analysis → live dashboard, contextual reference sheets, notifications and player-facing actions (such as alerts, watchlists, checklists and suggested next steps). External game-control integrations remain separately permission-gated under P09; the default live experience does not issue game inputs. The operator plays the game.
+
+Development must use repeated actual gameplay sessions, not just one recorded session or synthetic windows. The first priority is a validated live vertical slice using existing infrastructure, then incremental game-derived features. On-demand Wowhead enrichment extends to items, NPCs, spells, abilities and other supported observed entities; provider access and edition coverage must be verified.
+
+See [Live gameplay development and acceptance](docs/LIVE_GAMEPLAY.md) and [Reference Data](docs/REFERENCE_DATA.md).
 
 ## Core learning curve
 
@@ -16,7 +26,7 @@ AnalyzerII is intended to accumulate persistent class-specific knowledge from su
 - Rust (edition 2024) and Cargo: deterministic parsing, recognition and rules engine.
 - C# and .NET 11: desktop dashboard, session lifecycle, settings and reporting.
 
-The project has progressed beyond the initial scaffold to an integrated desktop prototype (P08.06). Native capture, recognition, profile calibration and deterministic replay are implemented in bounded slices; general live analytics and release acceptance remain open. The application is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
+The project has progressed beyond the initial scaffold to an integrated desktop prototype (P08.06). Native capture, recognition, profile calibration and deterministic replay are implemented in bounded slices; general live analytics and release acceptance remain open. The current implementation is observational: it processes user-authorized visible data and recorded fixtures; it does not inject code, read protected process memory, or intercept private traffic.
 
 ## Current development state — 2026-12-14
 
@@ -52,7 +62,7 @@ After a Release build, run `build\native\analyzer-capture.exe --help`. See the [
 
 ## Remaining product capabilities
 
-Beyond the implemented slices, the roadmap requires continuous calibrated capture/OCR and cooldown, health and threat integration; dynamic interface discovery; fishing, inventory and supplies; progression goals; loot/currency/combat telemetry; measured EXP/hour, gold/hour and individual item drops/hour; edition-specific reference enrichment; status effects; AFK/capture health; efficiency/history; native notifications; connectivity recovery; and Battle.net launcher-to-designated-character login. These remain incomplete or planned as detailed in the phase status matrix. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
+Beyond the implemented slices, the roadmap requires continuous calibrated capture/OCR and cooldown, health and threat integration; dynamic interface discovery; fishing, inventory and supplies; progression goals; loot/currency/combat telemetry; measured EXP/hour, gold/hour and individual item drops/hour; edition-specific contextual enrichment of observed items, NPCs, spells, abilities and other supported entities; status effects; AFK/capture health; efficiency/history; native notifications; connectivity recovery; and Battle.net launcher-to-designated-character login. These remain incomplete or planned as detailed in the phase status matrix. Reusable cross-application infrastructure is a central design objective. Additional planned research modules cover account-wide challenges and perk planning, competitive match review, professions and production, camp preparation, quests and instances, combat/companion learning, MaxDPS target-dummy training and rotation comparisons, equipment and economy, interface variants and ruleset compatibility.
 
 ## Development roadmap
 
@@ -73,3 +83,5 @@ Beyond the implemented slices, the roadmap requires continuous calibrated captur
 - [Native/Rust C ABI](docs/ABI.md) — session handles, ownership, buffer negotiation, back-pressure and panic containment.
 - [Capture](docs/CAPTURE.md) — capture backend interface, window discovery and DPI handling.
 - [OCR](docs/OCR.md), [Calibration](docs/CALIBRATION.md), [Cooldowns](docs/COOLDOWNS.md), [Health](docs/HEALTH.md) and [Threat](docs/THREAT.md) — implemented component contracts and limitations.
+
+- [Live gameplay](docs/LIVE_GAMEPLAY.md) — primary development workflow, continuous analysis, proactive feedback, representative session validation and acceptance criteria.

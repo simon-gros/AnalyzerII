@@ -79,3 +79,9 @@ Start demo reads only the bundled synthetic health replay through the managed he
 The dispatcher owns session transitions. Playback starts at frame zero and advances one frame per 500 ms timer tick. Time is replay position, not wall time. Pause freezes the current frame. Completion retains the final values until Stop or restart. Stop and shutdown invalidate pending loads; failure clears results and permits retry. No automatic replay on startup.
 
 Overview displays replay time, lowest available non-stale HP percentage with source, and cumulative low-health crossings. Unrelated metrics stay unknown. The synthetic layout sample cannot replace an active or completed replay.
+
+## Derived replay export v1 (P08.06)
+
+Pause or finish the bundled demo, then choose Export metrics in Overview. The dispatcher snapshots played frames only. The worker writes UTF-8 to a temporary sibling and moves it to a new .json or .csv file without overwriting existing files. Failure is reported in Overview. Export is explicit, never automatic.
+
+JSON carries schemaVersion (1), provenance (synthetic-health-replay), complete (true only at the end), and rows. CSV repeats these three fields per row. frame is one-based; replayMs starts at zero. lowestHpBp is the lowest fresh percentage in basis points (10000 = 100%). Null or blank means unavailable unless belowOneBp is true, indicating a positive reading below 0.01%. Zero is a real zero. hpSource is hpRatio, displayed, barEstimate, approximate or absent. newCrossings and totalCrossings count low-health rule entries, not notifications. No frames of imagery, identifiers, paths, free text or absolute HP are included.

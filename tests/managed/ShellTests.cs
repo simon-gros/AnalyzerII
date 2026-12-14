@@ -116,6 +116,7 @@ internal static class ShellTests
         player.SelectedSection = Navigation.Find("settings");
         Start();
         Check(player.Phase == ReplayPhase.Loading && !player.ShowSample && !player.CanSample && player.SelectedSection.Id == "overview", "clear samples and show Overview");
+        Check(!player.CanExport && player.Snapshot() == null, "no export during load");
         var old = provider.Request;
         Start(); Pause();
         Check(old == provider.Request && player.Phase == ReplayPhase.Loading, "single flight and no pause during load");
@@ -129,7 +130,10 @@ internal static class ShellTests
         Check(!player.ShowSample && player.Overview.Mode == Provenance.Replay && player.Overview.Chart == null, "sample isolation");
         Check(Tile("duration").Value == "0 s" && Tile("alerts").Value == "0" && Tile("connection").Value == null, "start with actual zeroes and no connectivity claim");
         Check(player.Overview.Tiles.All(t => t.Value == null || t.Source == Provenance.Replay), "all observations labelled replay");
+        Check(player.Snapshot() == null, "playing cannot export");
         Pause(); var captured = player.Overview;
+        var partial = player.Snapshot()!;
+        Check(partial is { Count: 1, Complete: false }, "paused snapshot stops at displayed frame");
         player.AdvanceDemo(); Start();
         Check(player.Phase == ReplayPhase.Paused && player.PauseLabel == "Resume" && captured == player.Overview, "paused tick ignored");
         Pause();
@@ -138,6 +142,39 @@ internal static class ShellTests
         for (var i = 0; i < 30; i++) player.AdvanceDemo();
         Check(player.Phase == ReplayPhase.Complete && Tile("duration").Value == "8 s" && Tile("alerts").Value == replay.SelectMany(r => r).Count(c => c.Alert).ToString(), "end holds final frame and totals");
         Check(Tile("health").Value == "0%" && Tile("health").Detail.Contains("Bar estimate"), "zero estimate identified");
+        var complete = player.Snapshot()!;
+        Check(complete is { Count: 17, Complete: true } && partial.Count == 1, "immutable snapshots across resume");
+        using (var doc = System.Text.Json.JsonDocument.Parse(complete.ToJson()))
+        {
+            var root = doc.RootElement;
+            var rows = root.GetProperty("rows");
+            Check(root.GetProperty("schemaVersion").GetInt32() == 1 && root.GetProperty("provenance").GetString() == "synthetic-health-replay"
+                && root.GetProperty("complete").GetBoolean(), "export version and provenance");
+            Check(rows.GetArrayLength() == 17 && rows[16].GetProperty("replayMs").GetInt32() == 8000, "elapsed replay clock");
+            Check(rows[5].GetProperty("newCrossings").GetInt32() == 1 && rows[7].GetProperty("totalCrossings").GetInt32() == 1, "frame and cumulative counts");
+            Check(rows[16].GetProperty("lowestHpBp").GetInt32() == 0 && rows[16].GetProperty("hpSource").GetString() == "barEstimate", "real zero retains estimate provenance");
+        }
+        Check(!complete.ToJson().Contains("unit.") && !complete.ToCsv().Contains("unit."), "no entity IDs");
+        Check(partial.ToCsv().Split("\r\n", StringSplitOptions.RemoveEmptyEntries) is [_, var first] && first.StartsWith("1,synthetic-health-replay,false,1,0,"), "partial CSV has no future rows");
+        var dir = Directory.CreateTempSubdirectory("analyzer-export-");
+        try
+        {
+            var json = Path.Combine(dir.FullName, "test.json");
+            var csv = Path.Combine(dir.FullName, "test.CSV");
+            complete.SaveNew(json); partial.SaveNew(csv);
+            Check(File.ReadAllText(json) == complete.ToJson() && File.ReadAllText(csv) == partial.ToCsv(), "save formats by extension");
+            try { partial.SaveNew(json); Check(false, "replaced existing file"); }
+            catch (IOException) { Check(File.ReadAllText(json) == complete.ToJson(), "existing file protected"); }
+            try { partial.SaveNew(json + ".txt"); Check(false, "invalid format"); }
+            catch (ArgumentException) { Check(dir.GetFiles().Length == 2, "no partial or temporary files"); }
+        }
+        finally { dir.Delete(true); }
+        var tiny = replay[0][0] with { BelowOneBp = true, PercentBp = 0, Source = "=private", Id = "secret" };
+        Start(); provider.Request.SetResult([[tiny], [replay[3][2]], []]); ui.Take()();
+        player.AdvanceDemo(); player.AdvanceDemo();
+        var redacted = player.Snapshot()!;
+        Check(redacted.ToCsv().Contains(",1,0,,true,,") && !redacted.ToCsv().Contains("private") && !redacted.ToJson().Contains("secret"), "sub-bp positive not zero, unknown text never copied");
+        Check(redacted.ToCsv().Contains(",2,500,,false,,") && redacted.ToCsv().Contains(",3,1000,,false,,"), "stale and missing cells blank");
         Start(); provider.Request.SetResult([[replay[3][2]]]); ui.Take()();
         Check(player.Phase == ReplayPhase.Complete && Tile("health").Value == null && Tile("alerts").Value == "0", "single stale frame and reset totals");
         Stop(); Start(); provider.Request.SetException(new IOException("private path")); ui.Take()();
@@ -145,6 +182,7 @@ internal static class ShellTests
         Start(); provider.Request.SetResult([]); ui.Take()();
         Check(player.Phase == ReplayPhase.Failed, "empty replay rejected");
         Start(); provider.Request.SetResult(replay); ui.Take()(); Pause(); Stop(); player.AdvanceDemo();
+        Check(player.Snapshot() == null && !player.CanExport, "stop clears export eligibility");
         Check(player.Phase == ReplayPhase.Idle && player.CanSample && player.Overview == Overview.Empty, "stop while paused");
         Start(); player.Dispose(); provider.Request.SetResult(replay); ui.Take()();
         Check(provider.Token.IsCancellationRequested && player.Phase == ReplayPhase.Idle && !player.StartSession.CanExecute(null), "shutdown ignores late frame");

@@ -128,6 +128,11 @@
                                   ToolTip="Synthetic values for layout review. Never saved; off at every start."/>
                         <TextBlock Text="Overview" Style="{StaticResource Ui.Heading}" FontSize="26"/>
                     </DockPanel>
+                    <WrapPanel Margin="0,6,0,4">
+                        <Button x:Name="ExportButton" Content="Export metrics..." Click="ExportMetrics" IsEnabled="{Binding CanExport}"/>
+                        <TextBlock Text="Pause or finish the demo to save played frames as JSON or CSV." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="10,4,0,4"/>
+                    </WrapPanel>
+                    <TextBlock x:Name="ExportNotice" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Ui.Accent}"/>
                     <!-- Data-source banner: always visible, warning-coloured while sample data is shown. -->
                     <Border CornerRadius="8" BorderThickness="1" Padding="14,10" Margin="0,6,0,14">
                         <Border.Style>

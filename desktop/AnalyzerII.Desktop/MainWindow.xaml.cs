@@ -87,6 +87,31 @@ public partial class MainWindow : Window
 
     internal void ReportSave(string? problem) => Report(problem);
 
+    private async void ExportMetrics(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell || shell.Snapshot() is not ReplayExport snapshot) return;
+        ExportNotice.Text = "";
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Save replay metrics to a new file",
+            FileName = "health-replay", Filter = "JSON (*.json)|*.json|CSV (*.csv)|*.csv",
+            AddExtension = true, AddToRecent = false, OverwritePrompt = false
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        var path = dialog.FileName;
+        ExportButton.SetCurrentValue(IsEnabledProperty, false);
+        try
+        {
+            await Task.Run(() => snapshot.SaveNew(path));
+            ExportNotice.Text = $"Saved {snapshot.Count} synthetic replay frames. No names or images included.";
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            ExportNotice.Text = "Not saved. Choose a new .json or .csv filename in a writable folder.";
+        }
+        finally { ExportButton.GetBindingExpression(IsEnabledProperty)?.UpdateTarget(); }
+    }
+
     // ---- Event log (P08.05) ----
 
     private const long MaxEventFileBytes = 64L * 1024 * 1024;

@@ -17,6 +17,8 @@ public sealed partial class ShellViewModel
     private int position, crossings;
     public ReplayPhase Phase { get; private set; }
     public bool CanSample => !closed && Phase is ReplayPhase.Idle or ReplayPhase.Failed;
+    public bool CanExport => !closed && Phase is ReplayPhase.Paused or ReplayPhase.Complete;
+    public ReplayExport? Snapshot() => CanExport ? new ReplayExport(frames, position) : null;
     public string PauseLabel => Phase == ReplayPhase.Paused ? "Resume" : "Pause";
     public string SessionState => Phase switch
     {
@@ -46,6 +48,7 @@ public sealed partial class ShellViewModel
         Raise(nameof(SessionDetail));
         Raise(nameof(PauseLabel));
         Raise(nameof(CanSample));
+        Raise(nameof(CanExport));
         StartSession.Refresh();
         PauseSession.Refresh();
         StopSession.Refresh();
@@ -94,8 +97,7 @@ public sealed partial class ShellViewModel
     {
         var cards = frames[position];
         crossings += cards.Count(c => c.Alert);
-        var lowest = cards.Where(c => c.Status is not ("Unknown" or "Stale") && (c.BelowOneBp || c.PercentBp != null))
-            .MinBy(c => c.BelowOneBp ? 0.5 : c.PercentBp!.Value);
+        var lowest = ReplayExport.Lowest(cards);
         var tiles = Shell.Overview.Empty.Tiles.Select(tile => tile.Id switch
         {
             "duration" => tile with { Value = $"{position * HealthTrend.FrameSeconds:0.#} s", Detail = "Replay time", Source = Provenance.Replay },

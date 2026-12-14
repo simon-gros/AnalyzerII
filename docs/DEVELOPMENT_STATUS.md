@@ -53,7 +53,7 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 | P07.04 | DONE - defensive request validation in synthetic trials |
 | P08.01 | DONE - WPF shell MVVM foundation and cancellable demo checks |
 | P08.02 | DONE - dark/light palettes, contrast-tested; themed button, input, checkbox, combo box, list, slider and scrollbar templates; reference/BasedOn guard; persisted theme and reduced-motion preference |
-| P08.03 | DONE (shell scope) - grouped sidebar for all 19 views with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
+| P08.03 | DONE (shell scope) - grouped sidebar (20 views including the new planned Combat entry) with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
 | P08.04 | DONE (no-session and sample scope) - Overview cards for 14 metrics with provenance labels, always-visible data-source banner, opt-in deterministic sample mode (never persisted), P32 layered rate chart with independent axes, gaps, legend toggles and keyboard readout, activity timeline; live/replay data waits for P08.06 and the metric phases |
 | P08.05 | IN PROGRESS - event log, sortable ability tiles, rolling health chart, party threat history, alert configuration and masked offline capture preview done; fishing panels pending P13 |
 | P08.06 | IN PROGRESS - offline health demo lifecycle, Overview integration, derived JSON/CSV export and WGC status with opt-in live region and numeric OCR snapshot done; tray, notifications and P34 integration open |
@@ -77,7 +77,7 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 | P24 | TODO — professions, gathering and crafting |
 | P25 | TODO — camping/rest/preparation research |
 | P26 | TODO — quest, exploration and instance progression |
-| P27 | TODO — combat and companion learning laboratory |
+| P27 | PARTIAL (offline profile seed/inspector only) — combat/companion live workspace, learning and simulation pending |
 | P28 | TODO — equipment and economy planning |
 | P29 | TODO — interface/ruleset compatibility |
 | P30 | TODO — educational research and reproducibility |
@@ -114,6 +114,12 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 - Static review of WPF sources and existing UI tests: [GUI Review](GUI_REVIEW.md). User-directed maximized default implemented in MainWindow.xaml with a new static DesignTests guard; Windows rendering/build and runtime checks not run. Restore dimensions retained.
 - P08.03–.09/P05–P07/P11 refinement: embedded Health/Threat/Cooldowns summary and detail views with shared live session state, no automatic popups/focus stealing, responsive hierarchy and diagnostic separation. Migration pending; existing replay windows still function and are not live monitors. No new acceptance gates passed; existing P08.02 status is historical and new startup behavior awaits verification.
 - Next: A1/A2 per Master Roadmap; implement GUI integration alongside first actual field, not a standalone UI rewrite.
+
+## Combat grinding profiles (2026-12-14)
+
+- Added P17.06, P27.06/.07 and UC31, dedicated planned Combat navigation entry (existing IDs preserved), [Combat Profiles](COMBAT_PROFILES.md), one supplemental NPC reference pack and first manual grind profile (Juvenile Vuldren, level 3→4).
+- Offline exact-reference inspector and regression test added; runtime integration, current build compatibility, observed profile matching, goals and metrics remain pending. No new live acceptance or Windows tests; original reference packs unchanged. Prior counts describe original two packs; supplement adds one NPC definition and four source entries.
+- Next remains A1/A2, then A3/A4 as above; independent reference/profile testing useful while live access blocked.
 
 ## Future handoff format
 

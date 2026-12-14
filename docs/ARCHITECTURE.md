@@ -118,3 +118,7 @@ One logical owner for each state: native capture owns frames, Rust owns qualifie
 ## Integrated monitoring workspace
 
 [GUI Review](GUI_REVIEW.md) specifies maximized normal-window startup and the same-window Health, Threat and Cooldowns summary/detail design. All live panels are projections of one session state; navigation cannot open a live tool window, start a separate worker or stop separately authorized monitoring. Retain explicit offline replay and setup tools during migration. No unsolicited focus changes or modal monitoring alerts. Existing UI design and charts are reused; live wiring remains pending.
+
+## Combat profiles
+
+P27 Combat is a same-window activity workspace. Versioned grinding JSON selects reference context and P16 goal; P17 ledger tags measured segments and P32 derives rates. Use one managed reference reader, shared session and monitoring state, no independent capture/recognition/timer or external game command path. See [Combat Profiles](COMBAT_PROFILES.md).

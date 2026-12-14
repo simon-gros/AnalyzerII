@@ -67,7 +67,7 @@ P10 final acceptance depends on P00–P09 and P11–P40; phase IDs are stable. P
 | Professions | P24 | Recipe/material and gathering/crafting ledger tests |
 | Campsite/preparation | P25 | Rest and effect evidence, preparation scenario fixtures |
 | Quests and instances | P26 | Objective lifecycle, access and reset tests |
-| Combat learning and companions | P27 | Retrospective timeline, pet fixtures and deterministic simulator |
+| Combat learning and companions | P27 | Retrospective timeline, pet fixtures and deterministic simulator; versioned grinding profiles, exact NPC/area resolution, measured manual grind and goal/segment reconciliation |
 | Equipment and economy | P28 | Tooltip, durability, budget and transaction reconciliation |
 | Interface/ruleset compatibility | P29 | Variant, locale, accessibility and drift matrix |
 | Educational research | P30 | Reproducible offline labs, ground truth and limitations |

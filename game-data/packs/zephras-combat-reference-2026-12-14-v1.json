@@ -1,0 +1,106 @@
+{
+  "schema_version": 1,
+  "pack_id": "zephras-combat-reference-2026-12-14-v1",
+  "edition": "forever",
+  "locale": "en-US",
+  "retrieved": "2026-12-14",
+  "as_of": "2026-12-14",
+  "source_build": null,
+  "compatibility": "reference_only_until_build_review",
+  "coverage": "Initial supplemental combat NPC facts for manual grinding profile; exact current-build compatibility, combat statistics and reward yield unverified.",
+  "sources": [
+    {
+      "id": "wh-npc",
+      "url": "https://www.wowhead.com/forever/npc=250873/juvenile-vuldren",
+      "title": "Wowhead Juvenile Vuldren",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Selected factual references; no bulk redistribution right asserted",
+      "note": "Canonical NPC ID and zone."
+    },
+    {
+      "id": "wh-level",
+      "url": "https://www.wowhead.com/forever/npcs/min-level:1/max-level:13",
+      "title": "Wowhead Forever NPC level list",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Selected factual references; no bulk redistribution right asserted",
+      "note": "Level 1 and Beast classification."
+    },
+    {
+      "id": "wiki-npc",
+      "url": "https://warcraft.wiki.gg/wiki/Juvenile_Vuldren",
+      "title": "Warcraft Wiki Juvenile Vuldren",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Selected factual references; no bulk redistribution right asserted",
+      "note": "Search-indexed level and Thendal Grove location; direct page access unavailable in this review."
+    },
+    {
+      "id": "azeroth-npc",
+      "url": "https://azeroth.wiki/forever/creatures/juvenile-vuldren",
+      "title": "Azeroth Wiki Juvenile Vuldren",
+      "retrieved": "2026-12-14",
+      "as_of": null,
+      "build": null,
+      "license": "Selected factual references; no bulk redistribution right asserted",
+      "note": "Level, approximate reference point and example loot names; small reported drop sample not used as probability."
+    }
+  ],
+  "classes": [],
+  "abilities": [],
+  "entities": [
+    {
+      "kind": "npc",
+      "key": "juvenile-vuldren",
+      "name": "Juvenile Vuldren",
+      "provider_id": 250873,
+      "variant": "",
+      "source": "wh-npc",
+      "metadata": {
+        "level_min": 1,
+        "level_max": 1,
+        "creature_type": "Beast",
+        "zone": "zephras-isle",
+        "area": "thendal-grove",
+        "reference_point": {
+          "x": 45.6,
+          "y": 24.8,
+          "system": "zone_percent",
+          "source": "azeroth-npc",
+          "approximate": true
+        },
+        "field_sources": {
+          "level": "wh-level",
+          "creature_type": "wh-level",
+          "area": "wiki-npc"
+        },
+        "related_quest_id": 92461,
+        "health": null,
+        "armor": null,
+        "damage": null,
+        "respawn_seconds": null,
+        "xp_per_kill": null,
+        "coin_per_kill": null,
+        "loot_candidates": [
+          {
+            "name": "Broken Fang",
+            "source": "azeroth-npc",
+            "drop_probability": null
+          },
+          {
+            "name": "Stringy Wolf Meat",
+            "source": "azeroth-npc",
+            "drop_probability": null
+          }
+        ],
+        "loot_coverage": "illustrative subset; no guaranteed drops",
+        "observed": false
+      }
+    }
+  ],
+  "relations": []
+}

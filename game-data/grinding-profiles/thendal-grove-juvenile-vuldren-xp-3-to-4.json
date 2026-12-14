@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "thendal-grove-juvenile-vuldren-xp-3-to-4",
+  "revision": 1,
+  "edition": "forever",
+  "locale": "en-US",
+  "title": "Thendal Grove — Juvenile Vuldren (level 3 to 4)",
+  "status": "reference_candidate",
+  "activity": "manual_grinding",
+  "target": {
+    "pack_id": "zephras-combat-reference-2026-12-14-v1",
+    "kind": "npc",
+    "key": "juvenile-vuldren"
+  },
+  "zone": {
+    "pack_id": "skyborne-alliance-zephras-2026-12-14-v1",
+    "kind": "zone",
+    "key": "zephras-isle"
+  },
+  "area": {
+    "pack_id": "skyborne-alliance-zephras-2026-12-14-v1",
+    "kind": "area",
+    "key": "thendal-grove"
+  },
+  "related_quests": [
+    {
+      "pack_id": "skyborne-alliance-zephras-2026-12-14-v1",
+      "kind": "quest",
+      "key": "harmony-in-balance"
+    }
+  ],
+  "character_context": {
+    "class": "hunter",
+    "race": "high-order-skyborne",
+    "faction": "Alliance",
+    "suggested_min_level": 3,
+    "suggested_max_level": 3
+  },
+  "goal": {
+    "kind": "character_level",
+    "target_level": 4
+  },
+  "notes": "Owner-selected example, not a verified optimal route or live character state. Player manually travels, selects targets, fights and loots; profile selects analysis context only.",
+  "reference_point": {
+    "use": "manual_orientation_only",
+    "from_target_metadata": true
+  },
+  "metrics": [
+    "confirmed_kills",
+    "xp_gained",
+    "gross_currency_received",
+    "named_item_units",
+    "elapsed_seconds",
+    "active_seconds",
+    "coverage"
+  ],
+  "created": "2026-12-14"
+}

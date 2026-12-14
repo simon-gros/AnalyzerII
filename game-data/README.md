@@ -23,7 +23,7 @@ Class/rank schedule facts adapted from [Talents Forever / Hunter export](https:/
 
 `packs/skyborne-alliance-zephras-2026-12-14-v1.json`: 220 definitions (93 quests, 85 NPCs/quest targets, 20 areas, 4 zones, 4 racial abilities, 3 travel nodes, 9 items, one race and one faction), 269 relations and 36 source records; 21 quests have confirmed Wowhead IDs. Covers the island's nominal 1–12 leveling range and the Alliance departure handoff, with a scope target of about level 15. Quest levels and actual minimum requirements are distinct; unknown IDs, rewards, requirements and exact NPC locations remain null or absent. Sequence edges are not automatically hard prerequisites. No character-state or live access claims.
 
-Build both packs with a fresh output filename if a previous database exists:
+Build the available packs with a fresh output filename if a previous database exists:
 
 ```powershell
 python game-data/build_database.py --output game-data/reference-v2.sqlite
@@ -32,3 +32,7 @@ python game-data/build_database.py --output game-data/reference-v2.sqlite --pack
 ```
 
 Level-filtered queries use the minimum level when documented, otherwise nominal quest level; this is a reference filter, not an eligibility check. Missing levels are excluded only from filtered results. See the [starter-region data guide](../docs/SKYBORNE_STARTER_DATA.md). Source links and field-level limitations are stored in the pack. No copied quest dialogue, proprietary imagery, bulk provider export or live observations.
+
+## Combat grinding profiles
+
+The [supplemental NPC pack](packs/zephras-combat-reference-2026-12-14-v1.json) adds the verified reference identity and level of Juvenile Vuldren (250873); actual current-build compatibility and reward yield are unverified. [Grinding profiles](grinding-profiles/README.md) link the NPC to the existing area/quest records using exact pack-scoped references, with a separate operator-selected goal. Build all packs with a fresh database filename. Offline inspector and regression test provided; managed Combat workspace and live analysis remain planned.

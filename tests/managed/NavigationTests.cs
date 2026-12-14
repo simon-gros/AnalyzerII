@@ -36,7 +36,7 @@ internal static class NavigationTests
         // Catalog: the P08.03 list, stable unique ids, honest availability.
         var sections = Navigation.Sections;
         string[] required = ["Overview", "Cooldowns", "Health", "Threat", "Fishing", "Inventory & Resources", "Progression",
-            "Learning Curve", "Loot & Currency", "Earnings & Drops", "Reference Library", "Combat Analytics", "MaxDPS",
+            "Learning Curve", "Loot & Currency", "Earnings & Drops", "Reference Library", "Combat", "Combat Analytics", "MaxDPS",
             "Status Effects", "Efficiency", "Sessions / History", "Profiles / Calibration", "Settings", "Diagnostics"];
         Check(sections.Count == required.Length && required.All(t => sections.Any(s => s.Title == t)), "all roadmap sections present");
         Check(sections.Select(s => s.Id).Distinct().Count() == sections.Count, "unique ids");

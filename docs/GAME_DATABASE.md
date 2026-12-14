@@ -41,3 +41,7 @@ P33.09: integrate the offline reference reader into existing managed P33/P37/P35
 ## Incremental integration priority
 
 Run the existing database regression tests when the files are locally available; implement one compatible local reader/query over the existing SQLite projection, reuse it for trainer/quest/item/NPC sheets, and add cache/network only for missing fields. A complete class catalog or whole-game database is not a prerequisite for the first reference-assisted live slice. Preserve pack identity and scope, and do not silently treat an incompatible or reference-only snapshot as current eligibility. Follow MASTER_ROADMAP.md for scheduling; all planned coverage remains in the task catalog.
+
+## Grinding-profile references
+
+[Combat Profiles](COMBAT_PROFILES.md) defines activity configuration separate from calibration and observations. First supplemental NPC pack supplies canonical Juvenile Vuldren identity and selected facts. Profiles reference pack-scoped definitions across existing packs, resolved read-only by the existing SQLite projection/inspector; no copied NPC database, compatibility assumption or character state. Keep original packs immutable.

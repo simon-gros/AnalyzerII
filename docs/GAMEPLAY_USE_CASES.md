@@ -36,6 +36,7 @@ Status: researched design backlog, 2026-12-14. All cases below are planned, not 
 | UC28 | P16/P19/P32 | Personal activity comparison | Qualified gains, elapsed/active time, observed activity and zone context | Compare manual questing, fishing, gathering or dungeon sessions; coverage-adjusted rates | Compare two measured sessions without extrapolating unknown gaps | B |
 | UC29 | P39 | Collection-linked item watchlist | Observed item reference, collection or quest requirement and user goal | Explain potential relevance before manual disposal; no inferred ownership or automatic sale | Recognize a goal-linked item and confirm actual use or collection state | B |
 | UC30 | P38/P24 | Trade-currency recipe acquisition | Visible trade currency and vendor recipe offers, profession eligibility and contract evidence | Track budget and requirements for a user-selected recipe; compare confirmed costs | Observe vendor offer and manual purchase or turn-in; reconcile distinct currency | B |
+| UC31 | P17/P27/P16/P32/P33 | Profile-based manual grinding | Selected NPC/area and goal; qualified target/location, kills, gains and loot | Profile-specific measured rates, goal progress, comparison and sourced enemy sheet | Manual Juvenile Vuldren session; reconcile other targets, gaps and goal transition | A |
 
 ## Delivery and dependencies
 

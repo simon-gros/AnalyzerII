@@ -28,6 +28,7 @@ public static class Navigation
         new("cooldowns", "Cooldowns", "Combat", "P05", "Ability readiness, cooldown timers and priority order from replays.", Tool.Abilities, true),
         new("health", "Health", "Combat", "P06", "Entity health cards, trends and threshold alerts from replays.", Tool.Health, true),
         new("threat", "Threat", "Combat", "P07", "Party threat table, role trends and defensive advice from replays.", Tool.Threat, true),
+        new("combat", "Combat", "Combat", "P27", "Grinding profiles by enemy and area, manual goals, measured experience, gold and drops."),
         new("combat-analytics", "Combat Analytics", "Combat", "P17", "Damage, healing and encounter summaries."),
         new("maxdps", "MaxDPS", "Combat", "P31", "Target-dummy rotation trials and training feedback."),
         new("status-effects", "Status Effects", "Combat", "P20", "Buff, debuff and status-effect monitoring."),

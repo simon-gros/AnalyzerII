@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from build_database import build, query, query_entities, ROOT
+from grinding_profiles import inspect_profile
 
 PACK = ROOT / "packs" / "hunter-2026-12-12-v1.json"
 PID = "hunter-2026-12-12-v1"
@@ -50,6 +51,31 @@ class DatabaseTest(unittest.TestCase):
             self.assertFalse(query_entities(dbfile,pack_id,"quest","Skysight"))
             self.assertEqual(len(query_entities(dbfile,pack_id,"quest","Exploring the Alliance")),1)
             self.assertFalse(query_entities(dbfile,pack_id,"quest","Exploring the Alliance",15))
+
+    def test_grinding_profile_reference_resolution(self):
+        profile = ROOT/"grinding-profiles"/"thendal-grove-juvenile-vuldren-xp-3-to-4.json"
+        with tempfile.TemporaryDirectory() as td:
+            dbfile = Path(td)/"test.sqlite"
+            build(dbfile, sorted((ROOT/"packs").glob("*.json")))
+            result = inspect_profile(dbfile, profile)
+            self.assertEqual(result["target"]["provider_id"], 250873)
+            self.assertEqual(result["target"]["metadata"]["level_min"], 1)
+            self.assertEqual(result["area"]["name"], "Thendal Grove")
+            self.assertEqual(result["profile"]["goal"]["target_level"], 4)
+            self.assertIsNone(result["live_state"])
+            self.assertFalse(result["eligibility_verified"])
+            self.assertFalse(result["build_compatibility_verified"])
+            bad = json.loads(profile.read_text(encoding="utf-8"))
+            bad["target"]["key"] = "vuldren"
+            invalid = Path(td)/"invalid.json"
+            invalid.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                inspect_profile(dbfile, invalid)
+            bad = json.loads(profile.read_text(encoding="utf-8"))
+            bad["goal"]["target_level"] = 3
+            invalid.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                inspect_profile(dbfile, invalid)
 
     def test_wrong_edition_rejected(self):
         with tempfile.TemporaryDirectory() as td:

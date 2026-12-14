@@ -123,3 +123,7 @@ After each game update, review affected source facts and live profiles, mark sta
 ## Prepopulated definitions
 
 GAME_DATABASE.md implements the initial versioned reference projection for definition-level class and rank data. Future vetted packs add typed definitions and relationships. Actual character ownership, learned ranks, trainer offers, cooldown availability and other observed instance state remain in the canonical observation ledger. Every reference carries source/build/compatibility and explicit uncertainty.
+
+## Grinding activity context
+
+GrindingProfile is a versioned operator-selected activity definition referencing NPC definition, area/zone, suggested character context and goal. GrindSegment links profile revision to an observed session interval; only qualified observed events support attribution and outcome. Reuse existing Goal, NPC, Location, Observation and ledger contracts; no runtime ontology engine or external actions. See [Combat Profiles](COMBAT_PROFILES.md).

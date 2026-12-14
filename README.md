@@ -78,7 +78,7 @@ Receive configurable notifications for meaningful observed changes, such as a pr
 </tr>
 </table>
 
-Additional planned workflows include reputation, supply contracts, equipment comparison, campsite preparation, collections, personal match review and cross-character progression. Explore the [30 gameplay use cases](docs/GAMEPLAY_USE_CASES.md) for the full picture.
+Additional planned workflows include reputation, supply contracts, equipment comparison, campsite preparation, collections, personal match review and cross-character progression. Explore the [31 gameplay use cases](docs/GAMEPLAY_USE_CASES.md) for the full picture.
 
 <p align="center">
 <img src="docs/assets/dashboard-concept.svg" alt="Illustrative dashboard concept showing fictional experience, gold, loot, activity trends and contextual reminders" width="100%">
@@ -98,7 +98,7 @@ The goal is continuous analysis during play. Recording and replay support testin
 
 ## Knowledge that stays with you
 
-AnalyzerII already includes two curated, versioned reference packs. They can be used offline through the provided database builder, without running the game or contacting an online provider.
+AnalyzerII already includes three curated, versioned reference packs (Hunter, starting region, and a supplemental combat NPC reference). They can be used offline through the provided database builder, without running the game or contacting an online provider.
 
 <table>
 <tr>
@@ -199,3 +199,5 @@ After a Release build, run `build\native\analyzer-capture.exe --help` for the ca
 [Development history](https://github.com/simon-gros/AnalyzerII/commits/main/) · [Report an issue](https://github.com/simon-gros/AnalyzerII/issues)
 
 </div>
+
+**Planned Combat workspace:** [reusable grinding profiles](docs/COMBAT_PROFILES.md) for enemy NPCs, areas and manual experience/gold/item goals; first Thendal Grove reference profile is available offline. Live profile-driven statistics and same-window UI remain under development.

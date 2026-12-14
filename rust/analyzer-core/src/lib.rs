@@ -1,5 +1,7 @@
 #![forbid(unsafe_code)]
 
+pub mod frame;
+
 /// Parse a finite numeric observation; absent or invalid input is unknown.
 pub fn parse_measurement(input: &str) -> Option<f64> {
     input.parse::<f64>().ok().filter(|v| v.is_finite())

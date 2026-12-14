@@ -16,7 +16,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P00.02 | DONE - local Windows build and tests (Windows-only project, owner decision 2026-12-14) |
 | P00.03 | DONE - scripts/check.ps1 one-command checks, toolchain versions recorded |
 | P00.04 | DONE - Release/Debug artifact layout and artifacts/check report convention; CI not yet switched to the script (hosted runs unavailable, billing) |
-| P01–P09 | TODO |
+| P01.01 | DONE - frame descriptor, regions, bounds and ordering contract v1 (C++ and Rust, shared fixture) |
+| P01.02-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -68,8 +69,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P01.01: define the frame descriptor (BGRA8, dimensions, stride, frame ID, monotonic clock), region coordinates and safe bounds; reject overflow/truncation, with tests in each language that owns it. Then P01.02-P01.03. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P01.02: specify NDJSON observation and session events with schema examples and JSON validation; add compatibility and malformed-input tests in all languages. Reuse the frame_id/monotonic_ns semantics from docs/FRAME_CONTRACT.md. Then P01.03 replay. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P01.01 / main
+- State: DONE.
+- Changes and paths: frame contract v1 - include/analyzer/frame.hpp + src/native/frame.cpp (C++) and rust/analyzer-core/src/frame.rs (Rust): FrameDescriptor (frame_id, monotonic_ns, width, height, stride_bytes, format BGRA8=1), signed Region, ordered validation errors, frame-order check, bounds-checked region views. Limits: 16384 px per side, 1 GiB per frame, stride a multiple of 4 and >= width*4, buffer >= stride*height. Shared fixture tests/fixtures/frame_contract.tsv (45 cases incl. 32-bit overflow, truncation, negative and wrapped regions, id/timestamp regressions) read by tests/native/frame_tests.cpp (CTest native.frame) and Rust frame::tests. docs/FRAME_CONTRACT.md documents fields, units, check order, ownership and threading; linked from README and ARCHITECTURE. CMake now requires MSVC and builds every target with /W4 /WX /permissive- /utf-8. C# does not handle raw frames, so it has no frame code yet.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> all steps pass (CTest 2/2: native.snapshot, native.frame; cargo test 4 passed). frame-tests reports 45 cases; a temp fixture with one wrong expectation makes it exit 1.
+- Acceptance criteria evidence: invalid frames (format, size, stride, overflow, truncation) and regions (negative, empty, out of bounds, overflow) are rejected identically in C++ and Rust.
+- Risks / skipped tests / blockers: no C ABI yet (P01.04), so the two implementations are kept in step by the shared fixture rather than shared code. Hosted CI not run (billing).
+- Next unblocked task: P01.02.
 
 - Date / task ID / branch or commit: 2026-12-14 / P00.04 / main
 - State: DONE on Windows; Linux script NOT RUN; CI workflow unchanged.

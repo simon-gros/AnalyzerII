@@ -35,3 +35,4 @@ Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, in
 - [Agent instructions](AGENTS.md) — coding workflow and handoff requirements.
 - [Development status](docs/DEVELOPMENT_STATUS.md) — verified progress and next task.
 - [Architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md) — technical baseline.
+- [Frame contract](docs/FRAME_CONTRACT.md) — frame descriptor, regions, bounds and ordering rules.

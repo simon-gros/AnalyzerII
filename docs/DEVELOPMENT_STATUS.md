@@ -54,6 +54,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 2026-12-14: added P33 and docs/REFERENCE_DATA.md, with Wowhead-first edition-specific references, permitted data integration, identity resolution, source-specific drop rates, rarity, contextual tips and offline caching. Public database and tooltip documentation verified; unrestricted structured API/access rights not verified. Implementation and permitted integration validation pending. Billing exception preserved.
 
+2026-12-14: owner clarified P33 is targeted on-demand enrichment only, driven by OCR-observed item identities, not a bulk database collection project. Updated lookup triggers, cache/coalescing and acceptance tests; bulk dataset availability is not a development prerequisite. Actual item-level access and returned fields remain to be verified; no implementation claimed.
+
 ## Next task
 
 P00.02: run local toolchain builds and tests, record commands and results, and resolve genuine code defects. Do not investigate or retry billing-related GitHub Actions failures. After P00, begin P21.01/P21.02 and P30 experiment design early alongside foundation design. Preserve CI configuration; report hosted checks as not run (billing), not passed. If a local platform is unavailable, record that limitation without inventing results.

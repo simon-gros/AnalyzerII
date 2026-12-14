@@ -10,22 +10,23 @@ use crate::{
     pixels::{Anchor, Visible},
 };
 
+pub mod dashboard;
 pub mod tracking;
 
 pub const VERSION: u32 = 1;
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub enum Basis {
     Leader,
     Threshold,
     Unspecified,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub enum Relationship {
     SelfUnit,
     Party,
     Other,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub enum Role {
     Tank,
     Healer,

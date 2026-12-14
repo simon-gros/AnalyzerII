@@ -15,6 +15,7 @@
                     <Button Content="Profiles / Calibration..." Click="OnCalibration" HorizontalAlignment="Left" Margin="0,16,0,0" Padding="12,6" AutomationProperties.Name="Open profiles and calibration" />
                     <Button Content="Ability replay..." Click="OnAbilities" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open ability replay" />
                     <Button Content="Health replay..." Click="OnHealth" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open health replay" />
+                    <Button Content="Threat replay..." Click="OnThreat" HorizontalAlignment="Left" Margin="0,8,0,0" Padding="12,6" AutomationProperties.Name="Open threat replay" />
                 </StackPanel>
             </Border>
         </StackPanel>

@@ -92,6 +92,10 @@ analyzer_status analyzer_profile_resolve(uint32_t abi_version, const char* reque
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);
 
+/* Pure offline threat replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
+analyzer_status analyzer_threat_replay(uint32_t abi_version, const char* request, size_t request_len,
+                                        char* buffer, size_t buffer_len, size_t* out_len);
+
 /* Test hook: panics inside the library to prove containment. Returns ANALYZER_ERR_PANIC and
  * poisons session (if not NULL): later calls on it return ANALYZER_ERR_INVALID_STATE. */
 analyzer_status analyzer_debug_panic(analyzer_session* session);

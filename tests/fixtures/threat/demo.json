@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "metric": "Raw",
+  "watch": "TankMargin",
+  "low": "50",
+  "reset": "150",
+  "minScoreBp": 9000,
+  "staleMs": 1250,
+  "roster": [
+    {
+      "id": "unit.a",
+      "role": "Tank",
+      "relationship": "SelfUnit",
+      "scoreBp": 9700
+    },
+    {
+      "id": "unit.b",
+      "role": "Damage",
+      "relationship": "Party",
+      "scoreBp": 9700
+    },
+    {
+      "id": "unit.c",
+      "role": "Healer",
+      "relationship": "Party",
+      "scoreBp": 9700
+    }
+  ],
+  "ticks": [
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1200",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1140",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1080",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1040",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.a",
+          "raw": "990",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1070",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1120",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.a",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1190",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.b",
+      "ageMs": 450,
+      "basis": "Unspecified",
+      "rows": []
+    },
+    {
+      "target": "focus.b",
+      "ageMs": 850,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1090",
+          "labelBp": 4500,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.b",
+      "ageMs": 1250,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1040",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.b",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1010",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    },
+    {
+      "target": "focus.b",
+      "ageMs": 30,
+      "basis": "Unspecified",
+      "rows": [
+        {
+          "id": "unit.a",
+          "raw": "1170",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 1,
+          "rank": 1
+        },
+        {
+          "id": "unit.b",
+          "raw": "1000",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 2,
+          "rank": 2
+        },
+        {
+          "id": "unit.c",
+          "raw": "700",
+          "labelBp": 9600,
+          "metricBp": 9800,
+          "position": 3,
+          "rank": 3
+        }
+      ]
+    }
+  ]
+}

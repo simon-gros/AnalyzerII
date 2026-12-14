@@ -10,13 +10,13 @@ pub struct Assignment<'a> {
     /// Confidence in this configured association, in basis points.
     pub score_bp: u16,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub enum Metric {
     Raw,
     LeaderPercent,
     ThresholdPercent,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 pub enum Watch {
     TankValue,
     TankMargin,

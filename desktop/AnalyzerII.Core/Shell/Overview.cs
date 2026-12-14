@@ -23,12 +23,13 @@ public sealed record OverviewTile(string Id, string Title, string? Value, string
 /// <summary>
 /// One rate series sampled once per minute. A null point is a gap (no valid observation), not zero.
 /// </summary>
-public sealed record RateSeries(string Id, string Label, string Unit, double?[] Points)
+public sealed record RateSeries(string Id, string Label, string Unit, double?[] Points, string?[]? ExactLabels = null)
 {
     // The sub-basis-point marker is a plotting position, not a measured midpoint.
     public string PointLabel(int index, IFormatProvider culture) => Points[index] switch
     {
         null => "no data (gap)",
+        _ when ExactLabels?[index] is string label => label + " " + Unit,
         double v when Unit == "HP %" && v is > 0 and < 0.01 => "<" + 0.01.ToString("0.00", culture) + " HP %",
         double v => v.ToString(Unit == "HP %" ? "0.##" : "N1", culture) + " " + Unit
     };
@@ -171,6 +172,7 @@ public static class ChartScale
     /// <summary>Compact axis label: 42000 -> 42k, 1500000 -> 1.5M. Uses the current culture by default.</summary>
     public static string Label(double value, IFormatProvider? culture = null) => Math.Abs(value) switch
     {
+        > 0 and < 0.1 or >= 1_000_000_000 => string.Format(culture, "{0:0.#E+0}", value),
         >= 1_000_000 => string.Format(culture, "{0:0.#}M", value / 1_000_000),
         >= 1_000 => string.Format(culture, "{0:0.#}k", value / 1_000),
         _ => string.Format(culture, "{0:0.#}", value),

@@ -11,6 +11,7 @@ public partial class ThreatWindow : Window
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private ThreatFrame[] frames = [];
     private int index;
+    private ThreatReplay? loaded;
 
     public ThreatWindow()
     {
@@ -48,6 +49,11 @@ public partial class ThreatWindow : Window
         };
         Advice.Text = f.Advice ?? "No new recommendation";
         Rows.ItemsSource = f.Rows;
+        if (loaded is null) return;
+        var history = ThreatHistory.Build(loaded, index);
+        History.Chart = history.Chart;
+        HistoryNote.Text = "Individual readings, not the warning margin. Gaps indicate missing or unqualified evidence."
+            + (history.Omitted > 0 ? $" {history.Omitted} more traces omitted." : "");
     }
 
     private async void Demo(object sender, RoutedEventArgs e) =>
@@ -63,6 +69,9 @@ public partial class ThreatWindow : Window
         Pause();
         Controls.IsEnabled = false;
         Transport.IsEnabled = false;
+        loaded = null;
+        History.Chart = null;
+        HistoryNote.Text = "";
         frames = [];
         Rows.ItemsSource = null;
         ContextLabel.Text = RuleLabel.Text = Advice.Text = Clock.Text = "";
@@ -78,6 +87,7 @@ public partial class ThreatWindow : Window
                 stream.ReadExactly(bytes);
                 return ThreatReplay.Load(bytes);
             });
+            loaded = replay;
             frames = replay.Frames;
             RuleLabel.Text = replay.RuleText;
             Transport.IsEnabled = frames.Length > 1;

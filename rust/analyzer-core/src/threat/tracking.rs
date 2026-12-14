@@ -48,6 +48,8 @@ pub enum Missing {
 #[derive(Debug)]
 pub struct Association {
     pub score_bp: Option<u16>,
+    /// Qualified current observation, including the first point before a direction exists.
+    pub metric_valid: bool,
     pub trend: Option<Ordering>,
 }
 #[derive(Debug)]
@@ -209,6 +211,7 @@ impl<'a> Tracker<'a> {
             row.role = None;
             let mut association = Association {
                 score_bp: None,
+                metric_valid: false,
                 trend: None,
             };
             if let Some(label) = row.entity
@@ -222,6 +225,7 @@ impl<'a> Tracker<'a> {
                     row.relationship = Some(a.relationship);
                     row.role = a.role;
                     if let Some(value) = self.rule.value(row, meter.basis) {
+                        association.metric_valid = true;
                         association.trend = self.values.get(label.value).map(|old| value.cmp(old));
                         values.insert(a.id, value);
                     }

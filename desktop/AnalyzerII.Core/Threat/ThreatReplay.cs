@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace AnalyzerII.Core.Threat;
 
 public sealed record ThreatRow(int Position, uint? Rank, string? Id, string? Role, string? Relationship,
-    int? ScoreBp, int? MetricBp, string? Raw, string? Percent, string? Trend)
+    int? ScoreBp, int? MetricBp, string? Raw, string? Percent, string? Trend, string? ChartValue = null)
 {
     public string PercentText => Percent is null ? "-" : Percent + "%";
     public string Association => Score(ScoreBp);

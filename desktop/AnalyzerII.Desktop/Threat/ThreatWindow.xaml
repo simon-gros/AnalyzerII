@@ -1,7 +1,8 @@
 <Window x:Class="AnalyzerII.Desktop.Threat.ThreatWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="AnalyzerII - Threat replay" Width="1080" Height="580" MinWidth="720" MinHeight="490"
+    xmlns:local="clr-namespace:AnalyzerII.Desktop"
+    Title="AnalyzerII - Threat replay" Width="1110" Height="880" MinWidth="720" MinHeight="490"
     WindowStartupLocation="CenterOwner" Style="{StaticResource Ui.Window}">
     <Window.Resources>
         <Style TargetType="Button" BasedOn="{StaticResource Ui.Button}"><Setter Property="Padding" Value="12,6"/><Setter Property="Margin" Value="0,0,8,4"/></Style>
@@ -29,38 +30,49 @@
             </Border>
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="Slot = screen order. Rank = printed rank. Scores describe association and metric evidence, not probabilities. Suggestions only; no actions." Foreground="{DynamicResource Ui.Muted}" Margin="0,12,0,0" TextWrapping="Wrap"/>
-        <ListView x:Name="Rows" Background="{DynamicResource Ui.Surface}" Foreground="{DynamicResource Ui.Ink}" BorderThickness="0" AutomationProperties.Name="Party threat rows">
-            <ListView.ItemContainerStyle>
-                <Style TargetType="ListViewItem">
-                    <Setter Property="Foreground" Value="{DynamicResource Ui.Ink}"/>
-                    <Setter Property="AutomationProperties.Name" Value="{Binding Id, TargetNullValue=Unidentified entity}"/>
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="ListViewItem">
-                                <Border x:Name="Row" BorderThickness="2" BorderBrush="Transparent" Padding="0,10" Background="Transparent">
-                                    <GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Ui.Raised}"/></Trigger>
-                                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Ui.Focus}"/></Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.View><GridView AllowsColumnReorder="False">
-                <GridViewColumn Header="Slot" Width="48" DisplayMemberBinding="{Binding Position}"/>
-                <GridViewColumn Header="Rank" Width="55" DisplayMemberBinding="{Binding Rank, TargetNullValue=-}"/>
-                <GridViewColumn Header="Entity" Width="145" DisplayMemberBinding="{Binding Id, TargetNullValue=Unknown}"/>
-                <GridViewColumn Header="Relation" Width="98" DisplayMemberBinding="{Binding Relationship, TargetNullValue=Unknown}"/>
-                <GridViewColumn Header="Role" Width="94" DisplayMemberBinding="{Binding Role, TargetNullValue=Unknown}"/>
-                <GridViewColumn Header="Assoc. score" Width="104" DisplayMemberBinding="{Binding Association}"/>
-                <GridViewColumn Header="Raw" Width="115" DisplayMemberBinding="{Binding Raw, TargetNullValue=-}"/>
-                <GridViewColumn Header="Percent" Width="105" DisplayMemberBinding="{Binding PercentText}"/>
-                <GridViewColumn Header="Metric score" Width="106" DisplayMemberBinding="{Binding Quality}"/>
-                <GridViewColumn Header="Trend" Width="95" DisplayMemberBinding="{Binding Trend, TargetNullValue=Unknown}"/>
-            </GridView></ListView.View>
-        </ListView>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <ListView x:Name="Rows" MaxHeight="245" Background="{DynamicResource Ui.Surface}" Foreground="{DynamicResource Ui.Ink}" BorderThickness="0" AutomationProperties.Name="Party threat rows">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="Foreground" Value="{DynamicResource Ui.Ink}"/>
+                            <Setter Property="AutomationProperties.Name" Value="{Binding Id, TargetNullValue=Unidentified entity}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListViewItem">
+                                        <Border x:Name="Row" BorderThickness="2" BorderBrush="Transparent" Padding="0,10" Background="Transparent">
+                                            <GridViewRowPresenter Content="{TemplateBinding Content}" Columns="{Binding View.Columns, RelativeSource={RelativeSource AncestorType=ListView}}"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsSelected" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Ui.Raised}"/></Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Ui.Focus}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.View><GridView AllowsColumnReorder="False">
+                        <GridViewColumn Header="Slot" Width="48" DisplayMemberBinding="{Binding Position}"/>
+                        <GridViewColumn Header="Rank" Width="55" DisplayMemberBinding="{Binding Rank, TargetNullValue=-}"/>
+                        <GridViewColumn Header="Entity" Width="145" DisplayMemberBinding="{Binding Id, TargetNullValue=Unknown}"/>
+                        <GridViewColumn Header="Relation" Width="98" DisplayMemberBinding="{Binding Relationship, TargetNullValue=Unknown}"/>
+                        <GridViewColumn Header="Role" Width="94" DisplayMemberBinding="{Binding Role, TargetNullValue=Unknown}"/>
+                        <GridViewColumn Header="Assoc. score" Width="104" DisplayMemberBinding="{Binding Association}"/>
+                        <GridViewColumn Header="Raw" Width="115" DisplayMemberBinding="{Binding Raw, TargetNullValue=-}"/>
+                        <GridViewColumn Header="Percent" Width="105" DisplayMemberBinding="{Binding PercentText}"/>
+                        <GridViewColumn Header="Metric score" Width="106" DisplayMemberBinding="{Binding Quality}"/>
+                        <GridViewColumn Header="Trend" Width="95" DisplayMemberBinding="{Binding Trend, TargetNullValue=Unknown}"/>
+                    </GridView></ListView.View>
+                </ListView>
+                <Border Style="{StaticResource Ui.Card}" Padding="16,12" Margin="0,14,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Party threat by role  /  Last 30 seconds on this target" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="HistoryNote" Foreground="{DynamicResource Ui.Muted}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                        <local:RateChartView x:Name="History" MinHeight="250" EmptyName="Party threat" EmptyText="No qualified party history for this target."/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
     </DockPanel>
 </Window>

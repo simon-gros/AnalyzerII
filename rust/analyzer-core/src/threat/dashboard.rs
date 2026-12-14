@@ -138,6 +138,18 @@ fn frame(t: &Tick, i: usize, tracker: &mut Tracker<'_>) -> Result<Value, Invalid
                 .zip(&t.rows);
             result["rows"] = Value::Array(
                 rows.map(|((row, association), input)| {
+                    // Keep original decimal precision; the display must not reconstruct
+                    // missing values or substitute a different percentage basis.
+                    let chart_value = if association.metric_valid {
+                        match report.rule.metric {
+                            Metric::Raw => input.raw.as_deref(),
+                            Metric::LeaderPercent | Metric::ThresholdPercent => {
+                                input.percent.as_deref()
+                            }
+                        }
+                    } else {
+                        None
+                    };
                     let trend = association.trend.map(|v| match v {
                         Ordering::Greater => "Rising",
                         Ordering::Less => "Falling",
@@ -147,7 +159,8 @@ fn frame(t: &Tick, i: usize, tracker: &mut Tracker<'_>) -> Result<Value, Invalid
                         "position": row.position, "rank": input.rank, "id": input.id,
                         "role": row.role, "relationship": row.relationship,
                         "scoreBp": association.score_bp, "metricBp": input.metric_bp,
-                        "raw": input.raw, "percent": input.percent, "trend": trend
+                        "raw": input.raw, "percent": input.percent, "trend": trend,
+                        "chartValue": chart_value
                     })
                 })
                 .collect(),

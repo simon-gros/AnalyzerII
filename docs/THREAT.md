@@ -41,3 +41,9 @@ Pass synchronous synthetic frames serially to `tick`: monotonic time in nanoseco
 - Only a new warning for a qualified self tank can queue. A party tank can receive panel advice but cannot authorize a self-only trial. `Report::low_now` distinguishes an actual low value from a warning latched in the reset gap.
 - Confirmation requires a new frame, uninterrupted warning on the same target, still-low metric and renewed readiness. Loss of eligibility cancels rather than retries. A target change or stale gap cannot confirm an earlier request. A valid cooldown transition outside a warning still rearms the simulator for a later readiness cycle.
 - Results use the ability simulator's `Step` and `Outcome`. `PolicyBlocked` means the threat condition was not eligible. Expiry wins at the deadline. Stop or clock regression terminates the trial. Synthetic success is not evidence that an external action occurred.
+
+## Party history (P08.05)
+
+The offline replay panel charts the last 60 half-second ticks on the current target. Each trace follows a stable ID, configured role and self/party relationship, independent of screen slot or rank. Up to six traces are shown, tank first and then by first appearance. Additional traces are counted. A changed or unknown target breaks history. Missing, stale, unqualified and wrong-basis readings leave gaps. Zero remains a valid observation.
+
+The chart shows individual threat values, not the warning margin. All traces use one metric: raw threat, leader percentage (0-100), or threshold percentage (may exceed 100). Only plotting uses floating point; the readout retains the input decimal string. Toggle series in the legend and inspect points with the mouse or Left/Right, Home and End. Warning evaluation stays in Rust.

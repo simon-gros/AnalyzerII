@@ -54,7 +54,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P08.03 | DONE (shell scope) - grouped sidebar for all 19 views with honest planned states, session bar, profile selector, disabled P34 character selector, remembered view/profile; live status waits for P08.06 session wiring |
 | P08.04 | DONE (no-session and sample scope) - Overview cards for 14 metrics with provenance labels, always-visible data-source banner, opt-in deterministic sample mode (never persisted), P32 layered rate chart with independent axes, gaps, legend toggles and keyboard readout, activity timeline; live/replay data waits for P08.06 and the metric phases |
 | P08.05 | IN PROGRESS - event log, sortable ability tiles, rolling health chart, party threat history, alert configuration and masked offline capture preview done; fishing panels pending P13 |
-| P08.06 | IN PROGRESS - offline health demo lifecycle, Overview integration, derived JSON/CSV export and explicit WGC window status done; live preview, tray, notifications and P34 integration open |
+| P08.06 | IN PROGRESS - offline health demo lifecycle, Overview integration, derived JSON/CSV export and WGC status with opt-in live region preview done; tray, notifications and P34 integration open |
 | P08.07-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
@@ -109,7 +109,7 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P08.06: integrate optional masked live preview with the pinned WGC source. Keep P08.05 fishing ledger/rates pending P13 and live preview pending session integration. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P08.06: connect profile-calibrated OCR preview to the explicitly selected live region, keeping uncertain results unknown. Keep P08.05 fishing ledger/rates pending P13. Keep P03 representative acceptance open; see docs/OCR.md. Prefer verified PP-OCRv6 Medium for accuracy. Keep remaining P02 checks open for acceptance (other DPI, multi-monitor, soak); rerun the soak now that the WGC shutdown stall is fixed. In parallel, as the roadmap allows: P21.01/P21.02 reuse audit and interface design, P35.01-P35.03 class evidence/knowledge contracts on top of docs/EVENTS.md, and P30 experiment design. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## P04 gate review (2026-12-14)
 
 - Profiles validate: Rust `Profile::parse`/`resolve` with Draft-07 schema for editors; every tracked profile resolves (test `tracked_profiles_resolve_with_detectors_disabled`); merged result always revalidated.
@@ -119,6 +119,9 @@ P08.06: integrate optional masked live preview with the pinned WGC source. Keep 
 - Not covered: live capture as an editor source (P08 session wiring); anchor colour guard measured on the real client (P03 guarded evaluation); hosted CI not run (billing).
 
 ## Handoff log
+
+- 2026-12-14 / P08.06 (live region preview) / main: WGC monitor supports opt-in physical pixel crops, hidden by default. See CAPTURE.md. Next: calibrated OCR preview.
+- scripts/check.ps1 Release passed all eight stages including 87 shell checks (17 new). WPF against a second AnalyzerII window verified 320 x 180 display, hide, invalid bounds, edits, navigation, collapse, source resize, manual restart and Stop. Hosted CI not run (billing).
 
 - 2026-12-14 / P08.06 (live window status) / main: explicit PID selection and WGC delivery status in Overview. No images delivered to WPF, disk recording, OCR, network or character status inference. Next: opt-in masked live preview.
 - scripts/check.ps1 Release passed all eight stages including 70 shell checks (20 new) and native CLI invalid PID cases. WPF automation against a second synthetic AnalyzerII window verified WGC active, demo lockout, Stop, manual restart, window closure and capture helper exit on shell shutdown. Hosted CI not run (billing).

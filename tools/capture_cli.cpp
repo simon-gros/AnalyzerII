@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <fstream>
 #include <limits>
+#include <fcntl.h>
+#include <io.h>
 #include <thread>
 
 namespace analyzer::cli {
@@ -141,18 +143,43 @@ int monitor(unsigned pid) {
     auto backend = WgcCaptureBackend::open(handle);
     if (!backend) return fail("unavailable");
     std::uint64_t last = 0;
+    int request = 'p';
     do {
+        Region region{0, 0, 1, 1};
+        int expected_width = 0, expected_height = 0;
+        if (request == 'r') {
+            if (!(std::cin >> expected_width >> expected_height >> region.x >> region.y >> region.width >> region.height)
+                || std::cin.get() != '\n' || expected_width <= 0 || expected_height <= 0
+                || expected_width > 16384 || expected_height > 16384 || region.x < 0 || region.y < 0
+                || region.width <= 0 || region.height <= 0 || region.width > 1920 || region.height > 1080
+                || region.x > expected_width - region.width || region.y > expected_height - region.height)
+                return fail("invalid");
+            if (_setmode(_fileno(stdout), _O_BINARY) == -1) return fail("unavailable");
+        }
         if (auto error = check(); !error.empty()) return fail(error);
         auto size = (*backend)->client_size();
         if (!size) return fail("unavailable");
-        // Request a single client pixel to verify delivery. No image leaves this process.
-        auto frame = (*backend)->grab({0, 0, 1, 1});
+        const auto matches_size = [&](const ClientSize& actual) {
+            return actual.width == static_cast<unsigned>(expected_width) && actual.height == static_cast<unsigned>(expected_height);
+        };
+        if (request == 'r' && !matches_size(*size)) return fail("resized");
+        auto frame = (*backend)->grab(region);
         if (auto error = check(); !error.empty()) return fail(error);
         if (!frame) return fail("unavailable");
         auto id = frame->descriptor.frame_id;
+        if (request == 'r') {
+            const auto after = (*backend)->client_size();
+            if (!after || !matches_size(*after)) return fail("resized");
+            const auto bytes = static_cast<std::size_t>(region.width) * region.height * 4;
+            if (frame->pixels.size() != bytes) return fail("unavailable");
+            std::cout << "v1 crop " << region.width << ' ' << region.height << '\n';
+            std::cout.write(reinterpret_cast<const char*>(frame->pixels.data()), static_cast<std::streamsize>(bytes));
+        }
         std::cout << (id == last ? "v1 unchanged " : "v1 frame ") << size->width << ' ' << size->height << std::endl;
+        if (!std::cout) return 1;
         last = id;
-    } while (std::cin.get() == 'p');
+        request = std::cin.get();
+    } while (request == 'p' || request == 'r');
     return 0;
 }
 

@@ -47,6 +47,8 @@ public sealed partial class ShellViewModel
     private void Transition(ReplayPhase next)
     {
         Phase = next;
+        if (!CanPreview) HidePreview();
+        Raise(nameof(CanPreview));
         Raise(nameof(Phase));
         Raise(nameof(SessionState));
         Raise(nameof(SessionDetail));

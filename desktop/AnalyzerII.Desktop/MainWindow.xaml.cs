@@ -87,6 +87,10 @@ public partial class MainWindow : Window
 
     internal void ReportSave(string? problem) => Report(problem);
 
+    private void CoverLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.HidePreview();
+    private void ShowLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.RevealRegion(
+        LiveX.Text, LiveY.Text, LiveWidth.Text, LiveHeight.Text);
+
     private async void ExportMetrics(object sender, RoutedEventArgs e)
     {
         if (DataContext is not ShellViewModel shell || shell.Snapshot() is not ReplayExport snapshot) return;

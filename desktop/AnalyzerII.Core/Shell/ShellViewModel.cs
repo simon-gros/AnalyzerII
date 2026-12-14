@@ -76,6 +76,7 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         {
             // Ignore null (a list clearing its selection) and anything outside the catalog.
             if (closed || value is null || !Sections.Contains(value) || !Set(ref selectedSection, value)) return;
+            HidePreview();
             OpenSection.Refresh();
             memory.Remember(value.Id, selectedProfile);
         }

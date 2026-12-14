@@ -46,12 +46,14 @@ internal static class ShellTests
 
     private sealed class Monitor : IWindowMonitor
     {
+        public Func<LiveCrop?> Crop = null!;
         public uint Pid;
         public CancellationToken Stop;
         public Action<WindowStatus> Report = null!;
         public TaskCompletionSource Done = null!;
-        public Task RunAsync(uint pid, Action<WindowStatus> report, CancellationToken stop)
+        public Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop)
         {
+            Crop = getCrop;
             Pid = pid;
             Stop = stop;
             Report = report;
@@ -222,6 +224,37 @@ internal static class ShellTests
         Check(live.Overview.Tiles.All(t => t.Value == null), "no fabricated game metrics");
         monitor.Report(WindowStatus.Parse("v1 unchanged 800 600")); ui.Take()();
         Check(live.SessionDetail.Contains("unchanged"), "duplicate frame not new");
+        Check(live.CanPreview && monitor.Crop() == null, "WGC starts masked");
+        live.RevealRegion("799", "599", "2", "1");
+        Check(monitor.Crop() == null && live.Preview == null, "no clipping at client edge");
+        live.RevealRegion("799", "599", "1", "1");
+        var crop = monitor.Crop()!;
+        Check(crop.Request == "r 800 600 799 599 1 1\n", "exact crop wire coordinates");
+        Check(LiveCrop.Create("0", "0", "1921", "1", 3840, 2160) == null && LiveCrop.Create("0", "0", "1", "1081", 3840, 2160) == null, "crop budget");
+        WindowStatus Decode(string bytes, LiveCrop? request) => LiveCrop.ReadAsync(
+            new MemoryStream(System.Text.Encoding.Latin1.GetBytes(bytes)), request, default).GetAwaiter().GetResult();
+        var packet = "v1 crop 1 1\n\0\n\r\u00ffv1 unchanged 800 600\n";
+        var cropped = Decode(packet, crop);
+        Check(cropped.Pixels is [0, 10, 13, 255] && cropped.Crop == crop, "binary payload preserves newlines and alpha");
+        Check(!Decode(packet, null).Receiving, "no unsolicited pixels");
+        Check(Decode("v1 frame 800 600\r\n", null).Width == 800, "status CRLF compatibility");
+        foreach (var bad in new[] { "v1 frame 800 600\n", "v1 crop 1 1\nabc", "v1 crop 2 1\n", packet.Replace("800", "801"), new string('x', 65) })
+        {
+            try { Decode(bad, crop); Check(false, "malformed crop accepted"); }
+            catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { Check(true, "malformed crop rejected"); }
+        }
+        monitor.Report(cropped);
+        Check(monitor.Crop() == null, "only one image queued for dispatcher");
+        live.HidePreview(); live.RevealRegion("799", "599", "1", "1"); ui.Take()();
+        Check(live.Preview == null && monitor.Crop() != crop, "same rectangle needs fresh authorization after hide");
+        monitor.Report(Decode(packet, monitor.Crop())); ui.Take()();
+        Check(live.Preview?.Pixels is [0, 10, 13, 255], "unchanged frame can supply new crop");
+        live.SelectedSection = Navigation.Find("settings");
+        Check(live.Preview == null && monitor.Crop() == null, "navigation revokes preview");
+        live.SelectedSection = Navigation.Find("overview");
+        live.RevealRegion("0", "0", "1", "1");
+        monitor.Report(WindowStatus.Parse("v1 frame 801 600")); ui.Take()();
+        Check(live.Preview == null && monitor.Crop() == null, "resize revokes old coordinates");
         monitor.Report(WindowStatus.Parse("v1 lost")); monitor.Done.SetResult(); ui.Take()();
         Check(live.Phase == ReplayPhase.Disconnected && live.SessionDetail.Contains("closed") && live.StartMonitor.CanExecute(null), "explicit restart after loss");
         live.StartMonitor.Execute(null);

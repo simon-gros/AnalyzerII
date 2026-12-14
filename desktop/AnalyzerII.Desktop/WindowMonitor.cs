@@ -7,7 +7,7 @@ namespace AnalyzerII.Desktop;
 
 internal sealed class WindowMonitor : IWindowMonitor
 {
-    public Task RunAsync(uint pid, Action<WindowStatus> report, CancellationToken stop) => Task.Run(async () =>
+    public Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop) => Task.Run(async () =>
     {
         var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "analyzer-capture.exe"))
         {
@@ -16,15 +16,16 @@ internal sealed class WindowMonitor : IWindowMonitor
         start.ArgumentList.Add("monitor-v1");
         start.ArgumentList.Add(pid.ToString(CultureInfo.InvariantCulture));
         using var child = Process.Start(start) ?? throw new IOException();
+        using var output = new BufferedStream(child.StandardOutput.BaseStream);
         try
         {
             while (true)
             {
                 stop.ThrowIfCancellationRequested();
-                child.StandardInput.BaseStream.WriteByte((byte)'p');
+                var crop = getCrop();
+                child.StandardInput.BaseStream.Write(System.Text.Encoding.ASCII.GetBytes(crop?.Request ?? "p"));
                 child.StandardInput.BaseStream.Flush();
-                var line = await child.StandardOutput.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(6), stop);
-                var status = WindowStatus.Parse(line);
+                var status = await LiveCrop.ReadAsync(output, crop, stop).WaitAsync(TimeSpan.FromSeconds(6), stop);
                 report(status);
                 if (!status.Receiving) break;
                 await Task.Delay(500, stop);
@@ -36,4 +37,18 @@ internal sealed class WindowMonitor : IWindowMonitor
             if (!child.WaitForExit(2500)) child.Kill();
         }
     }, stop);
+}
+
+internal sealed class LiveBitmap : System.Windows.Data.IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (value is not WindowStatus { Crop: { Region: var region }, Pixels: byte[] pixels }) return null;
+        var image = System.Windows.Media.Imaging.BitmapSource.Create(region.Width, region.Height, 96, 96,
+            System.Windows.Media.PixelFormats.Bgra32, null, pixels, region.Width * 4);
+        image.Freeze();
+        return image;
+    }
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

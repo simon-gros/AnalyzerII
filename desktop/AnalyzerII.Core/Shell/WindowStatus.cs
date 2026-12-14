@@ -4,24 +4,29 @@ namespace AnalyzerII.Core.Shell;
 
 public interface IWindowMonitor
 {
-    Task RunAsync(uint pid, Action<WindowStatus> report, CancellationToken stop);
+    Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop);
 }
 
 public sealed record WindowStatus(bool Receiving, string Detail)
 {
+    public int Width { get; init; }
+    public int Height { get; init; }
+    public LiveCrop? Crop { get; init; }
+    public byte[]? Pixels { get; init; }
     public static WindowStatus Parse(string? line)
     {
         static bool Dimension(string s, out int n) => int.TryParse(s, NumberStyles.None, CultureInfo.InvariantCulture, out n)
             && n is > 0 and <= 16384;
         if (line?.Split(' ') is ["v1", "frame" or "unchanged", var w, var h] parts
             && Dimension(w, out var width) && Dimension(h, out var height))
-            return new(true, $"{width} x {height} px - {(parts[1] == "frame" ? "new frame" : "unchanged")}");
+            return new(true, $"{width} x {height} px - {(parts[1] == "frame" ? "new frame" : "unchanged")}") { Width = width, Height = height };
         return new(false, line switch
         {
             "v1 ambiguous" => "Multiple windows for this PID",
             "v1 missing" => "No selectable window",
             "v1 minimized" => "Restore window and retry",
             "v1 hidden" => "Window hidden or empty",
+            "v1 resized" => "Window resized - restart capture",
             "v1 lost" => "Selected window closed",
             _ => "WGC unavailable or timed out"
         });
@@ -50,7 +55,7 @@ public sealed partial class ShellViewModel
         var job = monitoring = new CancellationTokenSource();
         var token = job.Token;
         windowDetail = "Waiting for WGC";
-        Overview = Shell.Overview.Empty with { Banner = "WGC status only. No recording, OCR, game connectivity checks or actions." };
+        Overview = Shell.Overview.Empty with { Banner = "WGC selected. Preview requires a region. No recording, OCR, game connectivity checks or actions." };
         Transition(ReplayPhase.Connecting);
         _ = ObserveAsync();
 
@@ -59,12 +64,22 @@ public sealed partial class ShellViewModel
             WindowStatus? failure = null;
             try
             {
-                await monitor!.RunAsync(pid, status =>
+                var pending = 0;
+                LiveCrop? NextCrop()
+                {
+                    var crop = requestedCrop;
+                    return token.IsCancellationRequested || Volatile.Read(ref pending) != 0 ? null : crop;
+                }
+                await monitor!.RunAsync(pid, NextCrop, status =>
                 {
                     if (!status.Receiving) { failure = status; return; }
+                    if (status.Pixels != null) Interlocked.Exchange(ref pending, 1);
                     ui.Post(() =>
                     {
-                        if (closed || monitoring != job || windowDetail == status.Detail) return;
+                        if (status.Pixels != null) Interlocked.Exchange(ref pending, 0);
+                        if (closed || monitoring != job) return;
+                        AcceptPreview(status);
+                        if (windowDetail == status.Detail) return;
                         windowDetail = status.Detail;
                         if (Phase == ReplayPhase.Connecting) Transition(ReplayPhase.Monitoring);
                         else Raise(nameof(SessionDetail));

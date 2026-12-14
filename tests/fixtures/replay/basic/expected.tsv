@@ -1,0 +1,6 @@
+# frame_id	monotonic_ns	width	height	fnv1a64 of BGRA8 top-down pixels (computed by tools/FixtureGen, not by the decoder)
+1	0	5	3	57fea814d3ca1bca
+2	33333333	5	3	0d37608523cf7657
+3	66666666	5	3	ae2449050687e468
+5	66666666	5	3	aa401466cc64bf85
+6	200000000	6	2	9b63aa42f11e0c16

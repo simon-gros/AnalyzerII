@@ -62,6 +62,8 @@ dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 ```
 
+Replay a fixture directory with `build\native\analyzer-replay.exe tests\fixtures\replay\basic`; regenerate synthetic replay fixtures with `dotnet run --project tools/FixtureGen -- tests/fixtures/replay/basic` (see [Offline replay](REPLAY.md)).
+
 The desktop shell is idle and does not attach to any external application. No OCR models or runtime third-party packages are required for this initial scaffold.
 
 ## Workflow

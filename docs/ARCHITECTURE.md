@@ -34,6 +34,7 @@ The first development baseline contains independent language smoke tests and a m
 
 - Frames and regions follow the versioned [frame contract](FRAME_CONTRACT.md), shared by C++ and Rust.
 - Observation and session events follow the versioned [event stream contract](EVENTS.md): NDJSON produced by Rust and consumed by C#.
+- [Offline replay](REPLAY.md) produces contract-valid frames from synthetic BMP fixtures on a virtual clock, with no capture device or OCR model.
 - Prefer versioned, explicit records and stable identifiers. Use timestamps and units; distinguish measured values, estimates and unavailable observations.
 - Native/Rust interoperability should use a narrowly scoped, versioned C ABI with documented buffer ownership, error codes, lifetime and threading guarantees. Introduce interop tests before enabling it.
 - A managed process boundary using versioned NDJSON is an initial integration option. Keep diagnostics separate from machine-readable stdout.

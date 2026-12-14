@@ -10,3 +10,6 @@
 *.ps1 text eol=crlf
 tests/fixtures/** text eol=lf -whitespace
 *.ndjson text eol=lf
+# Must follow the fixtures rule so images are never treated as text.
+*.bmp binary
+*.png binary

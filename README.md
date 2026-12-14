@@ -37,3 +37,4 @@ Dynamic interface discovery, capture/OCR, cooldowns, health, threat, fishing, in
 - [Architecture](docs/ARCHITECTURE.md) and [development guide](docs/DEVELOPMENT.md) — technical baseline.
 - [Frame contract](docs/FRAME_CONTRACT.md) — frame descriptor, regions, bounds and ordering rules.
 - [Event stream contract](docs/EVENTS.md) — NDJSON observation and session events, strict validation and stream rules.
+- [Offline replay](docs/REPLAY.md) — replay manifests, BMP decoding and deterministic playback.

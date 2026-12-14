@@ -18,7 +18,8 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 | P00.04 | DONE - Release/Debug artifact layout and artifacts/check report convention; CI not yet switched to the script (hosted runs unavailable, billing) |
 | P01.01 | DONE - frame descriptor, regions, bounds and ordering contract v1 (C++ and Rust, shared fixture) |
 | P01.02 | DONE - NDJSON event stream contract v1 (Rust producer, C# consumer, shared fixtures) |
-| P01.03-P09 | TODO |
+| P01.03 | DONE - offline replay: strict BMP decoder, versioned manifest, deterministic player, analyzer-replay tool |
+| P01.04-P09 | TODO |
 | P11 | TODO — Windows notifications and tray |
 | P12 | TODO — connectivity and relog recovery |
 | P13 | TODO — fishing OCR and analytics |
@@ -70,8 +71,16 @@ As of 2026-12-14. This file is the durable agent handoff; update after every com
 
 ## Next task
 
-P01.03: build offline replay from ordered synthetic BMP or PNG fixtures and timestamps (play/pause, stepping, deterministic time, end-of-stream), producing frames that satisfy docs/FRAME_CONTRACT.md. Then P01.04 C ABI. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
+P01.04: initial C ABI between native and Rust with opaque handles, explicit ownership, buffer-size negotiation, panic containment and a version check, plus cross-language integration tests (frames from the replay source passed to Rust). Then the P01 gate: identical fixture input produces identical ordered semantic events. Start P21.01/P21.02, P30 experiment design and P35.01-P35.03 shared evidence/class knowledge design alongside P01/P04. The project is Windows-only; do not add Linux or other platform builds. Preserve CI configuration; report hosted checks as not run (billing), not passed.
 ## Handoff log
+
+- Date / task ID / branch or commit: 2026-12-14 / P01.03 / main
+- State: DONE (BMP only; PNG not supported yet).
+- Changes and paths: docs/REPLAY.md. C++ include/analyzer/bmp.hpp + src/native/bmp.cpp: strict BMP decoder (24/32-bit BI_RGB, 32-bit BI_BITFIELDS with standard masks, 40/108/124-byte headers, bottom-up/top-down, 16384 px limit, 64-bit size checks before any read) to BGRA8 top-down. include/analyzer/replay.hpp + src/native/replay.cpp: versioned manifest (# analyzer-replay v1; plain file names only; frame-contract ordering), ReplaySource with on-demand decoding and a file size cap, ReplayPlayer (virtual clock: play/pause/advance/next_due/step/rewind, saturating, end-of-stream), fnv1a64. tools/replay.cpp: analyzer-replay <dir> prints per-frame digests and end_of_stream (stdin measurement mode kept). tests/native/replay_tests.cpp (CTest native.replay) and CTest native.replay_tool. tools/FixtureGen generates tests/fixtures/replay/basic (5 synthetic BMPs, manifest, expected.tsv with independently computed digests). .gitignore allows *.bmp only under tests/fixtures; .gitattributes marks *.bmp/*.png binary after the fixtures text rule.
+- Commands and observed results: .\scripts\check.ps1 -Clean -> all steps pass; CTest 4/4 (native.snapshot, native.frame, native.replay, native.replay_tool). replay-tests covers 7 valid BMP layouts, 21 rejected BMPs, every truncated prefix of a valid file, 26 manifest cases, player state machine incl. equal timestamps, pause, step, end, rewind, saturation and empty replay, fixture digests vs expected.tsv twice, and on-disk missing/truncated files. Negative check: a wrong expected digest fails native.replay. Regenerating the fixtures gives byte-identical files.
+- Acceptance criteria evidence: replay is deterministic (virtual clock, no wall time; identical output on repeat), rejects invalid frames and needs no external application or OCR download.
+- Risks / skipped tests / blockers: PNG decoding not implemented (roadmap allows BMP or PNG). Semantic-event determinism (P01 gate) needs the analysis path wired through the P01.04 C ABI. Hosted CI not run (billing).
+- Next unblocked task: P01.04.
 
 - Date / task ID / branch or commit: 2026-12-14 / P01.02 / main
 - State: DONE.

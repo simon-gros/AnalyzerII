@@ -258,11 +258,17 @@ internal static class ShellTests
         live.WatchBarAsync("value.number", "100", (_, _, _) => watchPlan).GetAwaiter().GetResult();
         Check(live.CurrentBar is { BasisPoints: 10000, Detector: "value.number" } observation
             && observation.Source == freshStrip.Identity && observation.CaptureNs == freshStrip.CaptureNs, "identified bar observation");
+        Check(live.Overview.Mode == Provenance.Live && live.Overview.Tiles is [{ Value: "100.00%" }, { Value: "1 / 1" }, { Value: not null }],
+            "first measured strip reaches live cards");
+        monitor.Report(freshStrip); ui.Take()();
         using var expiredBar = new ManualResetEventSlim();
         live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(live.ReadingNote) && live.ReadingNote.Contains("expired")) expiredBar.Set(); };
         Check(expiredBar.Wait(4000) && live.CurrentBar == null, "capture silence expires bar without another callback");
+        Check(live.Overview.Tiles is [{ Value: null, Detail: "Frame expired" }, { Value: "1 / 1" }, { Value: null }],
+            "duplicate and silent expiry do not change coverage or keep stale metrics");
         monitor.Report(stripSample);
         live.RevealBarStrip("10", "20", "2074", "1"); ui.Take()();
+        Check(live.Overview.Mode == Provenance.None && live.Overview.Tiles.All(t => t.Value == null), "reauthorization clears live metrics");
         Check(live.Preview == null && monitor.Crop() != strip, "late strip revoked on reauthorization");
         live.RevealBarStrip("10", "20", "2074", "33");
         Check(live.Preview == null && monitor.Crop() == null, "too tall clears authorization");

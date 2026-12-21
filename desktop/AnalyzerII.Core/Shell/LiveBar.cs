@@ -79,6 +79,7 @@ public sealed partial class ShellViewModel
     private BarObservation? currentBar;
     public BarObservation? CurrentBar { get => currentBar; private set => Set(ref currentBar, value); }
     private BarReader? bar;
+    private long barAccepted, barAnalyzed;
     private bool barBusy;
     private CancellationTokenSource? expiry;
 
@@ -103,6 +104,8 @@ public sealed partial class ShellViewModel
             if (reading != job || closed || requestedCrop != strip) return;
             if (reader == null) { ReadingNote = "Unknown: check exact layout and enabled colorCoverage detector."; return; }
             bar = reader;
+            barAccepted = barAnalyzed = 0;
+            Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null);
             ReadingNote = "Bar: unknown - waiting for a fresh strip.";
             if (Preview is { } current) await ObserveBarAsync(current);
         }
@@ -124,13 +127,19 @@ public sealed partial class ShellViewModel
             if (bar != reader || closed || requestedCrop != image.Crop || !result.Changed) return;
             if (Preview?.Identity != image.Identity) return;
             expiry?.Cancel();
-            if (result.Value is not ushort value || !reader.Fresh(image.CaptureNs, NumericPreview.NowNs))
+            var now = NumericPreview.NowNs;
+            ulong? ageMs = image.CaptureNs > 0 && image.CaptureNs <= now ? (now - image.CaptureNs) / 1_000_000 : null;
+            barAnalyzed++;
+            if (result.Value is not ushort value || !reader.Fresh(image.CaptureNs, now))
             {
                 CurrentBar = null;
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs);
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
             }
             CurrentBar = new(reader.Detector, image.Identity!.Value, image.CaptureNs, value);
+            barAccepted++;
+            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs);
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | geometric fill only");
             _ = ExpireBarAsync(reader, image.CaptureNs);
         }
@@ -151,6 +160,7 @@ public sealed partial class ShellViewModel
             if (bar == reader && expiry == timer)
             {
                 CurrentBar = null;
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true);
                 ReadingNote = "Bar: unknown - frame expired.";
             }
         }

@@ -21,6 +21,17 @@ internal static class OverviewTests
         Check(empty.Tiles.All(t => t.DisplayValue == "—" && t.SourceLabel.Contains(t.Phase) && t.AutomationName.Contains("no data")), "unknown renders as dash with phase");
         Check(empty.Tiles.Select(t => t.Id).Distinct().Count() == empty.Tiles.Length, "unique tile ids");
 
+        var waiting = Overview.LiveBar("xp.fill", null, 0, 0, null);
+        Check(waiting.Mode == Provenance.Live && waiting.Tiles.All(t => t.Source == Provenance.Live && t.Value == null),
+            "waiting for first strip is not zero coverage");
+        var partial = Overview.LiveBar("xp.fill", 3914, 2, 3, 478);
+        Check(partial.Tiles is [{ Value: "39.14%" }, { Value: "2 / 3" }, { Value: "478 ms" }]
+            && partial.Chart == null && partial.Timeline.Length == 0, "geometric reading with explicit denominator and latency");
+        var unknown = Overview.LiveBar("xp.fill", null, 0, 3, 500);
+        Check(unknown.Tiles is [{ Value: null }, { Value: "0 / 3" }, { Value: "500 ms" }]
+            && unknown.Tiles[0].AutomationName.Contains("no data"), "unknown fill distinct from zero usable frames");
+        Check(Overview.LiveBar("test", 1, 1, 1, 0).Tiles[0].Value == "0.01%", "one basis point preserved");
+
         // Sample: every value labelled, deterministic, same cards as empty.
         var sample = Overview.Sample();
         Check(sample.IsSample && sample.Banner.StartsWith("SAMPLE DATA") && sample.Banner.Contains("Nothing here was observed"), "sample banner");

@@ -143,3 +143,7 @@ Hide, edit, change profile, choose Read number, navigate away or stop to cancel.
 ### Pause and stop (P08.09)
 
 Pause in a live session clears preview, authorization, OCR and bar state. The pinned WGC helper remains connected for status-only checks (including loss); this is not a recording or a suspended WGC backend. Resume does not silently authorize pixels. Select a region or bar strip again and restart the desired reader. Cached surfaces at or before the resume QPC boundary are discarded. Stop cancels capture, waits for helper retirement and then enables a new selection. If exit cannot be confirmed, capture stays disabled in that app instance. Replay pause and export are separate.
+
+### Watch coverage in Overview
+
+Watch bar shows live geometric fill, usable readings / distinct analyzed frames and capture age at publication (QPC elapsed milliseconds, not a running clock). Counts are per watch. Unknown results count toward the denominator, duplicate frames and dropped work do not. Before the first result there is no denominator. Silent expiry clears fill and age without adding a frame. Canceling the watch clears all three cards. This measures availability, not recognition accuracy, character progression or XP gained.

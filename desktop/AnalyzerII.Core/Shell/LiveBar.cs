@@ -12,6 +12,51 @@ public sealed record BarObservation(string Detector, CaptureIdentity Source, ulo
 /// Evidence for a geometric rise, not an XP award. Keep the four source identities and times, not pixels.
 public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, BarObservation After, BarObservation Confirmed);
 
+/// Basis points of the current level per active hour and seconds to a full bar. Null is unavailable, never zero.
+public sealed record BarPace(double? BasisPointsPerHour, double? EtaSeconds, ulong ActiveNs);
+
+/// Per-watch progress pace. Time counts only between consecutive fresh samples of one XP mode;
+/// gains count only from confirmed rises. A drop (rollover or reset) starts a new baseline.
+public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTracker.DefaultWarmupNs)
+{
+    /// Not the P16.03 ten-second default: bar progress arrives in discrete steps (quest turn-ins, kills),
+    /// and live testing showed one step over 17 s extrapolating to ~1000% / h. Five active minutes.
+    public const ulong DefaultWarmupNs = 300_000_000_000UL;
+    private BarObservation? last;
+    private uint gained;
+    private ulong active;
+
+    public void Break() => last = null;
+
+    public void Observe(BarObservation sample)
+    {
+        if (sample.Rested == null) { last = null; return; }
+        if (last is { } prev && prev.Rested == sample.Rested && sample.CaptureNs > prev.CaptureNs
+            && sample.CaptureNs - prev.CaptureNs < lifetimeNs)
+        {
+            if (sample.BasisPoints < prev.BasisPoints) { gained = 0; active = 0; }
+            else active += sample.CaptureNs - prev.CaptureNs;
+        }
+        last = sample;
+    }
+
+    public void Add(XpBarRise rise)
+    {
+        if (rise.Confirmed.BasisPoints > rise.Before.BasisPoints)
+            gained = Math.Min(10001u, gained + (uint)(rise.Confirmed.BasisPoints - rise.Before.BasisPoints));
+    }
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_xp_bar_pace", ExactSpelling = true)]
+    private static extern int Pace(uint version, uint gained, ulong active, uint current, ulong warmup, out double rate, out double eta);
+
+    /// Pass null when the current position is unknown: the rate stays, the estimate does not.
+    public BarPace Current(ushort? position)
+    {
+        Pace(ProfileResolver.AbiVersion, gained, active, position ?? 0, warmupNs, out var rate, out var eta);
+        return new(double.IsFinite(rate) ? rate : null, double.IsFinite(eta) ? eta : null, active);
+    }
+}
+
 /// One field, authorization and helper generation. No pixel history or queued frames.
 public sealed class BarReader : IDisposable
 {
@@ -56,16 +101,20 @@ public sealed class BarReader : IDisposable
 
     // Dispatcher only: don't qualify speculative, superseded or duplicate worker results.
     private readonly Queue<BarObservation> recent = new(4);
-    internal void BreakContinuity() => recent.Clear();
+    internal BarPaceTracker? Pace { get; private set; }
+    internal void BreakContinuity() { recent.Clear(); Pace?.Break(); }
     internal XpBarRise? Publish(BarObservation sample)
     {
-        if (sample.Rested == null) return null;
+        if (sample.Rested == null) { Pace?.Break(); return null; }
+        Pace?.Observe(sample);
         if (recent.Count == 4) recent.Dequeue();
         recent.Enqueue(sample);
         if (recent.Count < 4) return null;
         var points = recent.ToArray();
-        return Qualify(ProfileResolver.AbiVersion, Array.ConvertAll(points, p => new Position(p)), lifetimeNs) == 0
-            ? new(points[0], points[1], points[2], points[3]) : null;
+        if (Qualify(ProfileResolver.AbiVersion, Array.ConvertAll(points, p => new Position(p)), lifetimeNs) != 0) return null;
+        var rise = new XpBarRise(points[0], points[1], points[2], points[3]);
+        Pace?.Add(rise);
+        return rise;
     }
 
     private BarReader(string detector, LiveCrop crop, Guid? generation, PlanHandle plan, uint staleMs, bool tracksXp)
@@ -76,6 +125,7 @@ public sealed class BarReader : IDisposable
         this.generation = generation;
         this.plan = plan;
         lifetimeNs = staleMs * 1_000_000UL;
+        if (tracksXp) Pace = new(lifetimeNs);
     }
 
     public static BarReader? Create(WindowStatus image, ProfileResolution resolved, string detector)
@@ -280,7 +330,7 @@ public sealed partial class ShellViewModel
             {
                 reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises)
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises, pace: reader.Pace?.Current(null))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
@@ -297,7 +347,8 @@ public sealed partial class ShellViewModel
                 var text = FormattableString.Invariant($"XP bar rose: {rise.Before.BasisPoints / 100m:0.00}% to {value / 100m:0.00}%");
                 timeline = [new(minute, text, rise, elapsed), .. timeline.Take(7)];
             }
-            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises)
+            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises,
+                pace: reader.Pace?.Current(value))
                 with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
@@ -322,7 +373,8 @@ public sealed partial class ShellViewModel
             {
                 reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises)
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises,
+                    pace: reader.Pace?.Current(null))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }

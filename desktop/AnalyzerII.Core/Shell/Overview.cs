@@ -100,7 +100,7 @@ public static class Overview
 
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
-        ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null)
+        ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null, BarPace? pace = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
@@ -112,12 +112,35 @@ public static class Overview
             [
                 new("bar-fill", "Bar fill", fill, fill == null ? state : mode, Provenance.Live, "P08.09"),
                 new("quality", "Reading coverage", coverage, "Usable / analyzed", Provenance.Live, "P08.09"),
-                new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09")
+                new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09"),
+                .. rises == null ? [] : PaceTiles(pace)
             ], null, [])
         {
             Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises)
         };
     }
+
+    // Bar movement, not XP: levels differ in size, so no absolute amount or cross-level total.
+    private static OverviewTile[] PaceTiles(BarPace? pace)
+    {
+        var active = pace is { ActiveNs: var ns } ? FormattableString.Invariant($"{ns / 60_000_000_000UL}:{ns / 1_000_000_000UL % 60:00} active") : "0:00 active";
+        var rate = pace?.BasisPointsPerHour is double bp ? FormattableString.Invariant($"{bp / 100:0.00}% / h") : null;
+        var eta = pace?.EtaSeconds is double s ? Duration(s) : null;
+        return
+        [
+            new("level-pace", "Level pace", rate, rate == null ? $"Needs 5 min of continuous readings | {active}" : $"Confirmed bar rises per active hour | {active}", Provenance.Live, "P16"),
+            new("time-to-level", "Time to level", eta, eta != null ? "Estimate at this watch's pace"
+                : rate == null ? "Needs a pace" : pace?.BasisPointsPerHour == 0 ? "No confirmed movement yet" : "Needs a fresh position", Provenance.Live, "P16"),
+        ];
+    }
+
+    private static string Duration(double seconds) => seconds switch
+    {
+        >= 360_000 => FormattableString.Invariant($"{seconds / 3600:0} h"),
+        >= 3600 => FormattableString.Invariant($"{(long)seconds / 3600} h {(long)seconds / 60 % 60:00} min"),
+        >= 60 => FormattableString.Invariant($"{(long)seconds / 60} min"),
+        _ => "< 1 min",
+    };
 
     // Id, title, delivering phase, detail shown when there is no data.
     private static readonly (string Id, string Title, string Phase)[] Cards =

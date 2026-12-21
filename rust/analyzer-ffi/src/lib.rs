@@ -6,7 +6,7 @@
 
 use analyzer_core::events::{EndReason, SessionMode};
 use analyzer_core::frame::FrameDescriptor;
-use analyzer_core::progression::{XpPosition, confirms_bar_rise};
+use analyzer_core::progression::{XpPosition, bar_pace, confirms_bar_rise};
 use analyzer_core::session::{AnalysisSession, SessionConfig, SessionError};
 use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -716,6 +716,41 @@ pub unsafe extern "C" fn analyzer_xp_bar_rise(
         // SAFETY: the caller supplies the fixed-size window above.
         let window = unsafe { &*points.cast::<[XpPosition; 4]>() };
         if confirms_bar_rise(window, lifetime_ns) {
+            ANALYZER_OK
+        } else {
+            ANALYZER_NO_EVENT
+        }
+    })
+}
+
+/// Writes NaN for each unavailable value. ANALYZER_OK means a rate exists.
+///
+/// # Safety
+/// rate and eta must be valid, aligned, writable f64 pointers for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_xp_bar_pace(
+    version: u32,
+    gained_bp: u32,
+    active_ns: u64,
+    current_bp: u32,
+    warmup_ns: u64,
+    rate: *mut f64,
+    eta: *mut f64,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if rate.is_null() || eta.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        let (r, e) = bar_pace(gained_bp, active_ns, current_bp, warmup_ns);
+        // SAFETY: both pointers were checked above and are writable per the contract.
+        unsafe {
+            *rate = r.unwrap_or(f64::NAN);
+            *eta = e.unwrap_or(f64::NAN);
+        }
+        if r.is_some() {
             ANALYZER_OK
         } else {
             ANALYZER_NO_EVENT

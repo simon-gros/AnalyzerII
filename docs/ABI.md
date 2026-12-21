@@ -122,6 +122,8 @@ analyzer_bar_sample adds a separate writable uint8_t out_mode after out_bp, disj
 
 _analyzer_xp_bar_rise_ (ABI v1) borrows four consecutive aligned analyzer_xp_position records from one watch, oldest first (uint64 frame ID and capture ns, uint32 basis points and mode per analyzer_bar_sample). Caller excludes duplicate surfaces, clears history on unknown, expiry, dropped analysis or scope change, and supplies staleAfterMs in nanoseconds. OK requires strictly increasing nonzero IDs and capture times, adjacent intervals below that lifetime, one XP mode and two equal positions followed by two equal higher positions. Otherwise NO_EVENT; null/version errors use standard statuses. No retained pointers or confidence estimate.
 
+_analyzer_xp_bar_pace_ (ABI v1, additive) is pure arithmetic. Inputs: summed confirmed-rise basis points and the active nanoseconds covered by continuous fresh samples since the caller's last baseline (watch start, gap, mode switch, drop), the current position and the warm-up. Writes basis points of the current level per active hour and seconds to a full bar, NaN for each unavailable value. OK when a rate exists (zero is a rate, without an estimate); NO_EVENT before warm-up or for gains above 10000. Not absolute XP.
+
 ### Prepared bar reader (P08.09, additive v1)
 
 Use analyzer_bar_prepare(version, request, request_len, out_plan) with the same JSON and limits as analyzer_bar_sample. Only OK writes an owned opaque plan. A valid profile without a usable detector, exact layout or complete strip returns NO_EVENT. The plan copies only the calibrated track, fill settings, anchor checks and dimensions. No input pointers, frame data or profile JSON are retained.

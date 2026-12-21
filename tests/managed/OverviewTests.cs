@@ -41,6 +41,35 @@ internal static class OverviewTests
         var expired = Overview.LiveBar("xp.fill", null, 2, 3, null, expired: true, rises: 1);
         Check(expired.Watch is { Fill: null, State: "Frame expired", Rises: 1, Analyzed: 3, Unknown: 1 },
             "expiry hides gauge without inventing unknown frames or discarding history");
+        Check(waiting.Tiles.Length == 3 && expired.Tiles.Length == 5 && expired.Tiles[3] is { Id: "level-pace", Value: null }
+            && expired.Tiles[4] is { Id: "time-to-level", Value: null, Detail: "Needs a pace" }, "pace tiles only for XP watches, unknown until warm-up");
+        var paced = Overview.LiveBar("xp.fill", 6000, 3, 3, 400, rested: false, rises: 1, pace: new(1000, 14400, 1_830_000_000_000));
+        Check(paced.Tiles[3] is { Value: "10.00% / h", Detail: "Confirmed bar rises per active hour | 30:30 active" }
+            && paced.Tiles[4] is { Value: "4 h 00 min", Detail: "Estimate at this watch's pace" }, "pace and estimate labelled");
+        Check(Overview.LiveBar("xp.fill", 6000, 3, 3, 400, rises: 0, pace: new(0, null, 20_000_000_000)).Tiles[4].Detail == "No confirmed movement yet",
+            "zero pace never estimates");
+        var tracker = new BarPaceTracker(1_000_000_000, 10_000_000_000);
+        var pg = Guid.NewGuid();
+        BarObservation At(ulong ms, ushort bp, bool rested = false) => new("xp.fill", new(pg, ms), ms * 1_000_000, bp, rested);
+        for (ulong t = 1000; t <= 11000; t += 500) tracker.Observe(At(t, 4000));
+        Check(tracker.Current(4000) is { BasisPointsPerHour: 0, EtaSeconds: null, ActiveNs: 10_000_000_000 }, "continuous time counted, no gain");
+        tracker.Observe(At(13000, 4000));
+        Check(tracker.Current(4000).ActiveNs == 10_000_000_000, "gap beyond lifetime adds no time");
+        tracker.Observe(At(13500, 4000, true));
+        Check(tracker.Current(4000).ActiveNs == 10_000_000_000, "mode switch adds no time");
+        tracker.Observe(At(14000, 4000, true));
+        tracker.Add(new(At(1, 4000), At(2, 4000), At(3, 4100), At(4, 4100)));
+        Check(tracker.Current(4100) is { BasisPointsPerHour: var r, EtaSeconds: var e } && Math.Abs(r!.Value - 34285.714) < 0.01
+            && Math.Abs(e!.Value - 5900 / r.Value * 3600) < 0.001 && tracker.Current(null).EtaSeconds == null, "rate from confirmed gain over active time");
+        tracker.Observe(At(14500, 100, true));
+        Check(tracker.Current(100) is { BasisPointsPerHour: null, ActiveNs: 0 }, "drop starts a new baseline");
+        tracker.Break(); tracker.Observe(At(15000, 100, true));
+        Check(tracker.Current(100).ActiveNs == 0, "break adds no time");
+        var defaults = new BarPaceTracker(1_000_000_000);
+        for (ulong t = 1000; t <= 20000; t += 500) defaults.Observe(At(t, 6611));
+        defaults.Add(new(At(1, 6611), At(2, 6611), At(3, 6998), At(4, 6998)));
+        Check(defaults.Current(6998) is { BasisPointsPerHour: null, EtaSeconds: null } && BarPaceTracker.DefaultWarmupNs == 300_000_000_000,
+            "one live-sized step in 19 s does not become a pace");
         var generation = Guid.NewGuid();
         BarObservation Point(ulong id, ushort bp) => new("xp.fill", new(generation, id), id * 500_000_000, bp, false);
         var entry = new TimelineEntry(1, "Rise", new(Point(2, 916), Point(3, 916), Point(4, 1008), Point(5, 1008)), 65_000_000_000);

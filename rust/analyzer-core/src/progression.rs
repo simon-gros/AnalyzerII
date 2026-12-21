@@ -21,6 +21,32 @@ pub fn time_to_level_seconds(
     (seconds.is_finite() && seconds > 0.0).then_some(seconds)
 }
 
+/// Bar movement per active hour and the matching next-level estimate, both in basis
+/// points of the current level (0..=10000). Not absolute XP: levels differ in size.
+///
+/// The caller sums confirmed rises and the time covered by continuous fresh evidence
+/// since the last baseline (watch start, gap, mode switch or a drop such as level rollover).
+/// Before `warmup_ns` of active time there is no rate. A zero rate has no estimate.
+pub fn bar_pace(
+    gained_bp: u32,
+    active_ns: u64,
+    current_bp: u32,
+    warmup_ns: u64,
+) -> (Option<f64>, Option<f64>) {
+    if active_ns == 0 || active_ns < warmup_ns || gained_bp > 10000 {
+        return (None, None);
+    }
+    let rate = gained_bp as f64 * 3_600_000_000_000.0 / active_ns as f64;
+    if !rate.is_finite() {
+        return (None, None);
+    }
+    let eta = (1..=10000)
+        .contains(&current_bp)
+        .then(|| time_to_level_seconds(Some(current_bp.into()), Some(10000), Some(rate)))
+        .flatten();
+    (Some(rate), eta)
+}
+
 /// One published XP position. The caller scopes a window to one watch and
 /// clears it on unknown evidence, expiry or dropped analysis.
 #[derive(Clone, Copy, Debug)]
@@ -94,6 +120,25 @@ mod tests {
             p.mode = 0;
         }
         assert!(!confirms_bar_rise(&points, 6));
+    }
+
+    #[test]
+    fn bar_pace_uses_active_time_and_waits_for_warmup() {
+        const S: u64 = 1_000_000_000;
+        // 5% of the level in 30 active minutes: 10%/h, 4,000 bp left -> 4 h.
+        assert_eq!(
+            bar_pace(500, 1800 * S, 6000, 10 * S),
+            (Some(1000.0), Some(14400.0))
+        );
+        assert_eq!(bar_pace(500, 9 * S, 6000, 10 * S), (None, None));
+        assert_eq!(bar_pace(500, 0, 6000, 0), (None, None));
+        // No movement yet: a measured zero pace, never an estimate.
+        assert_eq!(bar_pace(0, 600 * S, 6000, 10 * S), (Some(0.0), None));
+        // Full, missing or impossible positions keep the rate but drop the estimate.
+        for current in [0, 10000, 10001] {
+            assert_eq!(bar_pace(100, 3600 * S, current, 0), (Some(100.0), None));
+        }
+        assert_eq!(bar_pace(10001, 3600 * S, 5000, 0), (None, None));
     }
 
     #[test]

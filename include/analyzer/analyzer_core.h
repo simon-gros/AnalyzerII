@@ -110,6 +110,9 @@ typedef struct analyzer_xp_position {
 } analyzer_xp_position;
 /* Four ordered samples from one uninterrupted watch. OK only on a confirmed geometric rise. */
 analyzer_status analyzer_xp_bar_rise(uint32_t abi_version, const analyzer_xp_position points[4], uint64_t lifetime_ns);
+/* Additive v1: basis points of the current level per active hour and seconds to level; NaN when unavailable. */
+analyzer_status analyzer_xp_bar_pace(uint32_t abi_version, uint32_t gained_bp, uint64_t active_ns, uint32_t current_bp,
+                                     uint64_t warmup_ns, double *rate_bp_per_hour, double *eta_seconds);
 
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,

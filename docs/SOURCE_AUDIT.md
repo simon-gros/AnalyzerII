@@ -4,7 +4,19 @@
 
 Reviewed [9ef6c39](https://github.com/simon-gros/AnalyzerII/commit/9ef6c39b07c3dd2011320912f3f8e9b9c8403f94) on 2026-12-21. The review traced the Windows capture helper, Rust recognition and ledger, managed session and WPF controls, profile editor, build dependencies and Python/SQLite tools. It included adjacent tests and the implementation handoffs. The database findings were reproduced. The Windows findings come from source inspection. No Windows build, live gameplay, profiler run or fixes are claimed here.
 
-**All seven findings remain open.** Use the [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) for live evidence and the [roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) for task order.
+**Status 2026-12-21: all seven findings fixed offline with regression checks; no gameplay recheck yet.**
+
+| Finding | Commit | Regression evidence |
+| --- | --- | --- |
+| P16.03/.04 isolated drop | ce44da7 | A lower reading suspends pace; three consistent non-decreasing lower readings confirm a rollover (also across a gap); a return cancels it. Gains count only above the highest credited position. Overview tests cover 40% -> 39% -> 40%, partial rebound, gap rollover and repeated falls; two mutants fail. |
+| P08.09 slow inference | 5f5e3b7 | Answers publish in frame order while a newer frame is queued. Fake worker with 750 ms inference, 500 ms frames and 2 s lifetime publishes ordered fresh readings; the previous rule published none. |
+| P04.03 draft loss | 9f502c2 | Profile switch, import, new local profile, folder change and close ask Save / Discard / Cancel. Core DraftGuard tests cover cancel, failed save and discard. The WPF dialog was built but not exercised interactively. |
+| P33.07 pack validation | 27cd68b | Exact integers (no bool/float/text), levels 1-59, representable amounts, distinct corroborating sources; integer CHECKs in the schema; no output file on failure; `--xp-level` requires `--pack-id`. All five review probes plus eight more rejected (8 tests). |
+| P17.01 / P32 reconciliation cost | 2d04341 | Summaries cached per append count, signal and source; equal to full reconciliation after each of 2000 mixed appends. At 65,536 entries one reconciliation took 7.31 ms; 10,000 cached reads 7.66 ms. |
+| P04.04 / P08.03 profile list | ead3b96 | Editor save or profile creation and editor close reload the shell list; a valid selection is kept, a removed one cleared, a failed read keeps the list, and a changed calibration of the selection stops the reviewed watch. |
+| P00 / P10 native DLL | eb1b988 | DLL is a declared cargo output of an ALL target; managed builds fail with a clear message when it is missing. Disposable Debug and Release builds regenerated the deleted DLL and the next build was a no-op. |
+
+Use the [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) for live evidence and the [roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) for task order.
 
 | Priority and task | Trigger and consequence | Proposed change and regression check |
 | --- | --- | --- |

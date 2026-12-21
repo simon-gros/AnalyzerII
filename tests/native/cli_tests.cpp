@@ -30,6 +30,13 @@ LRESULT CALLBACK paint(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
 }
 
 void exercise(const fs::path& temp) {
+    for (auto command : {'r', 't', 'i'}) {
+        check(cli::within_crop_budget(command, 1920, 1080), "ordinary crop limit");
+        check(!cli::within_crop_budget(command, 2074, 1), "no implicit bar strip");
+    }
+    check(cli::within_crop_budget('s', 4096, 32) && cli::within_crop_budget('s', 2074, 1), "bar strip limit");
+    check(!cli::within_crop_budget('s', 4097, 1) && !cli::within_crop_budget('s', 1, 33)
+          && !cli::within_crop_budget('s', 0, 1) && !cli::within_crop_budget('s', 1, -1), "invalid strip");
     auto run = [&](std::initializer_list<std::wstring_view> args, const wchar_t* name) {
         return cli::capture({args.begin(), args.size()}, temp / name);
     };

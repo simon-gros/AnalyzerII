@@ -145,7 +145,7 @@ int monitor(unsigned pid) {
     auto backend = WgcCaptureBackend::open(handle);
     if (!backend) return fail("unavailable");
     std::uint64_t last = 0;
-    const auto is_crop = [](int c) { return c == 'r' || c == 't' || c == 'i'; };
+    const auto is_crop = [](int c) { return c == 'r' || c == 't' || c == 'i' || c == 's'; };
     int request = 'p';
     do {
         Region region{0, 0, 1, 1};
@@ -154,7 +154,7 @@ int monitor(unsigned pid) {
             if (!(std::cin >> expected_width >> expected_height >> region.x >> region.y >> region.width >> region.height)
                 || std::cin.get() != '\n' || expected_width <= 0 || expected_height <= 0
                 || expected_width > 16384 || expected_height > 16384 || region.x < 0 || region.y < 0
-                || region.width <= 0 || region.height <= 0 || region.width > 1920 || region.height > 1080
+                || !within_crop_budget(request, region.width, region.height)
                 || region.x > expected_width - region.width || region.y > expected_height - region.height)
                 return fail("invalid");
             if (_setmode(_fileno(stdout), _O_BINARY) == -1) return fail("unavailable");
@@ -175,7 +175,7 @@ int monitor(unsigned pid) {
             if (!after || !matches_size(*after)) return fail("resized");
             const auto bytes = static_cast<std::size_t>(region.width) * region.height * 4;
             if (frame->pixels.size() != bytes) return fail("unavailable");
-            if (request == 'i') {
+            if (request == 'i' || request == 's') {
                 std::cout << "v2 crop " << region.x << ' ' << region.y << ' ' << region.width << ' ' << region.height
                           << ' ' << id << ' ' << frame->descriptor.monotonic_ns;
             } else {

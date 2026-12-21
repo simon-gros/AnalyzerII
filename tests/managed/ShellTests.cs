@@ -231,6 +231,27 @@ internal static class ShellTests
         monitor.Report(WindowStatus.Parse("v1 unchanged 800 600")); ui.Take()();
         Check(live.SessionDetail.Contains("unchanged"), "duplicate frame not new");
         Check(live.CanPreview && monitor.Crop() == null, "WGC starts masked");
+        monitor.Report(WindowStatus.Parse("v1 frame 3840 2036")); ui.Take()();
+        live.RevealRegion("10", "20", "2074", "1");
+        Check(monitor.Crop() == null, "ordinary preview cannot authorize wide row");
+        live.RevealBarStrip("10", "20", "2074", "1");
+        var strip = monitor.Crop()!;
+        Check(strip.IsBarStrip && strip.IdentifiedRequest == "s 3840 2036 10 20 2074 1\n", "strip exact wire bounds");
+        var stripBytes = System.Text.Encoding.ASCII.GetBytes("v2 crop 10 20 2074 1 77 900\n" + new string('x', 2074 * 4) + "v1 unchanged 3840 2036\n");
+        var stripSample = new MonitorReader().ReadAsync(new MemoryStream(stripBytes), strip, default).GetAwaiter().GetResult();
+        monitor.Report(stripSample); ui.Take()();
+        Check(live.Preview == stripSample && live.PreviewNote.StartsWith("Live bar strip:"), "full row displayed on explicit request");
+        monitor.Report(stripSample);
+        live.RevealBarStrip("10", "20", "2074", "1"); ui.Take()();
+        Check(live.Preview == null && monitor.Crop() != strip, "late strip revoked on reauthorization");
+        live.RevealBarStrip("10", "20", "2074", "33");
+        Check(live.Preview == null && monitor.Crop() == null, "too tall clears authorization");
+        Check(LiveCrop.CreateBarStrip("0", "0", "4096", "32", 5000, 100) != null
+            && LiveCrop.CreateBarStrip("0", "0", "4097", "1", 5000, 100) == null
+            && LiveCrop.CreateBarStrip("1", "0", "2074", "1", 2074, 100) == null, "strip limits and no clipping");
+        live.RevealBarStrip("10", "20", "2074", "1");
+        monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
+        Check(monitor.Crop() == null, "resize revokes strip");
         live.RevealRegion("799", "599", "2", "1");
         Check(monitor.Crop() == null && live.Preview == null, "no clipping at client edge");
         live.RevealRegion("799", "599", "1", "1");

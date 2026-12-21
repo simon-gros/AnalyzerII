@@ -142,13 +142,14 @@
                                 <TextBox Style="{StaticResource Ui.Input}" Width="120" MaxLength="10" Margin="8,0" IsEnabled="{Binding CanChooseWindow}" Text="{Binding TargetPid, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Capture process ID"/>
                                 <Button Content="Check live window" Command="{Binding StartMonitor}"/>
                             </WrapPanel>
-                            <TextBlock Text="Visible region in physical pixels from top left. Only this rectangle is sent to the preview. Hide before moving sensitive content." TextWrapping="Wrap" Margin="0,8,0,4"/>
+                            <TextBlock Text="Visible region in physical pixels from top left. Only this rectangle is sent to the preview. Region: up to 1920 x 1080. Bar strip: up to 4096 x 32, including anchors. Hide before moving sensitive content." TextWrapping="Wrap" Margin="0,8,0,4"/>
                             <WrapPanel IsEnabled="{Binding CanPreview}">
                                 <StackPanel Margin="0,0,8,0"><TextBlock Text="X"/><TextBox x:Name="LiveX" Text="0" Width="82" MaxLength="5" Style="{StaticResource Ui.Input}" AutomationProperties.Name="Live X" TextChanged="CoverLive"/></StackPanel>
                                 <StackPanel Margin="0,0,8,0"><TextBlock Text="Y"/><TextBox x:Name="LiveY" Text="0" Width="82" MaxLength="5" Style="{StaticResource Ui.Input}" AutomationProperties.Name="Live Y" TextChanged="CoverLive"/></StackPanel>
                                 <StackPanel Margin="0,0,8,0"><TextBlock Text="Width"/><TextBox x:Name="LiveWidth" Text="320" Width="82" MaxLength="5" Style="{StaticResource Ui.Input}" AutomationProperties.Name="Live Width" TextChanged="CoverLive"/></StackPanel>
                                 <StackPanel Margin="0,0,8,0"><TextBlock Text="Height"/><TextBox x:Name="LiveHeight" Text="180" Width="82" MaxLength="5" Style="{StaticResource Ui.Input}" AutomationProperties.Name="Live Height" TextChanged="CoverLive"/></StackPanel>
                                 <Button Content="Show live region" Click="ShowLive" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
+                                <Button Content="Show bar strip" Click="ShowBarStrip" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
                                 <Button Content="Hide live region" Click="CoverLive" VerticalAlignment="Bottom"/>
                             </WrapPanel>
                             <TextBlock Text="{Binding PreviewNote}" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap" Margin="0,6,0,0"/>

@@ -95,6 +95,8 @@ public partial class MainWindow : Window
     }
 
     private void CoverLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.HidePreview();
+    private void ShowBarStrip(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.RevealBarStrip(
+        LiveX.Text, LiveY.Text, LiveWidth.Text, LiveHeight.Text);
     private void ShowLive(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.RevealRegion(
         LiveX.Text, LiveY.Text, LiveWidth.Text, LiveHeight.Text);
 

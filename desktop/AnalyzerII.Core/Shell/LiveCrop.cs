@@ -7,6 +7,7 @@ namespace AnalyzerII.Core.Shell;
 /// One authorization for one physical rectangle. Identity, not rectangle equality, gates publication.
 public sealed class LiveCrop
 {
+    public bool IsBarStrip { get; private init; }
     public PreviewRegion Region { get; }
     public int ClientWidth { get; }
     public int ClientHeight { get; }
@@ -16,10 +17,15 @@ public sealed class LiveCrop
         PreviewRegion.Parse(x, y, w, h, width, height) is { Width: <= 1920, Height: <= 1080 } region
             ? new(region, width, height) : null;
 
-    public string Request => FormattableString.Invariant(
-        $"t {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
+    public static LiveCrop? CreateBarStrip(string x, string y, string w, string h, int width, int height) =>
+        width is > 0 and <= 16384 && height is > 0 and <= 16384 &&
+        PreviewRegion.Parse(x, y, w, h, width, height) is { Width: <= 4096, Height: <= 32 } region
+            ? new(region, width, height) { IsBarStrip = true } : null;
 
-    public string IdentifiedRequest => "i" + Request[1..];
+    private string Command(char command) => FormattableString.Invariant(
+        $"{command} {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
+    public string Request => IsBarStrip ? throw new InvalidOperationException("Strips require identified capture.") : Command('t');
+    public string IdentifiedRequest => Command(IsBarStrip ? 's' : 'i');
 
     // Legacy timestamp-only diagnostic. Never promote v1 pixels to an identified observation.
     public static Task<WindowStatus> ReadAsync(Stream stream, LiveCrop? crop, CancellationToken stop) =>
@@ -48,6 +54,7 @@ public sealed class MonitorReader
 
     internal static async Task<WindowStatus> DecodeAsync(Stream stream, LiveCrop? crop, MonitorReader? reader, CancellationToken stop)
     {
+        if (reader == null && crop is { IsBarStrip: true }) throw new InvalidDataException();
         var header = await Header(stream, stop);
         if (crop == null) return WindowStatus.Parse(header);
         if (!header.StartsWith(reader == null ? "v1 crop " : "v2 crop ", StringComparison.Ordinal))
@@ -112,13 +119,23 @@ public sealed partial class ShellViewModel
         PreviewNote = requestedCrop == null ? "Hidden: enter a region inside the client, up to 1920 x 1080." : "Waiting for region...";
     }
 
+    public void RevealBarStrip(string x, string y, string width, string height)
+    {
+        HidePreview();
+        if (!CanPreview || SelectedSection.Id != "overview") return;
+        requestedCrop = LiveCrop.CreateBarStrip(x, y, width, height, clientWidth, clientHeight);
+        PreviewNote = requestedCrop == null ? "Hidden: enter a bar strip inside the client, up to 4096 x 32." : "Waiting for bar strip...";
+    }
+
     private void AcceptPreview(WindowStatus status)
     {
         if (clientWidth != status.Width || clientHeight != status.Height) HidePreview();
         clientWidth = status.Width;
         clientHeight = status.Height;
         if (status.Crop is not LiveCrop crop || crop != requestedCrop || status.Pixels?.Length != crop.Region.Width * crop.Region.Height * 4) return;
+        if (crop.IsBarStrip && status.Identity == null) return;
         Preview = status;
-        PreviewNote = $"Live region: {crop.Region.Width} x {crop.Region.Height} px at {crop.Region.X}, {crop.Region.Y}";
+        var label = crop.IsBarStrip ? "Live bar strip" : "Live region";
+        PreviewNote = $"{label}: {crop.Region.Width} x {crop.Region.Height} px at {crop.Region.X}, {crop.Region.Y}";
     }
 }

@@ -124,4 +124,10 @@ After WGC connects, set X, Y, width and height in physical client pixels from th
 
 After the first status, monitor-v1 also accepts ASCII r CLIENT_W CLIENT_H X Y W H followed by LF. The helper validates bounds and checks client dimensions before and after the grab. Success returns v1 crop W H followed by LF, exactly W*H*4 top-down BGRA8 bytes and the usual status line. Invalid or resized requests can end with v1 invalid or v1 resized. A mismatch or truncated packet fails closed. Only one image awaits dispatcher publication. In-flight replies from previous requests are discarded even if the same rectangle is selected again.
 
-The desktop now uses the timestamped t request with the same six arguments as r. Its header is v1 crop W H MONOTONIC_NS. MONOTONIC_NS is the WGC system-relative frame time in QPC nanoseconds, not the time of the request. Unchanged frames retain their original age. The original r command remains available to older clients.
+Legacy diagnostics can use the timestamped t request with the same six arguments as r. Its header is v1 crop W H MONOTONIC_NS. MONOTONIC_NS is the WGC system-relative frame time in QPC nanoseconds, not the time of the request. Unchanged frames retain their original age. The original r command remains available to older clients.
+
+### Identified crops (P08.09 / SA03)
+
+After the initial p, the desktop sends i CLIENT_W CLIENT_H X Y W H followed by LF on the same monitor-v1 pipe. Successful reply: v2 crop X Y W H FRAME_ID MONOTONIC_NS followed by LF, the same exact BGRA payload and the existing v1 status line. The helper keeps r/t for older clients. Each MonitorReader owns a fresh in-memory generation for one helper lifetime. Status-only replies have no observation identity. A reader rejects mismatched geometry, truncated payload, zero or regressing IDs/times, a changed timestamp for the same ID and legacy crop headers. Retire the helper on interrupted I/O or protocol failure.
+
+Use (generation, frame ID, field) for continuous deduplication, not timestamp or the trailing frame/unchanged label. A status poll can have already seen the frame before the first authorized crop. Different crops may share one frame; reselecting a rectangle changes authorization, not capture identity. Manual OCR retains the original ID and QPC stamp. Legacy diagnostic packets lack identity and are not continuous evidence.

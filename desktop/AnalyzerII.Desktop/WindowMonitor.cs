@@ -16,6 +16,7 @@ internal sealed class WindowMonitor : IWindowMonitor
         start.ArgumentList.Add("monitor-v1");
         start.ArgumentList.Add(pid.ToString(CultureInfo.InvariantCulture));
         using var child = Process.Start(start) ?? throw new IOException();
+        var reader = new MonitorReader();
         using var output = new BufferedStream(child.StandardOutput.BaseStream);
         try
         {
@@ -23,9 +24,14 @@ internal sealed class WindowMonitor : IWindowMonitor
             {
                 stop.ThrowIfCancellationRequested();
                 var crop = getCrop();
-                child.StandardInput.BaseStream.Write(System.Text.Encoding.ASCII.GetBytes(crop?.Request ?? "p"));
+                child.StandardInput.BaseStream.Write(System.Text.Encoding.ASCII.GetBytes(crop?.IdentifiedRequest ?? "p"));
                 child.StandardInput.BaseStream.Flush();
-                var status = await LiveCrop.ReadAsync(output, crop, stop).WaitAsync(TimeSpan.FromSeconds(6), stop);
+                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(stop);
+                deadline.CancelAfter(TimeSpan.FromSeconds(6));
+                // Redirected process pipes may block in an OS read despite token cancellation.
+                // Bound the wait too; finally retires this helper rather than reusing its stream.
+                var status = await reader.ReadAsync(output, crop, deadline.Token).WaitAsync(deadline.Token);
+                stop.ThrowIfCancellationRequested();
                 report(status);
                 if (!status.Receiving) break;
                 await Task.Delay(500, stop);

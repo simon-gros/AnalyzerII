@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using AnalyzerII.Core.Replay;
 
@@ -18,9 +19,22 @@ public sealed class LiveCrop
     public string Request => FormattableString.Invariant(
         $"t {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
 
+    public string IdentifiedRequest => "i" + Request[1..];
+
+    // Legacy timestamp-only diagnostic. Never promote v1 pixels to an identified observation.
+    public static Task<WindowStatus> ReadAsync(Stream stream, LiveCrop? crop, CancellationToken stop) =>
+        MonitorReader.DecodeAsync(stream, crop, null, stop);
+}
+
+/// One sequential reader per helper pipe. A new helper always starts a new source generation.
+public sealed class MonitorReader
+{
+    private readonly Guid generation = Guid.NewGuid();
+    private ulong lastId, lastNs;
+
     private static async Task<string> Header(Stream stream, CancellationToken stop)
     {
-        var bytes = new byte[64];
+        var bytes = new byte[96];
         for (var i = 0; i < bytes.Length; i++)
         {
             await stream.ReadExactlyAsync(bytes.AsMemory(i, 1), stop);
@@ -29,27 +43,46 @@ public sealed class LiveCrop
         throw new InvalidDataException();
     }
 
-    public static async Task<WindowStatus> ReadAsync(Stream stream, LiveCrop? crop, CancellationToken stop)
+    public Task<WindowStatus> ReadAsync(Stream stream, LiveCrop? crop, CancellationToken stop) =>
+        DecodeAsync(stream, crop, this, stop);
+
+    internal static async Task<WindowStatus> DecodeAsync(Stream stream, LiveCrop? crop, MonitorReader? reader, CancellationToken stop)
     {
         var header = await Header(stream, stop);
         if (crop == null) return WindowStatus.Parse(header);
-        if (!header.StartsWith("v1 crop ", StringComparison.Ordinal))
+        if (!header.StartsWith(reader == null ? "v1 crop " : "v2 crop ", StringComparison.Ordinal))
         {
             var error = WindowStatus.Parse(header);
-            if (error.Receiving) throw new InvalidDataException();
+            if (error.Receiving || header.StartsWith("v1 crop ", StringComparison.Ordinal) || header.StartsWith("v2 crop ", StringComparison.Ordinal)) throw new InvalidDataException();
             return error;
         }
         var r = crop.Region;
-        var prefix = FormattableString.Invariant($"v1 crop {r.Width} {r.Height} ");
-        if (!header.StartsWith(prefix, StringComparison.Ordinal) || !ulong.TryParse(header.AsSpan(prefix.Length),
-            System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var stamp))
-            throw new InvalidDataException();
+        static bool Parse(string text, out ulong value) => ulong.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+        ulong stamp, id = 0;
+        if (reader == null)
+        {
+            var prefix = FormattableString.Invariant($"v1 crop {r.Width} {r.Height} ");
+            if (!header.StartsWith(prefix, StringComparison.Ordinal) || !Parse(header[prefix.Length..], out stamp))
+                throw new InvalidDataException();
+        }
+        else
+        {
+            var prefix = FormattableString.Invariant($"v2 crop {r.X} {r.Y} {r.Width} {r.Height} ");
+            if (!header.StartsWith(prefix, StringComparison.Ordinal)
+                || header[prefix.Length..].Split(' ') is not [var frameText, var stampText]
+                || !Parse(frameText, out id) || !Parse(stampText, out stamp)
+                || id == 0 || stamp == 0 || id < reader.lastId || stamp < reader.lastNs
+                || (id == reader.lastId && stamp != reader.lastNs))
+                throw new InvalidDataException();
+        }
         var pixels = new byte[r.Width * r.Height * 4];
         await stream.ReadExactlyAsync(pixels, stop);
         var status = WindowStatus.Parse(await Header(stream, stop));
         if (!status.Receiving || status.Width != crop.ClientWidth || status.Height != crop.ClientHeight)
             throw new InvalidDataException();
-        return status with { Crop = crop, Pixels = pixels, CaptureNs = stamp };
+        stop.ThrowIfCancellationRequested();
+        if (reader != null) (reader.lastId, reader.lastNs) = (id, stamp);
+        return status with { Crop = crop, Pixels = pixels, CaptureNs = stamp, Identity = reader == null ? null : new(reader.generation, id) };
     }
 }
 

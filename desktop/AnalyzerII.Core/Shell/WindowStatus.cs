@@ -7,8 +7,12 @@ public interface IWindowMonitor
     Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop);
 }
 
+// Frame numbers are scoped to one pinned WGC helper, not a PID or a selected rectangle.
+public readonly record struct CaptureIdentity(Guid Generation, ulong FrameId);
+
 public sealed record WindowStatus(bool Receiving, string Detail)
 {
+    public CaptureIdentity? Identity { get; init; }
     public ulong CaptureNs { get; init; }
     public int Width { get; init; }
     public int Height { get; init; }

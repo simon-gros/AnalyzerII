@@ -44,7 +44,7 @@ internal static class OcrPreviewTests
         var catalog = ProfileCatalog.Load(Path.Combine(AppContext.BaseDirectory, "profiles"), null).Documents;
         var target = new LayoutTarget(1920, 1080, 100);
         var draft = CalibrationDraft.Create(catalog, "starter", target);
-        var image = new WindowStatus(true, "synthetic") { Width = 1920, Height = 1080, CaptureNs = 100,
+        var image = new WindowStatus(true, "synthetic") { Width = 1920, Height = 1080, CaptureNs = 100, Identity = new(Guid.NewGuid(), 42),
             Crop = LiveCrop.Create("0", "0", "72", "32", 1920, 1080), Pixels = new byte[72 * 32 * 4] };
         NumericPreview? Plan(WindowStatus shot) => NumericPreview.Prepare(shot, draft.Preview, "value.number");
         Check(Plan(image) == null, "disabled baseline");
@@ -59,6 +59,7 @@ internal static class OcrPreviewTests
         image.Pixels[2] = 8;
         var plan = Plan(image)!;
         Check(plan != null, "inclusive anchor tolerance");
+        Check(plan?.Identity == image.Identity && plan?.Frame is { FrameId: 42, MonotonicNs: 100 }, "source identity preserved");
         Check(plan!.Qualify(ok, 101) == 17.83m, "verified number");
         Check(plan.Qualify(ok with { Number = 0, MinConfidence = 0.95 }, 101) == 0, "genuine zero on score boundary");
         foreach (var score in new double?[] { null, 0.9499, double.NaN, 1.01 })

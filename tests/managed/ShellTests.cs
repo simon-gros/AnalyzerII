@@ -237,18 +237,45 @@ internal static class ShellTests
         var crop = monitor.Crop()!;
         Check(crop.Request == "t 800 600 799 599 1 1\n", "exact crop wire coordinates");
         Check(LiveCrop.Create("0", "0", "1921", "1", 3840, 2160) == null && LiveCrop.Create("0", "0", "1", "1081", 3840, 2160) == null, "crop budget");
-        WindowStatus Decode(string bytes, LiveCrop? request) => LiveCrop.ReadAsync(
+        Check(crop.IdentifiedRequest == "i 800 600 799 599 1 1\n", "identified crop request");
+        var reader = new MonitorReader();
+        WindowStatus Decode(string bytes, LiveCrop? request) => reader.ReadAsync(
             new MemoryStream(System.Text.Encoding.Latin1.GetBytes(bytes)), request, default).GetAwaiter().GetResult();
-        var packet = "v1 crop 1 1 123456\n\0\n\r\u00ffv1 unchanged 800 600\n";
+        var packet = "v2 crop 799 599 1 1 42 123456\n\0\n\r\u00ffv1 unchanged 800 600\n";
+        var legacy = LiveCrop.ReadAsync(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(
+            packet.Replace("v2 crop 799 599 1 1 42", "v1 crop 1 1"))), crop, default).GetAwaiter().GetResult();
+        Check(legacy is { CaptureNs: 123456, Identity: null }, "legacy timestamp-only diagnostic");
+        using (var canceled = new CancellationTokenSource())
+        {
+            canceled.Cancel();
+            try
+            {
+                reader.ReadAsync(new MemoryStream(System.Text.Encoding.Latin1.GetBytes(packet)), crop, canceled.Token)
+                    .GetAwaiter().GetResult();
+                Check(false, "canceled crop published");
+            }
+            catch (OperationCanceledException) { Check(true, "canceled crop suppressed"); }
+        }
         var cropped = Decode(packet, crop);
         Check(cropped.Pixels is [0, 10, 13, 255] && cropped.Crop == crop && cropped.CaptureNs == 123456, "binary payload preserves newlines and alpha");
+        var other = LiveCrop.Create("1", "2", "1", "1", 800, 600)!;
+        var second = Decode(packet.Replace("799 599", "1 2"), other);
+        Check(cropped.Identity is { FrameId: 42 } && cropped.Identity == second.Identity && second.Crop == other,
+            "one unchanged frame may supply distinct authorized regions");
+        reader = new MonitorReader();
+        Check(Decode(packet, crop).Identity != cropped.Identity, "helper restart separates reused IDs");
         Check(!Decode(packet, null).Receiving, "no unsolicited pixels");
         Check(Decode("v1 frame 800 600\r\n", null).Width == 800, "status CRLF compatibility");
-        foreach (var bad in new[] { "v1 frame 800 600\n", "v1 crop 1 1 123456\nabc", "v1 crop 2 1\n", packet.Replace("800", "801"), new string('x', 65) })
+        foreach (var bad in new[] { "v1 frame 800 600\n", "v1 crop 1 1 123456\nabc", "v1 crop 2 1\n", packet.Replace("800", "801"), new string('x', 97),
+            packet.Replace("799", "798"), packet.Replace("42 ", "0 "), packet.Replace("42 ", "41 "),
+            packet.Replace("123456", "123457"), packet.Replace("42 123456", "43 123455"),
+            packet.Replace("42", "18446744073709551616"), packet[..^3], packet[..(packet.IndexOf('\n') + 3)] })
         {
             try { Decode(bad, crop); Check(false, "malformed crop accepted"); }
             catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException) { Check(true, "malformed crop rejected"); }
         }
+        Check(Decode(packet.Replace("42", "43"), crop).Identity is { FrameId: 43 }, "equal timestamps do not collapse different IDs");
+        reader = new MonitorReader();
         monitor.Report(cropped);
         Check(monitor.Crop() == null, "only one image queued for dispatcher");
         live.HidePreview(); live.RevealRegion("799", "599", "1", "1"); ui.Take()();

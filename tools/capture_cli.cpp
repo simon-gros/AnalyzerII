@@ -145,11 +145,12 @@ int monitor(unsigned pid) {
     auto backend = WgcCaptureBackend::open(handle);
     if (!backend) return fail("unavailable");
     std::uint64_t last = 0;
+    const auto is_crop = [](int c) { return c == 'r' || c == 't' || c == 'i'; };
     int request = 'p';
     do {
         Region region{0, 0, 1, 1};
         int expected_width = 0, expected_height = 0;
-        if (request == 'r' || request == 't') {
+        if (is_crop(request)) {
             if (!(std::cin >> expected_width >> expected_height >> region.x >> region.y >> region.width >> region.height)
                 || std::cin.get() != '\n' || expected_width <= 0 || expected_height <= 0
                 || expected_width > 16384 || expected_height > 16384 || region.x < 0 || region.y < 0
@@ -164,18 +165,23 @@ int monitor(unsigned pid) {
         const auto matches_size = [&](const ClientSize& actual) {
             return actual.width == static_cast<unsigned>(expected_width) && actual.height == static_cast<unsigned>(expected_height);
         };
-        if ((request == 'r' || request == 't') && !matches_size(*size)) return fail("resized");
+        if (is_crop(request) && !matches_size(*size)) return fail("resized");
         auto frame = (*backend)->grab(region);
         if (auto error = check(); !error.empty()) return fail(error);
         if (!frame) return fail("unavailable");
         auto id = frame->descriptor.frame_id;
-        if (request == 'r' || request == 't') {
+        if (is_crop(request)) {
             const auto after = (*backend)->client_size();
             if (!after || !matches_size(*after)) return fail("resized");
             const auto bytes = static_cast<std::size_t>(region.width) * region.height * 4;
             if (frame->pixels.size() != bytes) return fail("unavailable");
-            std::cout << "v1 crop " << region.width << ' ' << region.height;
-            if (request == 't') std::cout << ' ' << frame->descriptor.monotonic_ns;
+            if (request == 'i') {
+                std::cout << "v2 crop " << region.x << ' ' << region.y << ' ' << region.width << ' ' << region.height
+                          << ' ' << id << ' ' << frame->descriptor.monotonic_ns;
+            } else {
+                std::cout << "v1 crop " << region.width << ' ' << region.height;
+                if (request == 't') std::cout << ' ' << frame->descriptor.monotonic_ns;
+            }
             std::cout << '\n';
             std::cout.write(reinterpret_cast<const char*>(frame->pixels.data()), static_cast<std::streamsize>(bytes));
         }
@@ -183,7 +189,7 @@ int monitor(unsigned pid) {
         if (!std::cout) return 1;
         last = id;
         request = std::cin.get();
-    } while (request == 'p' || request == 'r' || request == 't');
+    } while (request == 'p' || is_crop(request));
     return 0;
 }
 

@@ -8,6 +8,7 @@ namespace AnalyzerII.Core.Ocr;
 /// One diagnostic snapshot, never a detector event. All coordinates below are relative to the authorized crop.
 public sealed record NumericPreview(FramePixels Frame, int X, int Y, int Width, int Height, int FloorBp, int StaleMs)
 {
+    public CaptureIdentity? Identity { get; init; }
     public static ulong NowNs => (ulong)((decimal)Stopwatch.GetTimestamp() * 1_000_000_000 / Stopwatch.Frequency);
     public bool Fresh(ulong now) => Frame.MonotonicNs > 0 && now >= Frame.MonotonicNs
         && now - Frame.MonotonicNs < (ulong)StaleMs * 1_000_000;
@@ -21,7 +22,7 @@ public sealed record NumericPreview(FramePixels Frame, int X, int Y, int Width, 
             return null;
         var area = crop.Region;
         if (pixels.Length != area.Width * area.Height * 4) return null;
-        var frame = new FramePixels(0, image.CaptureNs, area.Width, area.Height, pixels);
+        var frame = new FramePixels(image.Identity?.FrameId ?? 0, image.CaptureNs, area.Width, area.Height, pixels);
         foreach (var d in profile.GetProperty("detectors").EnumerateArray())
         {
             if (d.GetProperty("id").GetString() != detector || !d.GetProperty("enabled").GetBoolean()
@@ -38,7 +39,7 @@ public sealed record NumericPreview(FramePixels Frame, int X, int Y, int Width, 
                     || Math.Abs(rgb.B - a.Rgb[2]) > a.Tolerance) return null;
             }
             return new(frame, x, y, region.Width, region.Height, Math.Max(9500, d.GetProperty("confidenceFloorBp").GetInt32()),
-                d.GetProperty("staleAfterMs").GetInt32());
+                d.GetProperty("staleAfterMs").GetInt32()) { Identity = image.Identity };
         }
         return null;
     }

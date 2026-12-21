@@ -82,8 +82,37 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>Tracked and local profile ids, read once at startup. Empty when none could be read.</summary>
-    public IReadOnlyList<string> Profiles { get; }
+    /// <summary>Tracked and local profile ids. Read at startup and again by <see cref="ReloadProfiles"/>. Empty when none could be read.</summary>
+    public IReadOnlyList<string> Profiles { get => profiles; private set => Set(ref profiles, value); }
+    private IReadOnlyList<string> profiles = [];
+    private readonly IProfileSource? profileSource;
+
+    /// <summary>
+    /// Re-read profile ids after the calibration editor created a profile or saved a calibration.
+    /// A still-listed selection is kept; a removed one is cleared. If <paramref name="changedProfile"/>
+    /// is the selected profile, any reviewed watch is stopped so the changed calibration is reviewed again.
+    /// A failed read keeps the current list.
+    /// </summary>
+    public void ReloadProfiles(string? changedProfile = null)
+    {
+        if (closed) return;
+        var ids = ReadProfiles(profileSource, out var note);
+        if (note.Length > 0 && ids.Count == 0 && Profiles.Count > 0) { ProfileNote = note; return; }
+        if (!ids.SequenceEqual(Profiles)) Profiles = ids;
+        if (selectedProfile is string current && !ids.Contains(current))
+        {
+            CancelReading();
+            selectedProfile = null;
+            Raise(nameof(SelectedProfile));
+            note = $"Profile '{current}' is no longer available. Choose another profile.";
+        }
+        else if (changedProfile != null && changedProfile == selectedProfile)
+        {
+            CancelReading();
+            note = $"Calibration for '{changedProfile}' changed. Review the field again before watching.";
+        }
+        ProfileNote = note;
+    }
     public string? SelectedProfile
     {
         get => selectedProfile;
@@ -138,7 +167,8 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
             or ReplayPhase.Monitoring or ReplayPhase.LivePaused);
         StopSession = new(EndDemo, () => !closed && Phase is not (ReplayPhase.Idle or ReplayPhase.Stopping));
         selectedSection = Navigation.Find(memory.Section);
-        Profiles = ReadProfiles(profiles, out var note);
+        profileSource = profiles;
+        this.profiles = ReadProfiles(profiles, out var note);
         if (memory.Profile is string remembered)
         {
             if (Profiles.Contains(remembered)) selectedProfile = remembered;

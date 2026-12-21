@@ -33,10 +33,12 @@ public partial class App : Application
         }
         var windowShell = new MainWindow();
         MainWindow = windowShell;
+        var tools = new ToolWindows(windowShell);
         var shell = new AnalyzerII.Core.Shell.ShellViewModel(
-            new ToolWindows(windowShell), new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
+            tools, new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
             new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor(), new WindowsAlerts());
         windowShell.DataContext = shell;
+        tools.CalibrationChanged = shell.ReloadProfiles;
         var playback = new System.Windows.Threading.DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(AnalyzerII.Core.Health.HealthTrend.FrameSeconds)

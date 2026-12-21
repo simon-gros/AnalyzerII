@@ -51,7 +51,9 @@ internal static class ShellTests
 
     private sealed class Profiles : IProfileSource
     {
-        public IReadOnlyList<string> ListIds() => ["starter", "second"];
+        public IReadOnlyList<string> Ids = ["starter", "second"];
+        public bool Fail;
+        public IReadOnlyList<string> ListIds() => Fail ? throw new IOException("unreadable") : Ids;
     }
 
     private sealed class Alerts : IAlertSink
@@ -230,7 +232,8 @@ internal static class ShellTests
         Check(provider.Token.IsCancellationRequested && player.Phase == ReplayPhase.Idle && !player.StartSession.CanExecute(null), "shutdown ignores late frame");
         var monitor = new Monitor();
         var alerts = new Alerts();
-        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), new Profiles(), monitor, alerts);
+        var liveProfiles = new Profiles();
+        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), liveProfiles, monitor, alerts);
         foreach (var bad in new[] { "0", "-1", "4294967296", " 23", "2x" })
         {
             live.TargetPid = bad;
@@ -553,6 +556,29 @@ internal static class ShellTests
         Check(token.IsCancellationRequested && live.ReadingNote == "", "profile change cancels OCR");
         delayed.SetResult((null, null)); pendingRead.GetAwaiter().GetResult();
         Check(live.ReadingNote == "", "late OCR cannot republish after change");
+        // Review finding 6: the shell list follows editor changes.
+        live.SelectedProfile = "starter";
+        var reloadRead = new TaskCompletionSource<(NumericPreview?, OcrPreviewResult?)>();
+        CancellationToken reloadToken = default;
+        var pendingReload = live.ReadNumberAsync("value.number", "100", (_, _, _, _, cancel) => { reloadToken = cancel; return reloadRead.Task; });
+        live.ReloadProfiles("second");
+        Check(!reloadToken.IsCancellationRequested && live.SelectedProfile == "starter", "another profile's calibration change keeps the reading");
+        liveProfiles.Ids = ["new-local", "second", "starter"];
+        live.ReloadProfiles("starter");
+        Check(reloadToken.IsCancellationRequested && live.SelectedProfile == "starter" && live.Profiles.SequenceEqual(["new-local", "second", "starter"])
+            && live.ProfileNote.Contains("Review the field again"), "new profile listed; changed calibration of the selection requires review");
+        reloadRead.SetResult((null, null)); pendingReload.GetAwaiter().GetResult();
+        liveProfiles.Fail = true;
+        live.ReloadProfiles();
+        Check(live.Profiles.Count == 3 && live.SelectedProfile == "starter" && live.ProfileNote.Contains("could not be read"), "failed reload keeps the list and selection");
+        liveProfiles.Fail = false;
+        liveProfiles.Ids = ["second"];
+        live.ReloadProfiles();
+        Check(live.SelectedProfile == null && live.ProfileNote.Contains("no longer available"), "removed profile clears the selection");
+        liveProfiles.Ids = ["starter", "second"];
+        live.ReloadProfiles();
+        live.SelectedProfile = "second";
+        Check(live.ProfileNote == "", "reload with an unchanged valid selection clears the note");
         live.ReadNumberAsync("value.number", "100", (_, _, _, _, _) => throw new IOException("sensitive path")).GetAwaiter().GetResult();
         Check(live.ReadingNote.StartsWith("Unknown") && !live.ReadingNote.Contains("sensitive"), "generic OCR failure");
         live.SelectedSection = Navigation.Find("settings");

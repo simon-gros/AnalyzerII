@@ -233,11 +233,14 @@ internal sealed class UiDispatcher(Dispatcher dispatcher) : IUiDispatcher
 
 internal sealed class ToolWindows(Window owner) : IToolWindows
 {
+    /// Profile list or calibration changed in an editor: saved profile id, or null for a list refresh.
+    public Action<string?>? CalibrationChanged { get; set; }
+
     public void Open(Tool tool)
     {
         Window window = tool switch
         {
-            Tool.Calibration => new Calibration.CalibrationWindow(),
+            Tool.Calibration => OpenCalibration(),
             Tool.Abilities => new Abilities.AbilityWindow(),
             Tool.Health => new Health.HealthWindow(),
             Tool.Threat => new Threat.ThreatWindow(),
@@ -245,6 +248,14 @@ internal sealed class ToolWindows(Window owner) : IToolWindows
         };
         window.Owner = owner;
         window.Show();
+    }
+
+    private Calibration.CalibrationWindow OpenCalibration()
+    {
+        var editor = new Calibration.CalibrationWindow();
+        editor.ViewModel.CatalogChanged += id => CalibrationChanged?.Invoke(id);
+        editor.Closed += (_, _) => CalibrationChanged?.Invoke(null);
+        return editor;
     }
 }
 

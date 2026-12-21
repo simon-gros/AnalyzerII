@@ -131,6 +131,9 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     /// Asked before unsaved edits would be replaced. The view shows Save / Discard / Cancel; the default keeps edits.
     public Func<DraftChoice> ConfirmReplace { get; set; } = () => DraftChoice.Cancel;
 
+    /// Raised after a saved calibration (its profile id) or a newly created profile (null).
+    public event Action<string?>? CatalogChanged;
+
     /// True when the draft may be replaced: clean, discarded, or saved successfully.
     public bool MayReplaceDraft() => DraftGuard.MayReplace(IsDirty, ConfirmReplace, SaveDraft);
 
@@ -371,6 +374,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
             NewId = "";
             SelectedProfileId = id;
             Status = $"Created local profile '{id}' extending '{baseId}' at {path}.";
+            CatalogChanged?.Invoke(null);
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentException or IOException or ProfileAbiException)
         {
@@ -413,6 +417,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         {
             _draft.Save(path, _profiles?.ProtectedDirectories ?? (_catalogDir is null ? [] : [_catalogDir]));
             Status = $"Saved local override to {path}.";
+            CatalogChanged?.Invoke(_draft.ProfileId);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or UnauthorizedAccessException)
         {

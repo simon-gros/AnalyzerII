@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using AnalyzerII.Core.Profiles;
 
 namespace AnalyzerII.Desktop.Calibration;
 
@@ -16,10 +17,17 @@ public partial class CalibrationWindow : Window
     {
         InitializeComponent();
         DataContext = ViewModel;
+        ViewModel.ConfirmReplace = () => MessageBox.Show(this,
+                "Save unsaved calibration changes first?\n\nYes: save   No: discard   Cancel: keep editing", Title,
+                MessageBoxButton.YesNoCancel, MessageBoxImage.Warning) switch
+            {
+                MessageBoxResult.Yes => DraftChoice.Save,
+                MessageBoxResult.No => DraftChoice.Discard,
+                _ => DraftChoice.Cancel,
+            };
         Closing += (_, e) =>
         {
-            if (ViewModel.IsDirty && MessageBox.Show(this, "Discard unsaved calibration changes?", Title,
-                    MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            if (!ViewModel.MayReplaceDraft())
                 e.Cancel = true;
         };
         Closed += async (_, _) => await ViewModel.DisposeAsync(); // stops the OCR preview service

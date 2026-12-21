@@ -89,6 +89,23 @@ internal static class CalibrationTests
 
             Check(Throws<InvalidOperationException>(() => draft.Save(Path.Combine(profilesDir, "demo.local.json"), [profilesDir])),
                 "save into tracked profiles refused");
+
+            // Review finding 3 (P04.03): replacing a dirty draft needs Save, Discard or Cancel.
+            var asked = 0;
+            bool FailingSave()
+            {
+                try { draft.Save(Path.Combine(profilesDir, "demo.local.json"), [profilesDir]); }
+                catch (InvalidOperationException) { }
+                return !draft.IsDirty;
+            }
+            Check(!DraftGuard.MayReplace(draft.IsDirty, () => { asked++; return DraftChoice.Cancel; }, () => throw new InvalidOperationException())
+                && asked == 1 && draft.IsDirty, "cancel keeps the dirty draft without saving");
+            Check(!DraftGuard.MayReplace(draft.IsDirty, () => DraftChoice.Save, FailingSave)
+                && draft.IsDirty && draft.Preview.Layout?.Regions[0] is { X: 100, Width: 200 }, "failed save blocks replacement and keeps edits");
+            Check(DraftGuard.MayReplace(draft.IsDirty, () => DraftChoice.Discard, () => throw new InvalidOperationException()),
+                "discard allows replacement without saving");
+            Check(DraftGuard.MayReplace(false, () => throw new InvalidOperationException(), () => throw new InvalidOperationException()),
+                "clean draft is replaced without a prompt");
             var savePath = Path.Combine(temp, "overrides", "demo.json");
             draft.Save(savePath, [profilesDir]);
             Check(File.ReadAllText(savePath) == exported && !draft.IsDirty, "saved override");

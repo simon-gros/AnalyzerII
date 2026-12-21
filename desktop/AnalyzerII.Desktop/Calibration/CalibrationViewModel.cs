@@ -74,7 +74,7 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         OpenRecordingCommand = new RelayCommand(OpenRecording);
         OpenCatalogCommand = new RelayCommand(OpenCatalog);
         AdoptReferenceCommand = new RelayCommand(AdoptReference, () => _draft is not null && _frame is not null);
-        SaveCommand = new RelayCommand(Save, () => _draft is { Preview.Ok: true });
+        SaveCommand = new RelayCommand(() => SaveDraft(), () => _draft is { Preview.Ok: true });
         ResetCommand = new RelayCommand(() => Edit(d => d.Reset()), () => _draft is not null);
         ImportCommand = new RelayCommand(Import, () => _selectedProfileId is not null);
         ExportCommand = new RelayCommand(Export, () => _draft is not null);
@@ -128,6 +128,12 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     public string Diagnostics { get => _diagnostics; private set => Set(ref _diagnostics, value); }
     public bool IsDirty => _draft?.IsDirty ?? false;
 
+    /// Asked before unsaved edits would be replaced. The view shows Save / Discard / Cancel; the default keeps edits.
+    public Func<DraftChoice> ConfirmReplace { get; set; } = () => DraftChoice.Cancel;
+
+    /// True when the draft may be replaced: clean, discarded, or saved successfully.
+    public bool MayReplaceDraft() => DraftGuard.MayReplace(IsDirty, ConfirmReplace, SaveDraft);
+
     public double Zoom
     {
         get => _zoom;
@@ -162,6 +168,14 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         get => _selectedProfileId;
         set
         {
+            if (value == _selectedProfileId)
+                return;
+            if (value is not null && !MayReplaceDraft())
+            {
+                // Keep the selection: the combo box re-reads it after its own update completes.
+                Application.Current?.Dispatcher.BeginInvoke(() => Raise(nameof(SelectedProfileId)));
+                return;
+            }
             if (!Set(ref _selectedProfileId, value) || value is null)
                 return;
             try
@@ -310,6 +324,8 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
 
     private void OpenCatalog()
     {
+        if (!MayReplaceDraft())
+            return;
         var dialog = new OpenFolderDialog { Title = "Open a profile folder (tracked baselines)" };
         if (_catalogDir is not null)
             dialog.InitialDirectory = _catalogDir;
@@ -343,11 +359,14 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
     {
         if (_profiles is null || _selectedProfileId is null)
             return;
+        if (!MayReplaceDraft())
+            return;
         var id = _newId;
         var baseId = _selectedProfileId;
         try
         {
             var path = _profiles.CreateLocalProfile(id, baseId);
+            _draft = null; // saved or explicitly discarded above
             LoadCatalog(_catalogDir!);
             NewId = "";
             SelectedProfileId = id;
@@ -385,10 +404,10 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
         Status = $"Anchor '{id}' added: click a stable pixel on the frame to sample it.";
     }
 
-    private void Save()
+    private bool SaveDraft()
     {
         if (_draft is null)
-            return;
+            return false;
         var path = CalibrationDraft.DefaultPath(_draft.ProfileId);
         try
         {
@@ -400,11 +419,12 @@ public sealed class CalibrationViewModel : ObservableObject, IAsyncDisposable
             Status = e.Message;
         }
         Raise(nameof(IsDirty));
+        return !_draft.IsDirty;
     }
 
     private void Import()
     {
-        if (_selectedProfileId is null)
+        if (_selectedProfileId is null || !MayReplaceDraft())
             return;
         var dialog = new OpenFileDialog { Filter = "Profile override (*.json)|*.json" };
         if (dialog.ShowDialog() != true)

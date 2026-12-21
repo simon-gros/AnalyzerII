@@ -88,6 +88,10 @@ analyzer_status analyzer_session_next_event(analyzer_session* session, char* buf
 analyzer_status analyzer_profile_resolve(uint32_t abi_version, const char* request, size_t request_len,
                                          char* buffer, size_t buffer_len, size_t* out_len);
 
+/* Anchored live strip, tightly packed BGRA8. Only OK writes out_bp; NO_EVENT means unknown. */
+analyzer_status analyzer_bar_measure(uint32_t abi_version, const uint8_t* request, size_t request_len,
+    uint64_t frame_id, uint64_t monotonic_ns, const uint8_t* pixels, size_t pixels_len, uint16_t* out_bp);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

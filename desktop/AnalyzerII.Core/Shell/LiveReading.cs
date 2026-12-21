@@ -10,6 +10,9 @@ public sealed partial class ShellViewModel
 
     public void CancelReading()
     {
+        bar = null;
+        CurrentBar = null;
+        expiry?.Cancel();
         var old = reading;
         reading = null;
         old?.Cancel();

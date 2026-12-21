@@ -9,24 +9,29 @@ internal static class LiveOcr
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
+    internal static ProfileResolution Resolve(WindowStatus image, string profile, uint scale)
+    {
+        var catalog = ProfileCatalog.Load(DesktopProfiles.FindTracked() ?? throw new DirectoryNotFoundException(),
+            ProfileCatalog.DefaultLocalDirectory);
+        ProfileDocument? local = null;
+        try
+        {
+            using var input = File.OpenRead(CalibrationDraft.DefaultPath(profile));
+            if (input.Length > 1 << 20) throw new InvalidDataException();
+            using var reader = new StreamReader(input);
+            local = new("local calibration", reader.ReadToEnd());
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }
+        return ProfileResolver.Resolve(catalog.Documents, profile, local, new((uint)image.Width, (uint)image.Height, scale));
+    }
+
     internal static Task<(NumericPreview?, OcrPreviewResult?)> Read(WindowStatus image, string profile, string detector,
         uint scale, CancellationToken stop) => Task.Run<(NumericPreview?, OcrPreviewResult?)>(async () =>
     {
         await Gate.WaitAsync(stop);
         try
         {
-            var catalog = ProfileCatalog.Load(DesktopProfiles.FindTracked() ?? throw new DirectoryNotFoundException(),
-                ProfileCatalog.DefaultLocalDirectory);
-            ProfileDocument? local = null;
-            try
-            {
-                using var input = File.OpenRead(CalibrationDraft.DefaultPath(profile));
-                if (input.Length > 1 << 20) throw new InvalidDataException();
-                using var reader = new StreamReader(input);
-                local = new("local calibration", reader.ReadToEnd());
-            }
-            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { }
-            var resolved = ProfileResolver.Resolve(catalog.Documents, profile, local, new((uint)image.Width, (uint)image.Height, scale));
+            var resolved = Resolve(image, profile, scale);
             var plan = NumericPreview.Prepare(image, resolved, detector);
             if (plan == null || !plan.Fresh(NumericPreview.NowNs)) return (plan, null);
             var folder = Environment.GetEnvironmentVariable("ANALYZER_OCR_MODELS");

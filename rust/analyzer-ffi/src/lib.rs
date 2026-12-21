@@ -348,6 +348,80 @@ pub unsafe extern "C" fn analyzer_profile_resolve(
     }
 }
 
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct BarRequest {
+    profile: String,
+    detector: String,
+    target: analyzer_core::profile::Target,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+/// Measure a single tightly packed, identified BGRA strip. No session or retained pointers.
+/// # Safety
+/// Request and pixels must be readable for their respective lengths. out_bp must be
+/// writable, aligned and not alias either input. Only read it on ANALYZER_OK.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_bar_measure(
+    abi_version: u32,
+    request: *const u8,
+    request_len: usize,
+    frame_id: u64,
+    monotonic_ns: u64,
+    pixels: *const u8,
+    pixels_len: usize,
+    out_bp: *mut u16,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if abi_version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if out_bp.is_null() || request.is_null() || pixels.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if request_len > 4 << 20 || pixels_len > 4096 * 32 * 4 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: caller provides both bounded input slices for this call.
+        let (Some(data), Some(bgra)) =
+            (unsafe { (bytes(request, request_len), bytes(pixels, pixels_len)) })
+        else {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        };
+        let Ok(r) = serde_json::from_slice::<BarRequest>(data) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        if !(1..=4096).contains(&r.width)
+            || !(1..=32).contains(&r.height)
+            || pixels_len != (r.width * r.height * 4) as usize
+            || frame_id == 0
+            || monotonic_ns == 0
+        {
+            return ANALYZER_ERR_INVALID_FRAME;
+        }
+        let Ok(profile) = analyzer_core::profile::Profile::parse(r.profile.as_bytes()) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        let frame = FrameDescriptor {
+            frame_id,
+            monotonic_ns,
+            width: r.width,
+            height: r.height,
+            stride_bytes: r.width * 4,
+            format: analyzer_core::frame::PIXEL_FORMAT_BGRA8,
+        };
+        let Some(bp) = profile.live_bar_bp(&r.detector, r.target, (r.x, r.y), frame, bgra) else {
+            return ANALYZER_NO_EVENT;
+        };
+        // SAFETY: caller supplies exclusive writable output.
+        unsafe { out_bp.write(bp) };
+        ANALYZER_OK
+    })
+}
+
 /// Evaluate an offline health replay. Same size negotiation as profile resolution.
 /// # Safety
 /// Request readable for request_len bytes; out_len writable; buffer writable for
@@ -452,4 +526,43 @@ pub unsafe extern "C" fn analyzer_debug_panic(session: *mut AnalyzerSession) -> 
     }
     // SAFETY: per the contract.
     unsafe { with_session(session, |_| panic!("analyzer_debug_panic")) }
+}
+
+#[cfg(test)]
+mod bar_tests {
+    use super::*;
+
+    #[test]
+    fn invalid_or_unknown_strip_never_writes_a_value() {
+        let meta =
+            serde_json::json!({"profile":include_str!("../../../profiles/defaults/starter.json"),
+            "detector":"value.number", "target":{"width":1920,"height":1080,"uiScalePercent":100},
+            "x":0,"y":0,"width":1,"height":1})
+            .to_string();
+        let call = |version, request: &[u8], id, stamp, pixels: &[u8]| {
+            let mut out = u16::MAX;
+            // SAFETY: slices live through the call; output is exclusive and aligned.
+            let status = unsafe {
+                analyzer_bar_measure(
+                    version,
+                    request.as_ptr(),
+                    request.len(),
+                    id,
+                    stamp,
+                    pixels.as_ptr(),
+                    pixels.len(),
+                    &mut out,
+                )
+            };
+            assert_eq!(out, u16::MAX);
+            status
+        };
+        let data = meta.as_bytes();
+        assert_eq!(call(2, data, 1, 1, &[0; 4]), ANALYZER_ERR_VERSION_MISMATCH);
+        assert_eq!(call(1, b"{}", 1, 1, &[0; 4]), ANALYZER_ERR_INVALID_ARGUMENT);
+        assert_eq!(call(1, data, 0, 1, &[0; 4]), ANALYZER_ERR_INVALID_FRAME);
+        assert_eq!(call(1, data, 1, 0, &[0; 4]), ANALYZER_ERR_INVALID_FRAME);
+        assert_eq!(call(1, data, 1, 1, &[0; 3]), ANALYZER_ERR_INVALID_FRAME);
+        assert_eq!(call(1, data, 1, 1, &[0; 4]), ANALYZER_NO_EVENT);
+    }
 }

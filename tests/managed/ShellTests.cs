@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using AnalyzerII.Core.Shell;
 using AnalyzerII.Core.Health;
 using AnalyzerII.Core.Ocr;
+using AnalyzerII.Core.Profiles;
 
 internal static class ShellTests
 {
@@ -241,6 +242,25 @@ internal static class ShellTests
         var stripSample = new MonitorReader().ReadAsync(new MemoryStream(stripBytes), strip, default).GetAwaiter().GetResult();
         monitor.Report(stripSample); ui.Take()();
         Check(live.Preview == stripSample && live.PreviewNote.StartsWith("Live bar strip:"), "full row displayed on explicit request");
+        var catalog = ProfileCatalog.Load(Path.Combine(AppContext.BaseDirectory, "profiles"), null).Documents;
+        var watchDoc = new ProfileDocument("test/bar.json", """
+            {"schemaVersion":2,"id":"test-bar","extends":"starter",
+             "reference":{"width":3840,"height":2036,"uiScalePercent":100},
+             "anchors":[{"id":"frame.corner","x":10,"y":20,"rgb":[120,120,120]}],
+             "regions":[{"id":"value","x":11,"y":20,"height":1}],
+             "detectors":[{"id":"value.number","kind":"colorCoverage","unit":"basisPoints","enabled":true,
+              "fill":{"rgb":[120,120,120],"tolerance":0,"direction":"leftToRight","dividerColumns":[]}}]}
+            """);
+        var watchPlan = ProfileResolver.Resolve([.. catalog, watchDoc], "test-bar", target: new LayoutTarget(3840, 2036, 100));
+        live.SelectedProfile = "starter";
+        var freshStrip = stripSample with { CaptureNs = NumericPreview.NowNs };
+        monitor.Report(freshStrip); ui.Take()();
+        live.WatchBarAsync("value.number", "100", (_, _, _) => watchPlan).GetAwaiter().GetResult();
+        Check(live.CurrentBar is { BasisPoints: 10000, Detector: "value.number" } observation
+            && observation.Source == freshStrip.Identity && observation.CaptureNs == freshStrip.CaptureNs, "identified bar observation");
+        using var expiredBar = new ManualResetEventSlim();
+        live.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(live.ReadingNote) && live.ReadingNote.Contains("expired")) expiredBar.Set(); };
+        Check(expiredBar.Wait(4000) && live.CurrentBar == null, "capture silence expires bar without another callback");
         monitor.Report(stripSample);
         live.RevealBarStrip("10", "20", "2074", "1"); ui.Take()();
         Check(live.Preview == null && monitor.Crop() != strip, "late strip revoked on reauthorization");

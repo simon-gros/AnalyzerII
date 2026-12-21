@@ -88,6 +88,12 @@ public partial class MainWindow : Window
     internal void ReportSave(string? problem) => Report(problem);
 
     private void ResetReading(object sender, RoutedEventArgs e) => (DataContext as ShellViewModel)?.CancelReading();
+    private async void WatchBar(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ShellViewModel shell)
+            await shell.WatchBarAsync(DetectorId.Text, OcrScale.Text, LiveOcr.Resolve);
+    }
+
     private async void ReadNumber(object sender, RoutedEventArgs e)
     {
         if (DataContext is ShellViewModel shell)

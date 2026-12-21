@@ -133,3 +133,9 @@ After the initial p, the desktop sends i CLIENT_W CLIENT_H X Y W H followed by L
 Use (generation, frame ID, field) for continuous deduplication, not timestamp or the trailing frame/unchanged label. A status poll can have already seen the frame before the first authorized crop. Different crops may share one frame; reselecting a rectangle changes authorization, not capture identity. Manual OCR retains the original ID and QPC stamp. Legacy diagnostic packets lack identity and are not continuous evidence.
 
 The bar-strip command s CLIENT_W CLIENT_H X Y W H uses the same LF framing, v2 crop reply and revocation rules as i, with a separate native and managed budget of 4096 x 32 (at most 512 KiB BGRA). The r, t and i limits are unchanged. Authorizing a strip displays pixels only; it does not select a detector or establish an XP reading.
+
+### Continuous bar measurement
+
+In Overview, select a live profile, connect the authorized window and choose Show bar strip with the entire one-row track and its anchors. Enter the enabled colorCoverage detector ID and application scale, then choose Watch bar once. The existing monitor supplies identified strips; the shell resolves calibration at start and runs at most one measurement at a time off the dispatcher. It drops busy or superseded frames. Duplicate frames cannot renew the capture-time staleAfterMs deadline. Expiry clears CurrentBar even in capture silence. Missing anchors, unclear endpoints or stale evidence display unknown, not zero.
+
+Hide, edit, change profile, choose Read number, navigate away or stop to cancel. Restart Watch bar after changing calibration on disk. This measures physical fill only. It does not prove XP earned, distinguish a level change, infer HP, generate a confidence score or send notifications.

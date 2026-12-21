@@ -1,4 +1,5 @@
 using System.Text;
+using AnalyzerII.Core.Shell;
 using AnalyzerII.Core.Profiles;
 
 // P04.03 bridge: C# -> analyzer_profile_resolve (C ABI) -> Rust profile resolution and layout.
@@ -68,6 +69,33 @@ internal static class ProfileTests
             && fill?.GetProperty("direction").GetString() == "leftToRight", "mask replaces array, keeps direction");
         var outside = ProfileResolver.Resolve(bars, "bar", mask with { Text = mask.Text.Replace("[4]", "[64]") });
         Check(outside.Error is { Path: "detectors[0].fill.dividerColumns[0]", Source: "local/mask.json" }, "invalid mask names its override");
+
+        // Identified strip -> Rust fill endpoint. A divider inside the prefix counts toward distance.
+        var generation = Guid.NewGuid();
+        var pixels = new byte[72 * 9 * 4];
+        for (int i = 0; i < 32; i++)
+        {
+            if (i is 3 or 7) continue;
+            var offset = (8 * 72 + 8 + i) * 4;
+            pixels[offset] = 120; pixels[offset + 1] = 80; pixels[offset + 2] = 40;
+        }
+        var strip = new WindowStatus(true, "fixture") { Width = 1920, Height = 1080,
+            Crop = LiveCrop.CreateBarStrip("0", "0", "72", "9", 1920, 1080), Pixels = pixels,
+            Identity = new(generation, 1), CaptureNs = 100 };
+        var reader = BarReader.Create(strip, bar, "value.number")!;
+        Check(reader.TryRead(strip, 101, out var half) && half == 5000, "physical half through Rust ABI");
+        Check(!reader.TryRead(strip, 102, out _), "duplicate cannot refresh");
+        Check(reader.RemainingMs(100, 1500000099) == 1 && !reader.Fresh(100, 1500000100) && !reader.Fresh(100, 99), "capture age boundary");
+        Check(!reader.TryRead(strip with { Identity = new(Guid.NewGuid(), 2) }, 103, out _), "foreign helper");
+        Check(!reader.TryRead(strip with { Crop = LiveCrop.CreateBarStrip("0", "0", "72", "9", 1920, 1080) }, 103, out _), "foreign grant");
+        pixels[0] = 255;
+        Check(reader.TryRead(strip with { Identity = new(generation, 2) }, 104, out var missing) && missing == null, "anchor lost returns unknown");
+        pixels[0] = 0;
+        Check(reader.TryRead(strip with { Identity = new(generation, 3) }, 1500000100, out var expired) && expired == null, "stale is not zero");
+        Check(reader.TryRead(strip with { Identity = new(generation, 4), CaptureNs = 1600000000 }, 1600000001, out var recovery)
+            && recovery == 5000, "fresh recovery");
+        Check(BarReader.Create(strip with { Crop = LiveCrop.Create("0", "0", "72", "9", 1920, 1080) }, bar, "value.number") == null,
+            "ordinary preview cannot start bar tracking");
 
         // ABI contract: version, malformed request, size negotiation from an empty buffer.
         var request = Encoding.UTF8.GetBytes("""{"catalog":[],"id":"demo"}""");

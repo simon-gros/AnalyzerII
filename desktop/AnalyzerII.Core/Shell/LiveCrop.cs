@@ -135,6 +135,7 @@ public sealed partial class ShellViewModel
         if (status.Crop is not LiveCrop crop || crop != requestedCrop || status.Pixels?.Length != crop.Region.Width * crop.Region.Height * 4) return;
         if (crop.IsBarStrip && status.Identity == null) return;
         Preview = status;
+        if (crop.IsBarStrip) _ = ObserveBarAsync(status);
         var label = crop.IsBarStrip ? "Live bar strip" : "Live region";
         PreviewNote = $"{label}: {crop.Region.Width} x {crop.Region.Height} px at {crop.Region.X}, {crop.Region.Y}";
     }

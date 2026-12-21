@@ -1,0 +1,639 @@
+{
+  "schema_version": 1,
+  "pack_id": "forever-progression-2026-12-21-v1",
+  "edition": "forever",
+  "locale": "en-US",
+  "retrieved": "2026-12-21",
+  "as_of": "2026-12-21",
+  "source_build": null,
+  "compatibility": "reference_only_until_build_review",
+  "coverage": "XP required to advance from each character level 1-59 to the next; level 60 is the cap. Character-independent. Three published tables agree on all 59 values (Classic Era curve); Blizzard has not published a Forever list. Not yet confirmed against the live XP bar tooltip. Kill and quest XP amounts are out of scope (Forever retuned them).",
+  "sources": [
+    {
+      "id": "wfl-xp-table",
+      "url": "https://wowforeverleveling.com/guides/wow-forever-xp-table",
+      "title": "WoW Forever XP Table: Experience Needed for Every Level 1-60",
+      "retrieved": "2026-12-21",
+      "as_of": "2026-11-04",
+      "build": null,
+      "license": "Selected factual values restated; no bulk redistribution right asserted",
+      "note": "Primary. States values read from game files by Bind on Forever and checked level by level against Warcraft Tavern's table on 2026-11-04."
+    },
+    {
+      "id": "gfl-experience",
+      "url": "https://getforeverlevel.com/experience/",
+      "title": "WoW Forever XP Table: Experience per Level and Rested XP",
+      "retrieved": "2026-12-21",
+      "as_of": "2026-12-14",
+      "build": "1.60.1.70888",
+      "license": "Selected factual values restated; no bulk redistribution right asserted",
+      "note": "Corroborating. Credits Warcraft Tavern's table; build is the site's route-data build, not a statement about the XP table."
+    },
+    {
+      "id": "tfg-levelling-xp",
+      "url": "https://theforeverguides.com/tools/levelling-xp/",
+      "title": "WoW Forever XP & Leveling Time Calculator",
+      "retrieved": "2026-12-21",
+      "as_of": "2026-12-17",
+      "build": null,
+      "license": "Selected factual values restated; no bulk redistribution right asserted",
+      "note": "Corroborating. Explicitly uses the Classic Era table and states Blizzard has not published Forever per-level values."
+    }
+  ],
+  "classes": [],
+  "abilities": [],
+  "entities": [],
+  "relations": [],
+  "level_experience": [
+    {
+      "level": 1,
+      "xp_to_next": 400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 2,
+      "xp_to_next": 900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 3,
+      "xp_to_next": 1400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 4,
+      "xp_to_next": 2100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 5,
+      "xp_to_next": 2800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 6,
+      "xp_to_next": 3600,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 7,
+      "xp_to_next": 4500,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 8,
+      "xp_to_next": 5400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 9,
+      "xp_to_next": 6500,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 10,
+      "xp_to_next": 7600,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 11,
+      "xp_to_next": 8800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 12,
+      "xp_to_next": 10100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 13,
+      "xp_to_next": 11400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 14,
+      "xp_to_next": 12900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 15,
+      "xp_to_next": 14400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 16,
+      "xp_to_next": 16000,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 17,
+      "xp_to_next": 17700,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 18,
+      "xp_to_next": 19400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 19,
+      "xp_to_next": 21300,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 20,
+      "xp_to_next": 23200,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 21,
+      "xp_to_next": 25200,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 22,
+      "xp_to_next": 27300,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 23,
+      "xp_to_next": 29400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 24,
+      "xp_to_next": 31700,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 25,
+      "xp_to_next": 34000,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 26,
+      "xp_to_next": 36400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 27,
+      "xp_to_next": 38900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 28,
+      "xp_to_next": 41400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 29,
+      "xp_to_next": 44300,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 30,
+      "xp_to_next": 47400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 31,
+      "xp_to_next": 50800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 32,
+      "xp_to_next": 54500,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 33,
+      "xp_to_next": 58600,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 34,
+      "xp_to_next": 62800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 35,
+      "xp_to_next": 67100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 36,
+      "xp_to_next": 71600,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 37,
+      "xp_to_next": 76100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 38,
+      "xp_to_next": 80800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 39,
+      "xp_to_next": 85700,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 40,
+      "xp_to_next": 90700,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 41,
+      "xp_to_next": 95800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 42,
+      "xp_to_next": 101000,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 43,
+      "xp_to_next": 106300,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 44,
+      "xp_to_next": 111800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 45,
+      "xp_to_next": 117500,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 46,
+      "xp_to_next": 123200,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 47,
+      "xp_to_next": 129100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 48,
+      "xp_to_next": 135100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 49,
+      "xp_to_next": 141200,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 50,
+      "xp_to_next": 147500,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 51,
+      "xp_to_next": 153900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 52,
+      "xp_to_next": 160400,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 53,
+      "xp_to_next": 167100,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 54,
+      "xp_to_next": 173900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 55,
+      "xp_to_next": 180800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 56,
+      "xp_to_next": 187900,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 57,
+      "xp_to_next": 195000,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 58,
+      "xp_to_next": 202300,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    },
+    {
+      "level": 59,
+      "xp_to_next": 209800,
+      "confidence": "corroborated_reference",
+      "source": "wfl-xp-table",
+      "corroboration": [
+        "gfl-experience",
+        "tfg-levelling-xp"
+      ]
+    }
+  ]
+}

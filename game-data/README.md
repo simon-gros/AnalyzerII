@@ -36,3 +36,13 @@ Level-filtered queries use the minimum level when documented, otherwise nominal 
 ## Combat grinding profiles
 
 The [supplemental NPC pack](packs/zephras-combat-reference-2026-12-14-v1.json) adds the verified reference identity and level of Juvenile Vuldren (250873); actual current-build compatibility and reward yield are unverified. [Grinding profiles](grinding-profiles/README.md) link the NPC to the existing area/quest records using exact pack-scoped references, with a separate operator-selected goal. Build all packs with a fresh database filename. Offline inspector and regression test provided; managed Combat workspace and live analysis remain planned.
+
+## Level experience table
+
+`packs/forever-progression-2026-12-21-v1.json`: XP required to advance from each character level 1-59 to the next (level 60 is the cap); 4,084,700 XP in total, the Classic Era curve. Character-independent reference values in the typed `level_experience` table with per-level corroboration. Three published tables agree on all 59 values: [WoW Forever Leveling XP table](https://wowforeverleveling.com/guides/wow-forever-xp-table) (primary; states game-file values cross-checked against Warcraft Tavern), [Get Forever Level experience](https://getforeverlevel.com/experience/) and [The Forever Guides XP calculator](https://theforeverguides.com/tools/levelling-xp/), all retrieved 2026-12-21. Blizzard has not published a Forever list, so the pack stays `reference_only_until_build_review` until one value is confirmed against the live XP bar tooltip. Kill and quest XP amounts are excluded; Forever retuned them.
+
+```powershell
+python game-data/build_database.py --output game-data/reference-v3.sqlite --pack-id forever-progression-2026-12-21-v1 --xp-level 3
+```
+
+The value says what a level costs, not which level the character is: the runtime still needs an observed (or explicitly user-entered, labelled) current level before converting bar basis points to absolute XP.

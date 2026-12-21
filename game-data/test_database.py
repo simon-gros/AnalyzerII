@@ -1,21 +1,44 @@
 """Run with python -m unittest discover -s game-data -p test_database.py."""
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
-from build_database import build, query, query_entities, ROOT
+from build_database import build, query, query_entities, xp_to_next, ROOT
 from grinding_profiles import inspect_profile
 
 PACK = ROOT / "packs" / "hunter-2026-12-12-v1.json"
 PID = "hunter-2026-12-12-v1"
 
 class DatabaseTest(unittest.TestCase):
+    def test_level_experience_table(self):
+        pid = "forever-progression-2026-12-21-v1"
+        with tempfile.TemporaryDirectory() as td:
+            dbfile = Path(td)/"test.sqlite"
+            build(dbfile,[ROOT/"packs"/(pid+".json")])
+            with closing(sqlite3.connect(dbfile)) as db, db:
+                self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
+                rows = db.execute("SELECT level,xp_to_next FROM level_experience WHERE pack_id=? ORDER BY level",(pid,)).fetchall()
+                self.assertEqual([r[0] for r in rows], list(range(1,60)))
+                xp = [r[1] for r in rows]
+                self.assertTrue(all(a < b for a, b in zip(xp, xp[1:])))
+                # Published cumulative checkpoints: total XP to reach 10, 20, 30, 40, 50 and 60.
+                self.assertEqual([sum(xp[:n-1]) for n in (10,20,30,40,50,60)], [27600,167200,499000,1154400,2306100,4084700])
+                self.assertEqual(db.execute("SELECT count(*) FROM level_experience_corroboration WHERE pack_id=?",(pid,)).fetchone()[0],118)
+            self.assertEqual(xp_to_next(dbfile,pid,3), {"level":3,"xp_to_next":1400,"confidence":"corroborated_reference","source_id":"wfl-xp-table","compatibility":"reference_only_until_build_review","corroborations":2})
+            self.assertEqual(xp_to_next(dbfile,pid,59)["xp_to_next"],209800)
+            self.assertIsNone(xp_to_next(dbfile,pid,60))
+            for bad in (0,61):
+                with self.assertRaises(ValueError): xp_to_next(dbfile,pid,bad)
+            with self.assertRaises(ValueError): xp_to_next(dbfile,"missing-pack",3)
+
+
     def test_seed_and_candidate_boundary(self):
         with tempfile.TemporaryDirectory() as td:
             dbfile = Path(td)/"test.sqlite"
             build(dbfile,[PACK])
-            with sqlite3.connect(dbfile) as db:
+            with closing(sqlite3.connect(dbfile)) as db, db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(db.execute("SELECT count(*) FROM ability").fetchone()[0],71)
                 self.assertEqual(db.execute("SELECT count(*) FROM ability_rank").fetchone()[0],277)
@@ -36,7 +59,7 @@ class DatabaseTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             dbfile = Path(td)/"test.sqlite"
             build(dbfile,[PACK, ROOT/"packs"/(pack_id+".json")])
-            with sqlite3.connect(dbfile) as db:
+            with closing(sqlite3.connect(dbfile)) as db, db:
                 self.assertEqual(db.execute("PRAGMA integrity_check").fetchone()[0],"ok")
                 self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
                 self.assertEqual(db.execute("SELECT count(*) FROM entity_definition WHERE pack_id=?", (pack_id,)).fetchone()[0],220)

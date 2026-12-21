@@ -2,6 +2,7 @@
 import argparse
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -15,7 +16,7 @@ def build(output, packs):
     with output.open("xb"):
         pass
     try:
-        with sqlite3.connect(output) as db:
+        with closing(sqlite3.connect(output)) as db, db:
             db.executescript((ROOT / "schema.sql").read_text(encoding="utf-8"))
             for path in packs:
                 p = json.loads(Path(path).read_text(encoding="utf-8"))
@@ -38,6 +39,10 @@ def build(output, packs):
                     db.execute("INSERT INTO conflict VALUES(?,?,?,?,?)", (k,c["ability"],c["rank"],c["source"],c["note"]))
                 for e in p.get("entities",[]):
                     db.execute("INSERT INTO entity_definition VALUES(?,?,?,?,?,?,?,?)", (k,e["kind"],e["key"],e["name"],e.get("provider_id"),e.get("variant",""),e["source"],json.dumps(e.get("metadata",{}),ensure_ascii=False)))
+                for x in p.get("level_experience",[]):
+                    db.execute("INSERT INTO level_experience VALUES(?,?,?,?,?)", (k,x["level"],x["xp_to_next"],x["confidence"],x["source"]))
+                    for s in x.get("corroboration",[]):
+                        db.execute("INSERT INTO level_experience_corroboration VALUES(?,?,?)", (k,x["level"],s))
                 for e in p.get("relations",[]):
                     db.execute("INSERT INTO entity_relation VALUES(?,?,?,?,?,?,?,?)", (k,e["from_kind"],e["from_key"],e["predicate"],e["to_kind"],e["to_key"],e["source"],json.dumps(e.get("metadata",{}),ensure_ascii=False)))
             if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
@@ -49,11 +54,24 @@ def build(output, packs):
 def query(path, pack, level):
     if not 1 <= level <= 60:
         raise ValueError("Level out of range")
-    with sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         if not db.execute("SELECT 1 FROM pack WHERE id=?", (pack,)).fetchone():
             raise ValueError("Unknown pack")
         return [dict(row) for row in db.execute("SELECT * FROM training_candidates WHERE pack_id=? AND required_level<=? ORDER BY required_level,name,rank", (pack,level))]
+
+def xp_to_next(path, pack, level):
+    """Reference XP needed to advance from `level` to the next, with provenance; None when the
+    pack has no row (including the level cap). A reference value, not the character's observed state.
+    """
+    if not 1 <= level <= 60:
+        raise ValueError("Level out of range")
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as db, db:
+        db.row_factory = sqlite3.Row
+        if not db.execute("SELECT 1 FROM pack WHERE id=?", (pack,)).fetchone():
+            raise ValueError("Unknown pack")
+        row = db.execute("SELECT x.level,x.xp_to_next,x.confidence,x.source_id,p.compatibility,(SELECT count(*) FROM level_experience_corroboration c WHERE c.pack_id=x.pack_id AND c.level=x.level) AS corroborations FROM level_experience x JOIN pack p ON p.id=x.pack_id WHERE x.pack_id=? AND x.level=?", (pack,level)).fetchone()
+        return dict(row) if row else None
 
 def query_entities(path, pack, kind=None, name=None, level=None):
     """Read curated entity definitions; level filters quests by known minimum or nominal level.
@@ -61,7 +79,7 @@ def query_entities(path, pack, kind=None, name=None, level=None):
     """
     if level is not None and (kind != "quest" or not 1 <= level <= 60):
         raise ValueError("Quest level filter requires --kind quest and level 1–60")
-    with sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True) as db:
+    with closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)) as db, db:
         db.row_factory = sqlite3.Row
         if not db.execute("SELECT 1 FROM pack WHERE id=?", (pack,)).fetchone():
             raise ValueError("Unknown pack")
@@ -89,10 +107,13 @@ if __name__ == "__main__":
     ap.add_argument("--level", type=int, help="Query candidate trainer ranks instead of building")
     ap.add_argument("--pack-id", default="hunter-2026-12-12-v1")
     ap.add_argument("--entities", action="store_true", help="Query curated reference entities")
+    ap.add_argument("--xp-level", type=int, help="Query reference XP from this level to the next")
     ap.add_argument("--kind", help="Entity kind, e.g. quest, npc, area, racial_ability")
     ap.add_argument("--name", help="Case-insensitive entity name substring")
     args = ap.parse_args()
-    if args.entities:
+    if args.xp_level is not None:
+        print(json.dumps(xp_to_next(args.output,args.pack_id,args.xp_level),ensure_ascii=False,indent=2))
+    elif args.entities:
         print(json.dumps(query_entities(args.output,args.pack_id,args.kind,args.name,args.level),ensure_ascii=False,indent=2))
     elif args.level is not None:
         print(json.dumps(query(args.output,args.pack_id,args.level),ensure_ascii=False,indent=2))

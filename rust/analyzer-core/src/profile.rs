@@ -3,6 +3,8 @@ use crate::frame::{MAX_FRAME_DIMENSION, Region};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+mod bar;
+pub use bar::{BarFill, FillDirection};
 mod layers;
 mod layout;
 pub use layers::{Document, MAX_DEPTH, Resolved, digest, resolve};
@@ -141,6 +143,8 @@ pub struct Detector {
     pub stale_after_ms: u32,
     pub threshold: u32,
     pub hysteresis: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill: Option<BarFill>,
 }
 
 fn check(ok: bool, path: &str, msg: &str) -> Result<(), Error> {
@@ -210,6 +214,15 @@ impl Profile {
             )?;
             for (i, item) in entries.iter().enumerate() {
                 check(item.is_object(), &format!("{key}[{i}]"), "expected object")?;
+            }
+        }
+        for (i, detector) in root["detectors"].as_array().unwrap().iter().enumerate() {
+            if let Some(fill) = detector.get("fill") {
+                check(
+                    fill.is_object(),
+                    &format!("detectors[{i}].fill"),
+                    "expected object",
+                )?;
             }
         }
         drop(root);
@@ -318,6 +331,21 @@ impl Profile {
                 "unit",
                 "incompatible detector unit",
             )?;
+            if let Some(fill) = &d.fill {
+                test(
+                    d.kind == Kind::ColorCoverage,
+                    "fill",
+                    "only colorCoverage accepts fill",
+                )?;
+                let field = self.regions.iter().find(|f| f.id == d.region).unwrap();
+                fill.validate(field, &format!("detectors[{i}].fill"))?;
+            } else {
+                test(
+                    !d.enabled || d.kind != Kind::ColorCoverage,
+                    "fill",
+                    "enabled colorCoverage needs calibration",
+                )?;
+            }
             test(
                 d.confidence_floor_bp <= 10000,
                 "confidenceFloorBp",

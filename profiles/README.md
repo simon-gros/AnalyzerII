@@ -39,3 +39,14 @@ Example: [demo/scaled.json](demo/scaled.json) extends the demo with `uiScaleHeig
 - User-local profiles live in `%LOCALAPPDATA%\AnalyzerII\profiles\local\*.json` and are named `local/...` in diagnostics (tracked ones `profiles/...`). They may `extends` tracked profiles. Reusing a tracked id is an error (`id`, source naming the local file), never a silent replacement. `AnalyzerII.Core.Profiles.ProfileCatalog` loads both folders, refuses a local folder inside the tracked one, and creates local profiles (`CreateLocalProfile(newId, baseId)` writes `{"schemaVersion":2,"id","extends"}` after checking that it resolves; it never overwrites).
 - Local overrides (`...\profiles\overrides\<id>.json`) apply on top of any profile, tracked or local, and are digest-pinned as described above. Saves and exports refuse the tracked folder.
 - Enabling a detector is always an explicit user edit in a local profile or override; inherited detectors stay as the baseline left them (disabled).
+## Horizontal bar calibration (A1 / SA04)
+
+An enabled colorCoverage detector requires unit basisPoints and a fill object. Disabled placeholders may omit fill. Other kinds cannot use it. Example synthetic fill:
+
+~~~json
+{"rgb":[255,0,0],"tolerance":2,"direction":"leftToRight","dividerColumns":[2,7]}
+~~~
+
+Use a one-pixel-high region at least two pixels wide. RGB tolerance is inclusive per channel. Direction is leftToRight or rightToLeft. List divider offsets as strictly increasing zero-based physical columns from the left, even for reverse fill. Do not mask either endpoint. Use [] for a solid track. The array replaces the inherited mask as a whole. Review existing enabled colorCoverage profiles before migrating: absent calibration now fails validation.
+
+Rust Profile::live_bar_bp uses the exact reference size and app scale only, a physical client crop origin, and the same frame for every anchor and the track. It reports the contiguous fill endpoint divided by the full track width, floored to basis points. Internal masked dividers retain their physical length. An obscured endpoint, detached fill, absent fill, sub-basis-point positive, incomplete crop or failed anchor returns no reading. No fill alone cannot prove zero. This is geometric evidence only, not absolute HP, XP earned or a confidence score. Authorization, freshness, deduplication and event publication remain caller responsibilities.

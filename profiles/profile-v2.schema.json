@@ -232,8 +232,88 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 4294967295
+          },
+          "fill": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rgb",
+              "tolerance",
+              "direction",
+              "dividerColumns"
+            ],
+            "properties": {
+              "rgb": {
+                "type": "array",
+                "minItems": 3,
+                "maxItems": 3,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 255
+                }
+              },
+              "tolerance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 254
+              },
+              "direction": {
+                "enum": [
+                  "leftToRight",
+                  "rightToLeft"
+                ]
+              },
+              "dividerColumns": {
+                "type": "array",
+                "maxItems": 16382,
+                "uniqueItems": true,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16382
+                }
+              }
+            }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "colorCoverage"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "basisPoints"
+                }
+              },
+              "if": {
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "fill"
+                ]
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "fill"
+                ]
+              }
+            }
+          }
+        ]
       },
       "minItems": 1,
       "maxItems": 256

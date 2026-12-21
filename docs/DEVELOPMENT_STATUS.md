@@ -1,11 +1,11 @@
 # Development status
 
-As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. Use [Master Roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) for the single active queue; task requirements are linked there. [Development History](DEVELOPMENT_HISTORY.md) retains the full previous handoffs, decisions and exact test output summaries.
+As of 2026-12-21. This is the active handoff and evidence index, not a roadmap. Use [Master Roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) for the single active queue; task requirements are linked there. [Development History](DEVELOPMENT_HISTORY.md) retains the full previous handoffs, decisions and exact test output summaries.
 
 ## Current checkpoint
 
-- Last reviewed application-source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86), P08.06. Later commits added documentation and offline reference tooling/data; no general continuous gameplay loop has been implemented.
-- Last recorded Windows Release check: eight stages passed, including 27 OCR preview checks and 91 shell checks. Not rerun during the documentation/database work. Hosted CI unavailable (billing; owner waiver).
+- Historical application-source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86), P08.06. Later work includes the OCR cancellation and spaced-recording fixes and the A1 bar reader below. Continuous gameplay analysis is not yet wired.
+- Windows Release check (2026-12-21): all eight stages passed, including 128 Rust core tests and 18 managed profile ABI checks. Hosted CI unavailable (billing; owner waiver).
 - Live evidence: one representative recorded game session with unreviewed agent labels; synthetic window tests are not additional game sessions. Explicit WGC window monitoring/manual numeric crop reading exist; general live event routing, actual notifications and verified character session remain open.
 - Reference database: [Hunter pack](../game-data/README.md) (71 definitions, 277 rank/level records, 3 detailed spell records, 7 conflicts) and [starter-region pack](SKYBORNE_STARTER_DATA.md) (220 entities, 269 relations, 93 quests, 85 NPCs/targets, 36 sources). Schema/CLI and packs are committed; static integrity previously checked. Python/SQLite runtime tests were not independently executed; current-build compatibility and complete coverage are unverified. No managed runtime reader or external lookup service yet.
 - Prior owner decisions: Windows only; do not investigate billing; no owner OCR label review or different game resolution/UI scale; more local recordings at current setup are available on request. Capture acceptance remains partial for additional DPI/multi-monitor and post-fix soak. Reference research may proceed without game access.
@@ -150,3 +150,9 @@ As of 2026-12-14. This is the active handoff and evidence index, not a roadmap. 
 ## Future handoff format
 
 Append a short entry with date, task ID, commit/branch, implementation status and changed paths; commands and actual results; relevant acceptance evidence; limitations/blocked checks; next eligible queue item. Update the status row only when warranted. Move detailed logs to [Development History](DEVELOPMENT_HISTORY.md) when they exceed the needs of the next coding task. Do not append a second roadmap or repeat all prior results.
+
+## A1 / P08.08 / SA04 - bar calibration contract (2026-12-21)
+
+- Resumed at 7c9eb51. Existing XP transition, OCR cancellation and recording freshness work retained. Profile v2 now supports fill RGB, tolerance, direction and physical divider columns. Rust measures exact-layout anchored endpoints on a supplied crop; ambiguous evidence stays unknown. See profiles/README.md.
+- Focused bar tests passed. After fixing a managed test string, scripts/check.ps1 -Only managed and final scripts/check.ps1 Release exited 0; all eight stages passed. Seven Ajv schema cases passed. Hosted CI not run (billing). No private data added.
+- Live acceptance remains partial: no new authorized gameplay transition in this run. Health damage evidence still needs combat. Next: verify the XP row and divider mask against authorized evidence and carry original WGC identity/age through SA03 before continuous publication.

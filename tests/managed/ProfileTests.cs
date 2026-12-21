@@ -47,6 +47,28 @@ internal static class ProfileTests
         Check(ProfileResolver.Resolve(catalog, "demo").Profile?.GetProperty("regions")[0].GetProperty("x").GetInt32() == 84,
             "baseline unchanged");
 
+        // A1: calibration survives inheritance, JSON serialization and a digest-pinned local mask edit.
+        var barDoc = new ProfileDocument("local/bar.json", """
+            {"schemaVersion":2,"id":"bar","extends":"starter",
+             "regions":[{"id":"value","height":1}],
+             "detectors":[{"id":"value.number","kind":"colorCoverage","unit":"basisPoints","enabled":true,
+              "fill":{"rgb":[40,80,120],"tolerance":5,"direction":"leftToRight","dividerColumns":[3,7]}}]}
+            """);
+        ProfileDocument[] bars = [.. catalog, barDoc];
+        var bar = ProfileResolver.Resolve(bars, "bar", target: new LayoutTarget(1920, 1080, 100));
+        Check(bar.Ok && bar.Layout?.Regions[0].Height == 1 && bar.Profile?.GetProperty("detectors")[0]
+            .GetProperty("fill").GetProperty("dividerColumns")[1].GetInt32() == 7, "bar fill survives resolution");
+        var mask = new ProfileDocument("local/mask.json", $$$"""
+            {"schemaVersion":2,"overrides":{"id":"bar","digest":"{{{bar.BaseDigest}}}"},
+             "detectors":[{"id":"value.number","fill":{"dividerColumns":[4]}}]}
+            """);
+        var edited = ProfileResolver.Resolve(bars, "bar", mask);
+        var fill = edited.Profile?.GetProperty("detectors")[0].GetProperty("fill");
+        Check(edited.Ok && fill?.GetProperty("dividerColumns").GetArrayLength() == 1
+            && fill?.GetProperty("direction").GetString() == "leftToRight", "mask replaces array, keeps direction");
+        var outside = ProfileResolver.Resolve(bars, "bar", mask with { Text = mask.Text.Replace("[4]", "[64]") });
+        Check(outside.Error is { Path: "detectors[0].fill.dividerColumns[0]", Source: "local/mask.json" }, "invalid mask names its override");
+
         // ABI contract: version, malformed request, size negotiation from an empty buffer.
         var request = Encoding.UTF8.GetBytes("""{"catalog":[],"id":"demo"}""");
         Check(ProfileResolver.Call(2, request, 0, out _) == ProfileResolver.StatusVersionMismatch, "version mismatch");

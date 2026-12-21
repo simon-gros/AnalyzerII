@@ -76,6 +76,47 @@ impl<'a> Visible<'a> {
             .ok_or(Error::InvalidView)
     }
 
+    /// Measure a contiguous fill prefix. A masked boundary, a detached island, or no
+    /// positive evidence cannot establish a unique endpoint. Never guess zero from absence.
+    pub(crate) fn fill_end_bp(
+        &self,
+        r: Region,
+        color: Color,
+        dividers: &[u16],
+        reverse: bool,
+    ) -> Result<u16, Error> {
+        let v = self.view(r)?;
+        if v.height != 1 {
+            return Err(Error::InvalidView);
+        }
+        let width = v.width as usize;
+        let mut end = 0;
+        let mut first_empty = width;
+        for offset in 0..width {
+            let x = if reverse { width - 1 - offset } else { offset };
+            if dividers.binary_search(&(x as u16)).is_ok() {
+                continue;
+            }
+            if color.matches(&v.data[x * 4..][..4]) {
+                if first_empty != width {
+                    return Err(Error::Disagreement);
+                }
+                end = offset + 1;
+            } else if first_empty == width {
+                first_empty = offset;
+            }
+        }
+        if end == 0 || end != first_empty {
+            return Err(Error::Disagreement);
+        }
+        let bp = (end * 10000 / width) as u16;
+        // A positive sub-basis-point reading must not be published as empty.
+        if bp == 0 {
+            return Err(Error::Disagreement);
+        }
+        Ok(bp)
+    }
+
     /// Fraction of selected pixels matching the color. Optional row-major shape excludes background.
     pub fn coverage(
         &self,

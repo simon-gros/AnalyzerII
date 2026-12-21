@@ -110,6 +110,12 @@ public partial class MainWindow : Window
             await shell.WatchBarAsync(DetectorId.Text, OcrScale.Text, LiveOcr.Resolve);
     }
 
+    private async void ReviewNumber(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ShellViewModel shell)
+            await shell.ReviewNumberAsync(DetectorId.Text, OcrScale.Text, LiveOcr.Resolve, LiveOcr.StartWatch);
+    }
+
     private async void ReadNumber(object sender, RoutedEventArgs e)
     {
         if (DataContext is ShellViewModel shell)

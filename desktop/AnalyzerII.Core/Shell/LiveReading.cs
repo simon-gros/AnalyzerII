@@ -11,6 +11,11 @@ public sealed partial class ShellViewModel
     public void CancelReading()
     {
         CancelAlerts();
+        numberProposal = null;
+        var oldNumbers = numbers;
+        numbers = null;
+        oldNumbers?.Stop.Cancel();
+        CurrentNumber = null;
         proposal?.Dispose();
         proposal = null;
         Raise(nameof(CanApproveBar));
@@ -20,8 +25,8 @@ public sealed partial class ShellViewModel
             requestedCrop = null;
             PreviewNote = "Preview hidden";
         }
-        if (bar != null && Overview.Mode == Provenance.Live)
-            Overview = Shell.Overview.Empty with { Banner = "Bar monitoring stopped. No live reading." };
+        if ((bar != null || oldNumbers != null) && Overview.Mode == Provenance.Live)
+            Overview = Shell.Overview.Empty with { Banner = "Monitoring stopped. No live reading." };
         bar?.Dispose();
         bar = null;
         CurrentBar = null;
@@ -48,6 +53,7 @@ public sealed partial class ShellViewModel
         ReadingNote = "Checking snapshot...";
         try
         {
+            await OcrRetirement.WaitAsync(job.Token);
             var (plan, result) = await read(image, profile, detector, uiScale, job.Token);
             if (reading != job || requestedCrop != crop || closed) return;
             if (plan == null) { ReadingNote = "Unknown: check live calibration, enabled field, crop bounds and anchors."; return; }

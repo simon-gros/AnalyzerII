@@ -170,11 +170,13 @@ public sealed partial class ShellViewModel
     private BarReader? bar, proposal;
     private CaptureIdentity? latestBarIdentity;
     private ulong approvedAfterNs;
-    public bool CanApproveBar => proposal != null && CanPreview;
+    public bool CanApproveBar => (proposal != null || numberProposal != null) && CanPreview;
 
     public void ApproveBar()
     {
-        if (!CanApproveBar || proposal is not { } reader || SelectedSection.Id != "overview") return;
+        if (!CanApproveBar || SelectedSection.Id != "overview") return;
+        if (numberProposal is { } numeric) { StartNumber(numeric); return; }
+        if (proposal is not { } reader) return;
         proposal = null;
         Raise(nameof(CanApproveBar));
         approvedAfterNs = NumericPreview.NowNs;

@@ -22,8 +22,10 @@ internal static class FakeOcrService
             var id = request.RootElement.GetProperty("id").GetUInt64();
             if (mode == "slow") Thread.Sleep(2000);
             if (mode == "garbage") { output.WriteLine("not json"); output.Flush(); continue; }
+            var provider = mode == "numeric" && request.RootElement.GetProperty("width").GetInt32() == 64
+                && request.RootElement.GetProperty("height").GetInt32() == 24 ? "pp-ocrv6-medium-cpu" : "fake";
             var answer = mode == "wrongid" ? id + 1000 : id;
-            output.WriteLine($"{{\"id\":{answer},\"ok\":true,\"provider\":\"fake\",\"text\":\"{id}\",\"number\":{{\"coefficient\":{id},\"scale\":0}},\"minConfidence\":0.99,\"micros\":10}}");
+            output.WriteLine($"{{\"id\":{answer},\"ok\":true,\"provider\":\"{provider}\",\"text\":\"{id}\",\"number\":{{\"coefficient\":{id},\"scale\":0}},\"minConfidence\":0.99,\"micros\":10}}");
             output.Flush();
         }
     }

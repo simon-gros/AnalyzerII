@@ -25,6 +25,18 @@ internal static class LiveOcr
         return ProfileResolver.Resolve(catalog.Documents, profile, local, target);
     }
 
+    internal static async Task<OcrPreviewClient> StartWatch(CancellationToken stop)
+    {
+        await Gate.WaitAsync(stop);
+        try
+        {
+            var folder = Environment.GetEnvironmentVariable("ANALYZER_OCR_MODELS");
+            if (string.IsNullOrWhiteSpace(folder)) throw new DirectoryNotFoundException();
+            return await OcrPreviewClient.StartAsync(FindService() ?? throw new FileNotFoundException(), folder, stop);
+        }
+        finally { Gate.Release(); }
+    }
+
     internal static Task<(NumericPreview?, OcrPreviewResult?)> Read(WindowStatus image, string profile, string detector,
         uint scale, CancellationToken stop) => Task.Run<(NumericPreview?, OcrPreviewResult?)>(async () =>
     {

@@ -70,12 +70,12 @@ public sealed record TimelineEntry(int Minute, string Text, XpBarRise? Rise = nu
     public string EvidenceTitle => Rise?.Confirmed.Rested == true ? "Rested XP evidence" : "Normal XP evidence";
 }
 
-public sealed record WatchSummary(ushort? Fill, string State, long Analyzed, long Unknown, long? Rises)
+public sealed record WatchSummary(ushort? Fill, string State, long Analyzed, long Unknown, long? Rises, bool Numeric = false)
 {
     public string Quality => Analyzed == 0 ? "Waiting for the first observation."
         : FormattableString.Invariant($"{Analyzed - Unknown} usable   /   {Unknown} unknown   /   {Analyzed} analyzed");
-    public string Activity => Rises is long n ? $"Confirmed bar rises this watch: {n}" : "Position only";
-    public string Explanation => Rises == null ? "This bar does not report XP or health amounts."
+    public string Activity => Numeric ? "Numeric OCR" : Rises is long n ? $"Confirmed bar rises this watch: {n}" : "Position only";
+    public string Explanation => Numeric ? "One fresh number with matching anchors and at least 95% model confidence. No alerts." : Rises == null ? "This bar does not report XP or health amounts."
         : "Two matching readings at each position, in one XP mode. A rise measures bar movement, not XP earned. Activity shows the latest eight.";
 }
 
@@ -87,6 +87,17 @@ public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTi
 
 public static class Overview
 {
+    public static OverviewSnapshot LiveNumber(string detector, string unit, decimal? value, long accepted, long analyzed, ulong? ageMs)
+    {
+        var state = value != null ? "Qualified reading" : analyzed == 0 ? "Waiting for a frame" : "No fresh reading";
+        return new(Provenance.Live, $"LIVE | {detector} - local numeric OCR. Coverage is availability, not accuracy.",
+            [
+                new("number", "Numeric field", value?.ToString(System.Globalization.CultureInfo.CurrentCulture), $"{unit} | {state}", Provenance.Live, "P08.09"),
+                new("quality", "Reading coverage", analyzed == 0 ? null : $"{accepted} / {analyzed}", "Usable / analyzed", Provenance.Live, "P08.09"),
+                new("capture-age", "Capture age", ageMs == null ? null : $"{ageMs} ms", "At last publication", Provenance.Live, "P08.09")
+            ], null, []) { Watch = new(null, value == null ? state : $"{value} {unit}", analyzed, analyzed - accepted, null, true) };
+    }
+
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
         ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null)

@@ -51,13 +51,13 @@ public partial class App : Application
         var closingCapture = false;
         windowShell.Closing += async (_, args) =>
         {
-            if (shell.CaptureRetirement.IsCompleted) return;
+            if (shell.CaptureRetirement.IsCompleted && shell.OcrRetirement.IsCompleted) return;
             args.Cancel = true;
             if (closingCapture) return;
             closingCapture = true;
             shell.Dispose();
             await Task.Yield(); // Never call Close reentrantly from Closing.
-            await shell.CaptureRetirement;
+            await Task.WhenAll(shell.CaptureRetirement, shell.OcrRetirement);
             windowShell.Close();
         };
         windowShell.Closed += (_, _) => { playback.Stop(); shell.Dispose(); };

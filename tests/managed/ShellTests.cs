@@ -398,6 +398,63 @@ internal static class ShellTests
         finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
         live.HidePreview();
         Check(live.Overview.Timeline.Length == 0 && live.Overview.Watch == null, "watch cancellation clears private activity and summary");
+        var numericDoc = new ProfileDocument("test/number.json", """
+            {"schemaVersion":2,"id":"test-number","extends":"starter",
+             "reference":{"width":3840,"height":2036,"uiScalePercent":100},
+             "detectors":[{"id":"value.number","enabled":true}]}
+            """);
+        int starts = 0;
+        Task<OcrPreviewClient> OpenWorker(CancellationToken stop)
+        {
+            Interlocked.Increment(ref starts);
+            return OcrPreviewClient.StartAsync(Path.Combine(AppContext.BaseDirectory, "AnalyzerII.Smoke.exe"),
+                Path.GetTempPath(), stop, ["--fake-ocr", "numeric"]);
+        }
+        live.ReviewNumberAsync("value.number", "100", (target, _) =>
+            ProfileResolver.Resolve([.. catalog, numericDoc], "test-number", target: target), OpenWorker).GetAwaiter().GetResult();
+        Check(live.CanApproveBar && starts == 0 && monitor.Crop() == null && live.ReadingNote.Contains("72 x 32 px at 0, 0"),
+            "numeric review includes anchor but starts neither capture nor OCR");
+        var numericPump = new Dispatcher();
+        SynchronizationContext.SetSynchronizationContext(numericPump);
+        try
+        {
+            void Until(Func<bool> done)
+            {
+                while (!done()) numericPump.Take()();
+            }
+            live.ApproveBar();
+            Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            var field = monitor.Crop()!;
+            Check(field.AnalysisOnly && field.IdentifiedRequest == "i 3840 2036 0 0 72 32\n", "numeric grant is identified, not a strip");
+            var sourceId = Guid.NewGuid();
+            void NumberFrame(ulong id, bool anchor = true)
+            {
+                var bytes = new byte[72 * 32 * 4];
+                if (!anchor) bytes[0] = 255;
+                monitor.Report(new WindowStatus(true, "numeric") { Width = 3840, Height = 2036, Crop = field,
+                    Pixels = bytes, Identity = new(sourceId, id), CaptureNs = NumericPreview.NowNs });
+                ui.Take()();
+            }
+            NumberFrame(1);
+            Until(() => live.CurrentNumber != null);
+            Check(live.CurrentNumber is { Value: 1, Source.FrameId: 1 } && live.Preview == null && live.CurrentBar == null,
+                "only numeric field sent to persistent client; no preview or bar");
+            NumberFrame(1);
+            Until(() => live.CurrentNumber == null);
+            Check(live.Overview.Watch is { Numeric: true, Analyzed: 1, Unknown: 0 }, "duplicate cannot extend number expiry");
+            NumberFrame(2, false);
+            Until(() => live.Overview.Watch?.Analyzed == 2);
+            Check(live.CurrentNumber == null && live.Overview.Watch?.Unknown == 1, "missing anchor counts unknown without OCR");
+            Thread.Sleep(520);
+            NumberFrame(3);
+            Until(() => live.CurrentNumber != null);
+            Check(starts == 1 && live.CurrentNumber is { Value: 2, Source.FrameId: 3 } && live.Overview.Tiles[1].Value == "2 / 3",
+                "one process, two matching responses, no inference on invalid anchors");
+            live.HidePreview();
+            Until(() => live.OcrRetirement.IsCompleted);
+            Check(live.CurrentNumber == null && live.Overview.Watch == null && monitor.Crop() == null, "hide retires numeric watch");
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
         Review(privateDoc);
         monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
         Check(monitor.Crop() == null, "resize revokes strip");

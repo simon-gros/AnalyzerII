@@ -23,6 +23,12 @@ public sealed class LiveCrop
         PreviewRegion.Parse(x, y, w, h, width, height) is { Width: <= 4096, Height: <= 32 } region
             ? new(region, width, height) { IsBarStrip = true } : null;
 
+    internal static LiveCrop? AnalysisField(PreviewRegion region, int width, int height) =>
+        region is { Width: > 0 and <= 1920, Height: > 0 and <= 1080, X: >= 0, Y: >= 0 }
+        && width is > 0 and <= 16384 && height is > 0 and <= 16384
+        && region.X <= width - region.Width && region.Y <= height - region.Height
+            ? new(region, width, height) { AnalysisOnly = true } : null;
+
     internal static LiveCrop? AnalysisStrip(PreviewRegion region, int width, int height) =>
         region is { Width: > 0 and <= 4096, Height: > 0 and <= 32, X: >= 0, Y: >= 0 }
         && width is > 0 and <= 16384 && height is > 0 and <= 16384
@@ -144,7 +150,9 @@ public sealed partial class ShellViewModel
         if (crop.IsBarStrip && status.Identity == null) return;
         if (crop.AnalysisOnly)
         {
-            if (status.CaptureNs <= approvedAfterNs || bar == null) return;
+            if (status.CaptureNs <= approvedAfterNs) return;
+            if (!crop.IsBarStrip) { numbers?.Offer(status); return; }
+            if (bar == null) return;
             latestBarIdentity = status.Identity;
             _ = ObserveBarAsync(status);
             return; // Never publish the packet or create a preview bitmap.

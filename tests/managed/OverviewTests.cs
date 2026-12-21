@@ -27,6 +27,10 @@ internal static class OverviewTests
         var partial = Overview.LiveBar("xp.fill", 3914, 2, 3, 478);
         Check(partial.Tiles is [{ Value: "39.14%" }, { Value: "2 / 3" }, { Value: "478 ms" }]
             && partial.Chart == null && partial.Timeline.Length == 0, "geometric reading with explicit denominator and latency");
+        var rested = Overview.LiveBar("xp.fill", 3914, 1, 1, 400, rested: true).Tiles[0];
+        var normal = Overview.LiveBar("xp.fill", 3914, 2, 2, 400, rested: false).Tiles[0];
+        Check(rested.Detail == "Rested XP" && normal.Detail == "Normal XP" && rested.Value == normal.Value,
+            "XP status is independent of fill percentage");
         var unknown = Overview.LiveBar("xp.fill", null, 0, 3, 500);
         Check(unknown.Tiles is [{ Value: null }, { Value: "0 / 3" }, { Value: "500 ms" }]
             && unknown.Tiles[0].AutomationName.Contains("no data"), "unknown fill distinct from zero usable frames");

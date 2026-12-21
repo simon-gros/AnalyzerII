@@ -20,10 +20,21 @@ pub struct BarFill {
     pub tolerance: u8,
     pub direction: FillDirection,
     pub divider_columns: Vec<u16>,
+    /// Opt in only when the primary color is rested XP and this one is normal XP.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub normal_xp: Option<NormalXp>,
+}
+
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NormalXp {
+    pub rgb: [u8; 3],
+    pub tolerance: u8,
+    pub row_offset: i32,
 }
 
 impl BarFill {
-    pub(super) fn validate(&self, field: &Field, path: &str) -> Result<(), Error> {
+    pub(super) fn validate(&self, field: &Field, height: u32, path: &str) -> Result<(), Error> {
         check(
             field.height == 1 && field.width >= 2,
             path,
@@ -34,6 +45,25 @@ impl BarFill {
             &format!("{path}.tolerance"),
             "fill would match every color",
         )?;
+        if let Some(normal) = &self.normal_xp {
+            check(
+                field
+                    .y
+                    .checked_add(normal.row_offset)
+                    .is_some_and(|y| (0..height as i32).contains(&y)),
+                &format!("{path}.normalXp.rowOffset"),
+                "outside reference",
+            )?;
+            let radius = u16::from(self.tolerance) + u16::from(normal.tolerance);
+            check(
+                self.rgb
+                    .iter()
+                    .zip(normal.rgb)
+                    .any(|(&a, b)| u16::from(a.abs_diff(b)) > radius),
+                &format!("{path}.normalXp.tolerance"),
+                "rested and normal color ranges overlap",
+            )?;
+        }
         let mut previous = 0;
         for (i, &column) in self.divider_columns.iter().enumerate() {
             check(
@@ -58,6 +88,19 @@ impl Profile {
         frame: FrameDescriptor,
         pixels: &[u8],
     ) -> Option<u16> {
+        self.live_bar_sample(detector, target, origin, frame, pixels)
+            .map(|(bp, _)| bp)
+    }
+
+    /// The second result is Some(true) for rested, Some(false) for normal, None for generic fill.
+    pub fn live_bar_sample(
+        &self,
+        detector: &str,
+        target: Target,
+        origin: (i32, i32),
+        frame: FrameDescriptor,
+        pixels: &[u8],
+    ) -> Option<(u16, Option<bool>)> {
         if self.source != Source::Live
             || target.width != self.reference.width
             || target.height != self.reference.height
@@ -94,17 +137,27 @@ impl Profile {
         let mut region = field.rect();
         region.x -= origin.0;
         region.y -= origin.1;
-        visible
-            .fill_end_bp(
-                region,
-                Color {
-                    rgb: fill.rgb,
-                    tolerance: fill.tolerance,
-                },
-                &fill.divider_columns,
-                fill.direction == FillDirection::RightToLeft,
-            )
-            .ok()
+        let measure = |row, rgb, tolerance| {
+            visible
+                .fill_end_bp(
+                    row,
+                    Color { rgb, tolerance },
+                    &fill.divider_columns,
+                    fill.direction == FillDirection::RightToLeft,
+                )
+                .ok()
+        };
+        let primary = measure(region, fill.rgb, fill.tolerance)?;
+        let Some(normal) = &fill.normal_xp else {
+            return Some((primary?, None));
+        };
+        region.y = region.y.checked_add(normal.row_offset)?;
+        let alternate = measure(region, normal.rgb, normal.tolerance)?;
+        match (primary, alternate) {
+            (Some(bp), None) => Some((bp, Some(true))),
+            (None, Some(bp)) => Some((bp, Some(false))),
+            _ => None,
+        }
     }
 }
 
@@ -223,6 +276,58 @@ mod tests {
             ),
             None
         );
+    }
+
+    #[test]
+    fn xp_mode_switch_preserves_position_and_requires_both_rows() {
+        let mut v = config();
+        v["detectors"][0]["fill"]["normalXp"] =
+            json!({"rgb":[120,50,150],"tolerance":3,"rowOffset":1});
+        let profile = Profile::parse(v.to_string().as_bytes()).unwrap();
+        let read = |rows: u32, primary: usize, normal: usize| {
+            let mut pixels = [0; 88];
+            for (row, n, color) in [
+                (0, primary, [0, 0, 255, 255]),
+                (1, normal, [150, 50, 120, 255]),
+            ] {
+                for x in 0..n {
+                    if x != 2 {
+                        let start = (row * 11 + x + 1) * 4;
+                        pixels[start..start + 4].copy_from_slice(&color);
+                    }
+                }
+            }
+            let frame = FrameDescriptor {
+                width: 11,
+                height: rows,
+                stride_bytes: 44,
+                format: PIXEL_FORMAT_BGRA8,
+                frame_id: 1,
+                monotonic_ns: 10,
+            };
+            profile.live_bar_sample(
+                "value.number",
+                TARGET,
+                (7, 8),
+                frame,
+                &pixels[..rows as usize * 44],
+            )
+        };
+        assert_eq!(read(2, 6, 0), Some((6000, Some(true))));
+        assert_eq!(read(2, 0, 6), Some((6000, Some(false))));
+        assert_eq!(read(2, 6, 6), None);
+        assert_eq!(read(2, 6, 2), None);
+        assert_eq!(read(2, 0, 0), None);
+        assert_eq!(read(1, 6, 0), None);
+        for bad in [
+            Value::Null,
+            json!([[1, 2, 3], 0, 0]),
+            json!({"rgb":[250,0,0],"tolerance":3,"rowOffset":0}),
+            json!({"rgb":[120,50,150],"tolerance":3,"rowOffset":-9}),
+        ] {
+            v["detectors"][0]["fill"]["normalXp"] = bad;
+            assert!(Profile::parse(v.to_string().as_bytes()).is_err());
+        }
     }
 
     #[test]

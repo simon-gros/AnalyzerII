@@ -375,11 +375,43 @@ pub unsafe extern "C" fn analyzer_bar_measure(
     pixels_len: usize,
     out_bp: *mut u16,
 ) -> AnalyzerStatus {
+    let mut mode = 0;
+    // SAFETY: identical input and bp contracts; mode is a separate local output.
+    unsafe {
+        analyzer_bar_sample(
+            abi_version,
+            request,
+            request_len,
+            frame_id,
+            monotonic_ns,
+            pixels,
+            pixels_len,
+            out_bp,
+            &mut mode,
+        )
+    }
+}
+
+/// As analyzer_bar_measure, with an explicit mode: 0 generic, 1 rested XP, 2 normal XP.
+/// # Safety
+/// Same contract as analyzer_bar_measure; out_mode must be writable and disjoint from all other buffers.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_bar_sample(
+    abi_version: u32,
+    request: *const u8,
+    request_len: usize,
+    frame_id: u64,
+    monotonic_ns: u64,
+    pixels: *const u8,
+    pixels_len: usize,
+    out_bp: *mut u16,
+    out_mode: *mut u8,
+) -> AnalyzerStatus {
     guarded(|| {
         if abi_version != ANALYZER_ABI_VERSION {
             return ANALYZER_ERR_VERSION_MISMATCH;
         }
-        if out_bp.is_null() || request.is_null() || pixels.is_null() {
+        if out_mode.is_null() || out_bp.is_null() || request.is_null() || pixels.is_null() {
             return ANALYZER_ERR_NULL_ARGUMENT;
         }
         if request_len > 4 << 20 || pixels_len > 4096 * 32 * 4 {
@@ -413,11 +445,20 @@ pub unsafe extern "C" fn analyzer_bar_measure(
             stride_bytes: r.width * 4,
             format: analyzer_core::frame::PIXEL_FORMAT_BGRA8,
         };
-        let Some(bp) = profile.live_bar_bp(&r.detector, r.target, (r.x, r.y), frame, bgra) else {
+        let Some((bp, rested)) =
+            profile.live_bar_sample(&r.detector, r.target, (r.x, r.y), frame, bgra)
+        else {
             return ANALYZER_NO_EVENT;
         };
         // SAFETY: caller supplies exclusive writable output.
-        unsafe { out_bp.write(bp) };
+        unsafe {
+            out_bp.write(bp);
+            out_mode.write(match rested {
+                None => 0,
+                Some(true) => 1,
+                Some(false) => 2,
+            });
+        }
         ANALYZER_OK
     })
 }

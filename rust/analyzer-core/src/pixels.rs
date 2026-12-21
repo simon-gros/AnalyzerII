@@ -84,7 +84,7 @@ impl<'a> Visible<'a> {
         color: Color,
         dividers: &[u16],
         reverse: bool,
-    ) -> Result<u16, Error> {
+    ) -> Result<Option<u16>, Error> {
         let v = self.view(r)?;
         if v.height != 1 {
             return Err(Error::InvalidView);
@@ -106,7 +106,10 @@ impl<'a> Visible<'a> {
                 first_empty = offset;
             }
         }
-        if end == 0 || end != first_empty {
+        if end == 0 {
+            return Ok(None);
+        }
+        if end != first_empty {
             return Err(Error::Disagreement);
         }
         let bp = (end * 10000 / width) as u16;
@@ -114,7 +117,7 @@ impl<'a> Visible<'a> {
         if bp == 0 {
             return Err(Error::Disagreement);
         }
-        Ok(bp)
+        Ok(Some(bp))
     }
 
     /// Fraction of selected pixels matching the color. Optional row-major shape excludes background.

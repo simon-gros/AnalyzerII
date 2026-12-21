@@ -97,6 +97,24 @@ internal static class ProfileTests
         Check(BarReader.Create(strip with { Crop = LiveCrop.Create("0", "0", "72", "9", 1920, 1080) }, bar, "value.number") == null,
             "ordinary preview cannot start bar tracking");
 
+        var xpDoc = barDoc with { Text = barDoc.Text.Replace("\"direction\"", "\"normalXp\":{\"rgb\":[160,40,180],\"tolerance\":5,\"rowOffset\":-1},\"direction\"") };
+        var xpPlan = ProfileResolver.Resolve([.. catalog, xpDoc], "bar", target: new LayoutTarget(1920, 1080, 100));
+        var xp = BarReader.Create(strip, xpPlan, "value.number")!;
+        Check(xp.TryRead(strip, 101, out var blue, out var rested) && rested == true && blue == 5000,
+            "configured primary XP fill is rested");
+        var purple = new byte[pixels.Length];
+        for (int i = 0; i < 32; i++)
+        {
+            if (i is 3 or 7) continue;
+            var offset = (7 * 72 + 8 + i) * 4;
+            purple[offset] = 180; purple[offset + 1] = 40; purple[offset + 2] = 160;
+        }
+        Check(xp.TryRead(strip with { Identity = new(generation, 2), Pixels = purple }, 102, out var normal, out rested)
+            && rested == false && normal == blue, "normal XP on alternate row preserves fill");
+        Array.Copy(pixels, 8 * 72 * 4, purple, 8 * 72 * 4, 72 * 4);
+        Check(xp.TryRead(strip with { Identity = new(generation, 3), Pixels = purple }, 103, out var mixed, out rested)
+            && mixed == null && rested == null, "mixed colors suppress both fields");
+
         // ABI contract: version, malformed request, size negotiation from an empty buffer.
         var request = Encoding.UTF8.GetBytes("""{"catalog":[],"id":"demo"}""");
         Check(ProfileResolver.Call(2, request, 0, out _) == ProfileResolver.StatusVersionMismatch, "version mismatch");

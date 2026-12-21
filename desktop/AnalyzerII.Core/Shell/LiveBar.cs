@@ -7,7 +7,7 @@ using AnalyzerII.Core.Profiles;
 namespace AnalyzerII.Core.Shell;
 
 /// Measured geometric fill, never an absolute value or a confirmed gameplay event.
-public sealed record BarObservation(string Detector, CaptureIdentity Source, ulong CaptureNs, ushort BasisPoints);
+public sealed record BarObservation(string Detector, CaptureIdentity Source, ulong CaptureNs, ushort BasisPoints, bool? Rested = null);
 
 /// One field, authorization and helper generation. No pixel history or queued frames.
 public sealed class BarReader
@@ -19,9 +19,9 @@ public sealed class BarReader
     private ulong lastFrame, lastStamp;
     private readonly ulong lifetimeNs;
 
-    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_measure", ExactSpelling = true)]
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_sample", ExactSpelling = true)]
     private static extern int Measure(uint version, byte[] request, nuint length, ulong frameId, ulong stamp,
-        byte[] pixels, nuint size, out ushort bp);
+        byte[] pixels, nuint size, out ushort bp, out byte mode);
 
     private BarReader(string detector, LiveCrop crop, Guid generation, byte[] request, uint staleMs)
     {
@@ -57,8 +57,11 @@ public sealed class BarReader
         ? (int)((lifetimeNs - (now - stamp) + 999_999) / 1_000_000) : 0;
 
     // Called sequentially. False means no new observation, never refresh the previous deadline.
-    public bool TryRead(WindowStatus image, ulong now, out ushort? value)
+    public bool TryRead(WindowStatus image, ulong now, out ushort? value) => TryRead(image, now, out value, out _);
+
+    public bool TryRead(WindowStatus image, ulong now, out ushort? value, out bool? rested)
     {
+        rested = null;
         value = null;
         if (!image.Receiving || image.Crop != crop || image.Identity is not { } id || id.Generation != generation
             || id.FrameId <= lastFrame || image.CaptureNs < lastStamp) return false;
@@ -67,8 +70,12 @@ public sealed class BarReader
         if (!Fresh(lastStamp, now) || image.Width != crop.ClientWidth || image.Height != crop.ClientHeight
             || image.Pixels is not { } pixels || pixels.Length != crop.Region.Width * crop.Region.Height * 4) return true;
         var status = Measure(ProfileResolver.AbiVersion, request, (nuint)request.Length, lastFrame, lastStamp,
-            pixels, (nuint)pixels.Length, out var bp);
-        if (status == 0 && bp is > 0 and <= 10000) value = bp;
+            pixels, (nuint)pixels.Length, out var bp, out var mode);
+        if (status == 0 && bp is > 0 and <= 10000 && mode <= 2)
+        {
+            value = bp;
+            rested = mode switch { 1 => true, 2 => false, _ => null };
+        }
         return true;
     }
 }
@@ -123,7 +130,7 @@ public sealed partial class ShellViewModel
         barBusy = true;
         try
         {
-            var result = await Task.Run(() => (Changed: reader.TryRead(image, NumericPreview.NowNs, out var bp), Value: bp));
+            var result = await Task.Run(() => (Changed: reader.TryRead(image, NumericPreview.NowNs, out var bp, out var rested), Value: bp, Rested: rested));
             if (bar != reader || closed || requestedCrop != image.Crop || !result.Changed) return;
             if (Preview?.Identity != image.Identity) return;
             expiry?.Cancel();
@@ -137,10 +144,11 @@ public sealed partial class ShellViewModel
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
             }
-            CurrentBar = new(reader.Detector, image.Identity!.Value, image.CaptureNs, value);
+            CurrentBar = new(reader.Detector, image.Identity!.Value, image.CaptureNs, value, result.Rested);
             barAccepted++;
-            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs);
-            ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | geometric fill only");
+            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested);
+            var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
+            ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
             _ = ExpireBarAsync(reader, image.CaptureNs);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

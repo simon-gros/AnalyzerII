@@ -68,16 +68,17 @@ public static class Overview
 {
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
-        ulong? ageAtPublishMs, bool expired = false)
+        ulong? ageAtPublishMs, bool expired = false, bool? rested = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
         var age = ageAtPublishMs is ulong ms ? FormattableString.Invariant($"{ms} ms") : null;
         var state = expired ? "Frame expired" : analyzed == 0 ? "Waiting for a frame" : "No usable reading";
+        var mode = rested switch { true => "Rested XP", false => "Normal XP", _ => "Fresh reading" };
         return new(Provenance.Live,
             $"LIVE | {detector} - geometric fill only. Coverage counts usable readings among distinct analyzed frames, not accuracy.",
             [
-                new("bar-fill", "Bar fill", fill, fill == null ? state : "Fresh reading", Provenance.Live, "P08.09"),
+                new("bar-fill", "Bar fill", fill, fill == null ? state : mode, Provenance.Live, "P08.09"),
                 new("quality", "Reading coverage", coverage, "Usable / analyzed", Provenance.Live, "P08.09"),
                 new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09")
             ], null, []);

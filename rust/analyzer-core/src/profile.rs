@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 mod bar;
-pub use bar::{BarFill, FillDirection};
+pub use bar::{BarFill, FillDirection, NormalXp};
 mod layers;
 mod layout;
 pub use layers::{Document, MAX_DEPTH, Resolved, digest, resolve};
@@ -218,6 +218,13 @@ impl Profile {
         }
         for (i, detector) in root["detectors"].as_array().unwrap().iter().enumerate() {
             if let Some(fill) = detector.get("fill") {
+                if let Some(normal) = fill.get("normalXp") {
+                    check(
+                        normal.is_object(),
+                        &format!("detectors[{i}].fill.normalXp"),
+                        "expected object",
+                    )?;
+                }
                 check(
                     fill.is_object(),
                     &format!("detectors[{i}].fill"),
@@ -338,7 +345,7 @@ impl Profile {
                     "only colorCoverage accepts fill",
                 )?;
                 let field = self.regions.iter().find(|f| f.id == d.region).unwrap();
-                fill.validate(field, &format!("detectors[{i}].fill"))?;
+                fill.validate(field, r.height, &format!("detectors[{i}].fill"))?;
             } else {
                 test(
                     !d.enabled || d.kind != Kind::ColorCoverage,

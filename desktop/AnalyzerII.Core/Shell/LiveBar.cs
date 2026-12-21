@@ -13,19 +13,35 @@ public sealed record BarObservation(string Detector, CaptureIdentity Source, ulo
 public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, BarObservation After, BarObservation Confirmed);
 
 /// One field, authorization and helper generation. No pixel history or queued frames.
-public sealed class BarReader
+public sealed class BarReader : IDisposable
 {
     public string Detector { get; }
     internal bool TracksXp { get; }
-    private readonly byte[] request;
+    private readonly PlanHandle plan;
     private readonly LiveCrop crop;
     internal LiveCrop Strip => crop;
     private Guid? generation;
     private ulong lastFrame, lastStamp;
     private readonly ulong lifetimeNs;
 
-    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_sample", ExactSpelling = true)]
-    private static extern int Measure(uint version, byte[] request, nuint length, ulong frameId, ulong stamp,
+    // P/Invoke holds a reference during each read, including when a watch is revoked mid-call.
+    private sealed class PlanHandle : SafeHandle
+    {
+        public PlanHandle() : base(IntPtr.Zero, true) { }
+        public override bool IsInvalid => handle == IntPtr.Zero;
+        protected override bool ReleaseHandle() => Release(handle) == 0;
+    }
+
+    public void Dispose() => plan.Dispose();
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_prepare", ExactSpelling = true)]
+    private static extern int Compile(uint version, byte[] request, nuint length, out PlanHandle plan);
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_release", ExactSpelling = true)]
+    private static extern int Release(IntPtr plan);
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_read", ExactSpelling = true)]
+    private static extern int Measure(PlanHandle plan, ulong frameId, ulong stamp,
         byte[] pixels, nuint size, out ushort bp, out byte mode);
 
     [StructLayout(LayoutKind.Sequential)]
@@ -52,13 +68,13 @@ public sealed class BarReader
             ? new(points[0], points[1], points[2], points[3]) : null;
     }
 
-    private BarReader(string detector, LiveCrop crop, Guid? generation, byte[] request, uint staleMs, bool tracksXp)
+    private BarReader(string detector, LiveCrop crop, Guid? generation, PlanHandle plan, uint staleMs, bool tracksXp)
     {
         Detector = detector;
         TracksXp = tracksXp;
         this.crop = crop;
         this.generation = generation;
-        this.request = request;
+        this.plan = plan;
         lifetimeNs = staleMs * 1_000_000UL;
     }
 
@@ -84,8 +100,14 @@ public sealed class BarReader
             {
                 profile = profile.GetRawText(), detector, target = layout.Target, r.X, r.Y, r.Width, r.Height
             }, JsonSerializerOptions.Web);
-            return new(detector, strip, source, request, d.GetProperty("staleAfterMs").GetUInt32(),
-                d.GetProperty("fill").TryGetProperty("normalXp", out _));
+            var staleMs = d.GetProperty("staleAfterMs").GetUInt32();
+            var tracksXp = d.GetProperty("fill").TryGetProperty("normalXp", out _);
+            if (Compile(ProfileResolver.AbiVersion, request, (nuint)request.Length, out var plan) != 0)
+            {
+                plan.Dispose();
+                return null;
+            }
+            return new(detector, strip, source, plan, staleMs, tracksXp);
         }
         return null;
     }
@@ -121,7 +143,7 @@ public sealed class BarReader
     {
         rested = null;
         value = null;
-        if (!image.Receiving || image.Crop != crop || image.Identity is not { } id || id.Generation == Guid.Empty
+        if (plan.IsClosed || !image.Receiving || image.Crop != crop || image.Identity is not { } id || id.Generation == Guid.Empty
             || (generation != null && id.Generation != generation)
             || id.FrameId <= lastFrame || image.CaptureNs < lastStamp) return false;
         generation ??= id.Generation;
@@ -129,7 +151,7 @@ public sealed class BarReader
         lastStamp = image.CaptureNs;
         if (!Fresh(lastStamp, now) || image.Width != crop.ClientWidth || image.Height != crop.ClientHeight
             || image.Pixels is not { } pixels || pixels.Length != crop.Region.Width * crop.Region.Height * 4) return true;
-        var status = Measure(ProfileResolver.AbiVersion, request, (nuint)request.Length, lastFrame, lastStamp,
+        var status = Measure(plan, lastFrame, lastStamp,
             pixels, (nuint)pixels.Length, out var bp, out var mode);
         if (status == 0 && bp is > 0 and <= 10000 && mode <= 2)
         {
@@ -206,7 +228,11 @@ public sealed partial class ShellViewModel
                 }, job.Token);
             }
             finally { barSetup.Release(); }
-            if (reading != job || closed || !CanPreview || requestedCrop != image?.Crop) return;
+            if (reading != job || closed || !CanPreview || requestedCrop != image?.Crop)
+            {
+                reader?.Dispose();
+                return;
+            }
             if (reader == null) { ReadingNote = "Unknown: check the exact layout, enabled colorCoverage detector and 4096 x 32 strip limit."; return; }
             if (prepareOnly)
             {

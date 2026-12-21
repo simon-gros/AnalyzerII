@@ -96,6 +96,14 @@ analyzer_status analyzer_bar_measure(uint32_t abi_version, const uint8_t* reques
 analyzer_status analyzer_bar_sample(uint32_t abi_version, const uint8_t* request, size_t request_len,
     uint64_t frame_id, uint64_t monotonic_ns, const uint8_t* pixels, size_t pixels_len, uint16_t* out_bp, uint8_t* out_mode);
 
+/* One immutable calibration per strip. Only OK transfers ownership; release after the last read. */
+typedef struct analyzer_bar_plan analyzer_bar_plan;
+analyzer_status analyzer_bar_prepare(uint32_t abi_version, const uint8_t* request, size_t request_len,
+    analyzer_bar_plan** out_plan);
+analyzer_status analyzer_bar_read(const analyzer_bar_plan* plan, uint64_t frame_id, uint64_t monotonic_ns,
+    const uint8_t* pixels, size_t pixels_len, uint16_t* out_bp, uint8_t* out_mode);
+analyzer_status analyzer_bar_release(analyzer_bar_plan* plan);
+
 typedef struct analyzer_xp_position {
     uint64_t frame, capture_ns;
     uint32_t bp, mode;

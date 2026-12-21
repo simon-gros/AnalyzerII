@@ -1,19 +1,19 @@
 //! One horizontal reference-pixel row. Divider offsets are physical, not scaled or removed from the denominator.
 use super::{Error, Field, Kind, Profile, Source, Target, check};
 use crate::{
-    frame::FrameDescriptor,
+    frame::{FrameDescriptor, Region},
     pixels::{Anchor, Color, Visible},
 };
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum FillDirection {
     LeftToRight,
     RightToLeft,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BarFill {
     pub rgb: [u8; 3],
@@ -25,7 +25,7 @@ pub struct BarFill {
     pub normal_xp: Option<NormalXp>,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NormalXp {
     pub rgb: [u8; 3],
@@ -77,6 +77,14 @@ impl BarFill {
     }
 }
 
+/// Owned calibration for one authorized strip. Never retains frame data.
+pub struct BarPlan {
+    size: (u32, u32),
+    anchors: Vec<Anchor>,
+    region: Region,
+    fill: BarFill,
+}
+
 impl Profile {
     /// A1 geometric evidence only, not a qualified event. The caller owns authorization,
     /// frame identity, freshness and quality. Never extrapolate the mask onto a resized client.
@@ -101,14 +109,25 @@ impl Profile {
         frame: FrameDescriptor,
         pixels: &[u8],
     ) -> Option<(u16, Option<bool>)> {
+        self.prepare_bar(detector, target, origin, (frame.width, frame.height))?
+            .sample(frame, pixels)
+    }
+
+    pub fn prepare_bar(
+        &self,
+        detector: &str,
+        target: Target,
+        origin: (i32, i32),
+        size: (u32, u32),
+    ) -> Option<BarPlan> {
         if self.source != Source::Live
             || target.width != self.reference.width
             || target.height != self.reference.height
             || target.ui_scale_percent != self.reference.ui_scale_percent
             || origin.0 < 0
             || origin.1 < 0
-            || (origin.0 as u32).checked_add(frame.width)? > target.width
-            || (origin.1 as u32).checked_add(frame.height)? > target.height
+            || (origin.0 as u32).checked_add(size.0)? > target.width
+            || (origin.1 as u32).checked_add(size.1)? > target.height
         {
             return None;
         }
@@ -133,10 +152,39 @@ impl Profile {
                 })
             })
             .collect::<Option<Vec<_>>>()?;
-        let visible = Visible::check(frame, pixels, &anchors).ok()?;
         let mut region = field.rect();
         region.x -= origin.0;
         region.y -= origin.1;
+        let inside =
+            |x: i32, y: i32| x >= 0 && y >= 0 && (x as u32) < size.0 && (y as u32) < size.1;
+        if !inside(region.x, region.y)
+            || !inside(region.x.checked_add(region.width - 1)?, region.y)
+            || anchors.iter().any(|a| !inside(a.x, a.y))
+        {
+            return None;
+        }
+        if let Some(normal) = &fill.normal_xp
+            && !inside(region.x, region.y.checked_add(normal.row_offset)?)
+        {
+            return None;
+        }
+        Some(BarPlan {
+            size,
+            anchors,
+            region,
+            fill: fill.clone(),
+        })
+    }
+}
+
+impl BarPlan {
+    pub fn sample(&self, frame: FrameDescriptor, pixels: &[u8]) -> Option<(u16, Option<bool>)> {
+        if self.size != (frame.width, frame.height) {
+            return None;
+        }
+        let visible = Visible::check(frame, pixels, &self.anchors).ok()?;
+        let mut region = self.region;
+        let fill = &self.fill;
         let measure = |row, rgb, tolerance| {
             visible
                 .fill_end_bp(

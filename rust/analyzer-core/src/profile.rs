@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
 mod bar;
-pub use bar::{BarFill, FillDirection, NormalXp};
+pub use bar::{BarFill, BarPlan, FillDirection, NormalXp};
 mod layers;
 mod layout;
 pub use layers::{Document, MAX_DEPTH, Resolved, digest, resolve};

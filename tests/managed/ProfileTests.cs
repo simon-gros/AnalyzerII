@@ -82,7 +82,7 @@ internal static class ProfileTests
         var strip = new WindowStatus(true, "fixture") { Width = 1920, Height = 1080,
             Crop = LiveCrop.CreateBarStrip("0", "0", "72", "9", 1920, 1080), Pixels = pixels,
             Identity = new(generation, 1), CaptureNs = 100 };
-        var reader = BarReader.Create(strip, bar, "value.number")!;
+        using var reader = BarReader.Create(strip, bar, "value.number")!;
         Check(reader.TryRead(strip, 101, out var half) && half == 5000, "physical half through Rust ABI");
         Check(!reader.TryRead(strip, 102, out _), "duplicate cannot refresh");
         Check(reader.RemainingMs(100, 1500000099) == 1 && !reader.Fresh(100, 1500000100) && !reader.Fresh(100, 99), "capture age boundary");
@@ -99,7 +99,7 @@ internal static class ProfileTests
 
         var xpDoc = barDoc with { Text = barDoc.Text.Replace("\"direction\"", "\"normalXp\":{\"rgb\":[160,40,180],\"tolerance\":5,\"rowOffset\":-1},\"direction\"") };
         var xpPlan = ProfileResolver.Resolve([.. catalog, xpDoc], "bar", target: new LayoutTarget(1920, 1080, 100));
-        var xp = BarReader.Create(strip, xpPlan, "value.number")!;
+        using var xp = BarReader.Create(strip, xpPlan, "value.number")!;
         Check(xp.TryRead(strip, 101, out var blue, out var rested) && rested == true && blue == 5000,
             "configured primary XP fill is rested");
         var purple = new byte[pixels.Length];
@@ -114,6 +114,13 @@ internal static class ProfileTests
         Array.Copy(pixels, 8 * 72 * 4, purple, 8 * 72 * 4, 72 * 4);
         Check(xp.TryRead(strip with { Identity = new(generation, 3), Pixels = purple }, 103, out var mixed, out rested)
             && mixed == null && rested == null, "mixed colors suppress both fields");
+
+        xp.Dispose();
+        Check(!xp.TryRead(strip with { Identity = new(generation, 4) }, 104, out _), "retired plan cannot read");
+        var clipped = strip with { Crop = LiveCrop.CreateBarStrip("0", "8", "72", "1", 1920, 1080) };
+        Check(BarReader.Create(clipped, xpPlan, "value.number") == null, "missing alternate row or anchor fails before watch starts");
+        var narrow = strip with { Crop = LiveCrop.CreateBarStrip("0", "0", "71", "9", 1920, 1080) };
+        Check(BarReader.Create(narrow, bar, "value.number") == null, "partial track rejected at preparation");
 
         // ABI contract: version, malformed request, size negotiation from an empty buffer.
         var request = Encoding.UTF8.GetBytes("""{"catalog":[],"id":"demo"}""");

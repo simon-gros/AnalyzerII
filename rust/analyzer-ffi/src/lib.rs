@@ -438,20 +438,55 @@ pub unsafe extern "C" fn analyzer_bar_sample(
         let Ok(profile) = analyzer_core::profile::Profile::parse(r.profile.as_bytes()) else {
             return ANALYZER_ERR_INVALID_ARGUMENT;
         };
+        let Ok(plan) = AnalyzerBarPlan::compile(&r, &profile) else {
+            return ANALYZER_NO_EVENT;
+        };
+        // SAFETY: caller provides disjoint outputs.
+        unsafe { plan.read(frame_id, monotonic_ns, bgra, out_bp, out_mode) }
+    })
+}
+
+pub struct AnalyzerBarPlan {
+    width: u32,
+    height: u32,
+    plan: analyzer_core::profile::BarPlan,
+}
+
+impl AnalyzerBarPlan {
+    fn compile(
+        r: &BarRequest,
+        profile: &analyzer_core::profile::Profile,
+    ) -> Result<Self, AnalyzerStatus> {
+        let plan = profile
+            .prepare_bar(&r.detector, r.target, (r.x, r.y), (r.width, r.height))
+            .ok_or(ANALYZER_NO_EVENT)?;
+        Ok(Self {
+            width: r.width,
+            height: r.height,
+            plan,
+        })
+    }
+
+    unsafe fn read(
+        &self,
+        frame_id: u64,
+        monotonic_ns: u64,
+        bgra: &[u8],
+        out_bp: *mut u16,
+        out_mode: *mut u8,
+    ) -> AnalyzerStatus {
         let frame = FrameDescriptor {
             frame_id,
             monotonic_ns,
-            width: r.width,
-            height: r.height,
-            stride_bytes: r.width * 4,
+            width: self.width,
+            height: self.height,
+            stride_bytes: self.width * 4,
             format: analyzer_core::frame::PIXEL_FORMAT_BGRA8,
         };
-        let Some((bp, rested)) =
-            profile.live_bar_sample(&r.detector, r.target, (r.x, r.y), frame, bgra)
-        else {
+        let Some((bp, rested)) = self.plan.sample(frame, bgra) else {
             return ANALYZER_NO_EVENT;
         };
-        // SAFETY: caller supplies exclusive writable output.
+        // SAFETY: caller supplies exclusive writable outputs.
         unsafe {
             out_bp.write(bp);
             out_mode.write(match rested {
@@ -459,6 +494,99 @@ pub unsafe extern "C" fn analyzer_bar_sample(
                 Some(true) => 1,
                 Some(false) => 2,
             });
+        }
+        ANALYZER_OK
+    }
+}
+
+/// # Safety
+/// Request readable for request_len bytes. out must be writable and disjoint.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_bar_prepare(
+    version: u32,
+    request: *const u8,
+    request_len: usize,
+    out: *mut *mut AnalyzerBarPlan,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if request.is_null() || out.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if request_len > 4 << 20 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: the request is borrowed only during preparation.
+        let data = unsafe { std::slice::from_raw_parts(request, request_len) };
+        let Ok(r) = serde_json::from_slice::<BarRequest>(data) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        if !(1..=4096).contains(&r.width) || !(1..=32).contains(&r.height) {
+            return ANALYZER_ERR_INVALID_FRAME;
+        }
+        let Ok(profile) = analyzer_core::profile::Profile::parse(r.profile.as_bytes()) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        let Ok(plan) = AnalyzerBarPlan::compile(&r, &profile) else {
+            return ANALYZER_NO_EVENT;
+        };
+        // SAFETY: transfer sole ownership through caller's output on success only.
+        unsafe {
+            out.write(Box::into_raw(Box::new(plan)));
+        }
+        ANALYZER_OK
+    })
+}
+
+/// # Safety
+/// plan must remain live throughout; pixel and output contracts match analyzer_bar_sample.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_bar_read(
+    plan: *const AnalyzerBarPlan,
+    frame_id: u64,
+    monotonic_ns: u64,
+    pixels: *const u8,
+    pixels_len: usize,
+    out_bp: *mut u16,
+    out_mode: *mut u8,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if plan.is_null() || pixels.is_null() || out_bp.is_null() || out_mode.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        // SAFETY: caller holds the immutable plan until return.
+        let plan = unsafe { &*plan };
+        if frame_id == 0
+            || monotonic_ns == 0
+            || pixels_len != (plan.width * plan.height * 4) as usize
+        {
+            return ANALYZER_ERR_INVALID_FRAME;
+        }
+        // SAFETY: length validated above, caller guarantees readable pixels and disjoint outputs.
+        unsafe {
+            plan.read(
+                frame_id,
+                monotonic_ns,
+                std::slice::from_raw_parts(pixels, pixels_len),
+                out_bp,
+                out_mode,
+            )
+        }
+    })
+}
+
+/// # Safety
+/// Null or a unique prepared handle, exactly once, after all reads finish.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_bar_release(plan: *mut AnalyzerBarPlan) -> AnalyzerStatus {
+    guarded(|| {
+        if !plan.is_null() {
+            // SAFETY: reclaim the original allocation after its final borrow.
+            unsafe {
+                drop(Box::from_raw(plan));
+            }
         }
         ANALYZER_OK
     })
@@ -598,6 +726,85 @@ pub unsafe extern "C" fn analyzer_xp_bar_rise(
 #[cfg(test)]
 mod bar_tests {
     use super::*;
+
+    #[test]
+    fn prepared_plan_owns_calibration_and_rechecks_pixels() {
+        use serde_json::json;
+        let mut profile: serde_json::Value =
+            serde_json::from_str(include_str!("../../../profiles/defaults/starter.json")).unwrap();
+        profile["regions"][0]["height"] = json!(1);
+        let d = &mut profile["detectors"][0];
+        d["kind"] = json!("colorCoverage");
+        d["unit"] = json!("basisPoints");
+        d["enabled"] = json!(true);
+        d["fill"] = json!({"rgb":[255,0,0],"tolerance":0,"direction":"leftToRight","dividerColumns":[],
+            "normalXp":{"rgb":[0,0,255],"tolerance":0,"rowOffset":-1}});
+        let request = json!({"profile":profile.to_string(),"detector":"value.number",
+            "target":profile["reference"],"x":0,"y":0,"width":72,"height":9})
+        .to_string();
+        let mut handle = std::ptr::null_mut();
+        let original = request.clone();
+        // SAFETY: all buffers are live and disjoint. The handle is released once after the final call.
+        unsafe {
+            assert_eq!(
+                analyzer_bar_prepare(2, request.as_ptr(), request.len(), &mut handle),
+                ANALYZER_ERR_VERSION_MISMATCH
+            );
+            assert!(handle.is_null());
+            assert_eq!(
+                analyzer_bar_prepare(1, request.as_ptr(), request.len(), &mut handle),
+                ANALYZER_OK
+            );
+            drop(request);
+            let mut pixels = vec![0u8; 72 * 9 * 4];
+            let check = |pixels: &[u8], expected| {
+                let (mut value, mut mode) = (u16::MAX, u8::MAX);
+                let result = analyzer_bar_read(
+                    handle,
+                    1,
+                    1,
+                    pixels.as_ptr(),
+                    pixels.len(),
+                    &mut value,
+                    &mut mode,
+                );
+                assert_eq!((result, value, mode), expected);
+                let (mut value, mut mode) = (u16::MAX, u8::MAX);
+                let result = analyzer_bar_sample(
+                    1,
+                    original.as_ptr(),
+                    original.len(),
+                    1,
+                    1,
+                    pixels.as_ptr(),
+                    pixels.len(),
+                    &mut value,
+                    &mut mode,
+                );
+                assert_eq!((result, value, mode), expected);
+            };
+            let unknown = (ANALYZER_NO_EVENT, u16::MAX, u8::MAX);
+            check(&pixels, unknown);
+            for i in 8..40 {
+                pixels[(8 * 72 + i) * 4 + 2] = 255;
+            }
+            check(&pixels, (ANALYZER_OK, 5000, 1));
+            pixels[0] = 255;
+            check(&pixels, unknown);
+            pixels[0] = 0;
+            for i in 8..40 {
+                pixels[(7 * 72 + i) * 4] = 255;
+            }
+            check(&pixels, unknown);
+            pixels[8 * 72 * 4..].fill(0);
+            check(&pixels, (ANALYZER_OK, 5000, 2));
+            check(
+                &pixels[1..],
+                (ANALYZER_ERR_INVALID_FRAME, u16::MAX, u8::MAX),
+            );
+            assert_eq!(analyzer_bar_release(handle), ANALYZER_OK);
+        }
+    }
 
     #[test]
     fn invalid_or_unknown_strip_never_writes_a_value() {

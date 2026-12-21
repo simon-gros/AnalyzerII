@@ -11,6 +11,7 @@ public sealed partial class ShellViewModel
     public void CancelReading()
     {
         CancelAlerts();
+        proposal?.Dispose();
         proposal = null;
         Raise(nameof(CanApproveBar));
         latestBarIdentity = null;
@@ -21,6 +22,7 @@ public sealed partial class ShellViewModel
         }
         if (bar != null && Overview.Mode == Provenance.Live)
             Overview = Shell.Overview.Empty with { Banner = "Bar monitoring stopped. No live reading." };
+        bar?.Dispose();
         bar = null;
         CurrentBar = null;
         expiry?.Cancel();

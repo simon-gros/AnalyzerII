@@ -220,3 +220,9 @@ Append a short entry with date, task ID, commit/branch, implementation status an
 
 - Overview swaps the empty rates chart for live fill, analyzed/unknown counts and a watch-wide XP rise count. Each of the latest eight rises expands to mode, relative times, positions and frame IDs. No additional capture, timer, recording or notification.
 - scripts/check.ps1 -Only managed,desktop and full Release exited 0 (8/8, 150 shell, 48 Overview). Local dotnet run --project build/watch-probe -c Release exited 0: offscreen WPF sample, valid, unknown and cleared bindings plus expanded four-reading layout. Synthetic evidence only; no matching game process or window. Positive live confirmation and real gameplay UI verification remain pending.
+
+## P08.09 / A2 - prepared strip reader and live rise confirmation (2026-12-21)
+
+- One immutable Rust plan per reviewed or manually selected watch. Full strip geometry checked at preparation; every frame still checks pixels, anchors, ambiguity and freshness. SafeHandle lifetime covers cancellation and superseded setup. No OCR behavior change.
+- Native/managed/desktop and full scripts/check.ps1 Release exited 0 (8/8; 33 profile ABI and 150 shell checks). One-shot vs prepared parity includes both XP modes, missing anchors, mixed colors and truncated buffers.
+- Local build/watch-probe/run.ps1 exercised pinned WGC and offscreen WPF, no alerts or preview. Before: 47.00% to 48.84% Normal XP confirmed once. Prepared: one stable 77.99% run, then a separate 79.87% to 81.70% Normal XP rise confirmed once. Each run 33/34 usable, one unknown; masked resume and helper retirement verified. No cross-watch progress, absolute XP, speedup or real gameplay notification claim. Next: persistent numeric recognition integration and further authorized field evidence.

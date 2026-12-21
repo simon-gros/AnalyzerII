@@ -90,6 +90,38 @@ internal static class OverviewTests
         Check(ledger.Summary(99).Events == 0, "signals never mix");
         Check(!ledger.Append(Gain(w2, 11, 1)) && ledger.Overflowed && ledger.Count == 4, "full ledger refuses and reports overflow");
 
+        // Review finding 5: cached summaries equal full reconciliation after every append.
+        var mixed = new ObservedLedger(4096);
+        var sources = new[] { mixed.NewSource(), mixed.NewSource() };
+        var rng = new Random(17);
+        var frames = new ulong[3];
+        var agree = true;
+        for (var i = 0; i < 2000 && agree; i++)
+        {
+            var s = rng.Next(2);
+            var kind = (LedgerKind)(1 + rng.Next(3));
+            var repeat = rng.Next(5) == 0 && frames[s] > 0;
+            var frame = repeat ? frames[s] : ++frames[s];
+            mixed.Append(new(sources[s], frame, frame * 1000, kind == LedgerKind.Gain ? rng.Next(1, 200) : 0, LedgerSignal.XpBarBasisPoints, kind));
+            foreach (var scope in new ulong[] { 0, sources[0], sources[1] })
+                agree &= mixed.Summary(LedgerSignal.XpBarBasisPoints, scope) == mixed.Recompute(LedgerSignal.XpBarBasisPoints, scope)
+                    && mixed.Summary(LedgerSignal.XpBarBasisPoints, scope) == mixed.Recompute(LedgerSignal.XpBarBasisPoints, scope);
+        }
+        Check(agree && mixed.Summary(LedgerSignal.XpBarBasisPoints) is { Duplicates: > 0, Baselines: > 0, Gaps: > 0 }, "cached summary matches full reconciliation after each of 2000 appends");
+        var atCapacity = new ObservedLedger();
+        var big = atCapacity.NewSource();
+        for (ulong f = 1; atCapacity.Append(new(big, f, f, 1, LedgerSignal.XpBarBasisPoints, LedgerKind.Gain)); f++) { }
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        var reference = atCapacity.Recompute(LedgerSignal.XpBarBasisPoints, big);
+        var fullMs = timer.Elapsed.TotalMilliseconds;
+        timer.Restart();
+        var same = true;
+        for (var i = 0; i < 10_000; i++) same &= atCapacity.Summary(LedgerSignal.XpBarBasisPoints, big) == reference;
+        var cachedMs = timer.Elapsed.TotalMilliseconds;
+        Console.WriteLine(FormattableString.Invariant($"Ledger at capacity ({atCapacity.Count}): full reconcile {fullMs:0.00} ms, 10000 cached reads {cachedMs:0.00} ms"));
+        Check(same && atCapacity.Overflowed && reference.Total == ObservedLedger.DefaultCapacity && cachedMs < fullMs * 10,
+            "repeated reads at capacity cost less than ten full reconciliations");
+
         // Rollover during unknown frames restarts the pace; shared ledger, own source.
         var shared = new ObservedLedger();
         var rolled = new BarPaceTracker(1_000_000_000, 0, shared);

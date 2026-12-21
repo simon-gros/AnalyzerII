@@ -29,6 +29,8 @@ public sealed class ObservedLedger(int capacity = ObservedLedger.DefaultCapacity
     public const int DefaultCapacity = 65536;
     private LedgerEntry[] entries = new LedgerEntry[Math.Min(capacity, 256)];
     private ulong nextSource;
+    // Append-only: a summary computed at a given Count stays exact until the next append.
+    private readonly Dictionary<(uint Signal, ulong Source), (int Count, LedgerSummary Summary)> cache = [];
 
     public int Count { get; private set; }
     public bool Overflowed { get; private set; }
@@ -47,8 +49,18 @@ public sealed class ObservedLedger(int capacity = ObservedLedger.DefaultCapacity
     [DllImport("analyzer_ffi", EntryPoint = "analyzer_ledger_reconcile", ExactSpelling = true)]
     private static extern int Reconcile(uint version, [In] LedgerEntry[] entries, nuint len, uint signal, ulong source, out LedgerSummary summary);
 
-    /// Source 0 aggregates every source. Throws only on an ABI contract failure.
+    /// Source 0 aggregates every source. Reconciles only when entries were appended since the last
+    /// read of this signal and source. Throws only on an ABI contract failure.
     public LedgerSummary Summary(uint signal, ulong source = 0)
+    {
+        if (cache.TryGetValue((signal, source), out var hit) && hit.Count == Count) return hit.Summary;
+        var summary = Recompute(signal, source);
+        cache[(signal, source)] = (Count, summary);
+        return summary;
+    }
+
+    /// Full reconciliation without the cache (reference path for checks).
+    public LedgerSummary Recompute(uint signal, ulong source = 0)
     {
         var status = Reconcile(ProfileResolver.AbiVersion, entries, (nuint)Count, signal, source, out var summary);
         return status == 0 ? summary : throw new InvalidOperationException($"analyzer_ledger_reconcile failed: {status}");

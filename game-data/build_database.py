@@ -7,6 +7,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+def _exact_int(value, low, high, field):
+    """Exact Python int (bool excluded) within [low, high]; JSON floats, text and booleans are rejected."""
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError(f"{field} must be an integer in {low}..{high}, got {value!r}")
+    return value
+
+def _level_experience(x, sources):
+    """Validated (level, xp_to_next, confidence, source, corroboration) for one level_experience row."""
+    level = _exact_int(x.get("level"), 1, 59, "level_experience.level")
+    xp = _exact_int(x.get("xp_to_next"), 1, 2**63 - 1, f"level {level} xp_to_next")
+    confidence = x.get("confidence")
+    if confidence not in ("candidate_reference", "corroborated_reference"):
+        raise ValueError(f"level {level} confidence {confidence!r} is not supported")
+    source = x.get("source")
+    corroboration = x.get("corroboration", [])
+    if source not in sources or not isinstance(corroboration, list) or any(s not in sources for s in corroboration):
+        raise ValueError(f"level {level} references an unknown source")
+    if len(set(corroboration)) != len(corroboration) or source in corroboration:
+        raise ValueError(f"level {level} repeats a source in its corroboration")
+    if confidence == "corroborated_reference" and not corroboration:
+        raise ValueError(f"level {level} claims corroboration without a distinct supporting source")
+    return level, xp, confidence, source, corroboration
+
 def build(output, packs):
     output = Path(output)
     if output.exists():
@@ -39,10 +62,12 @@ def build(output, packs):
                     db.execute("INSERT INTO conflict VALUES(?,?,?,?,?)", (k,c["ability"],c["rank"],c["source"],c["note"]))
                 for e in p.get("entities",[]):
                     db.execute("INSERT INTO entity_definition VALUES(?,?,?,?,?,?,?,?)", (k,e["kind"],e["key"],e["name"],e.get("provider_id"),e.get("variant",""),e["source"],json.dumps(e.get("metadata",{}),ensure_ascii=False)))
+                sources = {s["id"] for s in p["sources"]}
                 for x in p.get("level_experience",[]):
-                    db.execute("INSERT INTO level_experience VALUES(?,?,?,?,?)", (k,x["level"],x["xp_to_next"],x["confidence"],x["source"]))
-                    for s in x.get("corroboration",[]):
-                        db.execute("INSERT INTO level_experience_corroboration VALUES(?,?,?)", (k,x["level"],s))
+                    level, xp, confidence, source, corroboration = _level_experience(x, sources)
+                    db.execute("INSERT INTO level_experience VALUES(?,?,?,?,?)", (k,level,xp,confidence,source))
+                    for s in corroboration:
+                        db.execute("INSERT INTO level_experience_corroboration VALUES(?,?,?)", (k,level,s))
                 for e in p.get("relations",[]):
                     db.execute("INSERT INTO entity_relation VALUES(?,?,?,?,?,?,?,?)", (k,e["from_kind"],e["from_key"],e["predicate"],e["to_kind"],e["to_key"],e["source"],json.dumps(e.get("metadata",{}),ensure_ascii=False)))
             if db.execute("PRAGMA foreign_key_check").fetchall() or db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
@@ -70,6 +95,8 @@ def xp_to_next(path, pack, level):
         db.row_factory = sqlite3.Row
         if not db.execute("SELECT 1 FROM pack WHERE id=?", (pack,)).fetchone():
             raise ValueError("Unknown pack")
+        if not db.execute("SELECT 1 FROM level_experience WHERE pack_id=?", (pack,)).fetchone():
+            raise ValueError(f"Pack {pack} has no level experience data; select a progression pack with --pack-id")
         row = db.execute("SELECT x.level,x.xp_to_next,x.confidence,x.source_id,p.compatibility,(SELECT count(*) FROM level_experience_corroboration c WHERE c.pack_id=x.pack_id AND c.level=x.level) AS corroborations FROM level_experience x JOIN pack p ON p.id=x.pack_id WHERE x.pack_id=? AND x.level=?", (pack,level)).fetchone()
         return dict(row) if row else None
 
@@ -105,13 +132,17 @@ if __name__ == "__main__":
     ap.add_argument("--output", type=Path, default=ROOT / "reference.sqlite")
     ap.add_argument("--pack", type=Path, action="append", help="Repeat to add curated packs")
     ap.add_argument("--level", type=int, help="Query candidate trainer ranks instead of building")
-    ap.add_argument("--pack-id", default="hunter-2026-12-12-v1")
+    ap.add_argument("--pack-id", help="Pack to query (rank/entity queries default to hunter-2026-12-12-v1; --xp-level requires it)")
     ap.add_argument("--entities", action="store_true", help="Query curated reference entities")
     ap.add_argument("--xp-level", type=int, help="Query reference XP from this level to the next")
     ap.add_argument("--kind", help="Entity kind, e.g. quest, npc, area, racial_ability")
     ap.add_argument("--name", help="Case-insensitive entity name substring")
     args = ap.parse_args()
+    if args.xp_level is None and args.pack_id is None:
+        args.pack_id = "hunter-2026-12-12-v1"
     if args.xp_level is not None:
+        if args.pack_id is None:
+            ap.error("--xp-level requires --pack-id, e.g. forever-progression-2026-12-21-v1")
         print(json.dumps(xp_to_next(args.output,args.pack_id,args.xp_level),ensure_ascii=False,indent=2))
     elif args.entities:
         print(json.dumps(query_entities(args.output,args.pack_id,args.kind,args.name,args.level),ensure_ascii=False,indent=2))

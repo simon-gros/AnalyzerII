@@ -1,6 +1,8 @@
 """Run with python -m unittest discover -s game-data -p test_database.py."""
 import json
 import sqlite3
+import sys
+import subprocess
 from contextlib import closing
 import tempfile
 import unittest
@@ -33,6 +35,65 @@ class DatabaseTest(unittest.TestCase):
                 with self.assertRaises(ValueError): xp_to_next(dbfile,pid,bad)
             with self.assertRaises(ValueError): xp_to_next(dbfile,"missing-pack",3)
 
+
+    def test_level_experience_rejects_malformed_rows(self):
+        # Review probes: each mutates only the level 3 row of a temporary copy of the pack.
+        pid = "forever-progression-2026-12-21-v1"
+        shipped = json.loads((ROOT/"packs"/(pid+".json")).read_text(encoding="utf-8"))
+        cases = {
+            "text amount": {"xp_to_next": "unknown"},
+            "fractional amount": {"xp_to_next": 9.5},
+            "boolean amount": {"xp_to_next": True},
+            "zero amount": {"xp_to_next": 0},
+            "oversized amount": {"xp_to_next": 2**63},
+            "fractional level": {"level": 3.5},
+            "boolean level": {"level": True},
+            "level 60": {"level": 60},
+            "unsupported confidence": {"confidence": "observed"},
+            "corroborated without support": {"corroboration": []},
+            "self corroboration": {"corroboration": ["wfl-xp-table"]},
+            "repeated corroboration": {"corroboration": ["gfl-experience", "gfl-experience"]},
+            "unknown source": {"source": "nowhere"},
+        }
+        for name, change in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as td:
+                pack = json.loads(json.dumps(shipped))
+                row = next(x for x in pack["level_experience"] if x["level"] == 3)
+                row.update(change)
+                path = Path(td)/"pack.json"
+                path.write_text(json.dumps(pack), encoding="utf-8")
+                dbfile = Path(td)/"test.sqlite"
+                with self.assertRaises(ValueError): build(dbfile,[path])
+                self.assertFalse(dbfile.exists(), "invalid pack leaves no database")
+        # Candidate rows need no corroboration.
+        with tempfile.TemporaryDirectory() as td:
+            pack = json.loads(json.dumps(shipped))
+            row = next(x for x in pack["level_experience"] if x["level"] == 3)
+            row.update(confidence="candidate_reference", corroboration=[])
+            path = Path(td)/"pack.json"
+            path.write_text(json.dumps(pack), encoding="utf-8")
+            build(Path(td)/"ok.sqlite",[path])
+            self.assertEqual(xp_to_next(Path(td)/"ok.sqlite",pid,3)["corroborations"],0)
+
+    def test_schema_enforces_integer_storage(self):
+        with tempfile.TemporaryDirectory() as td, closing(sqlite3.connect(Path(td)/"s.sqlite")) as db, db:
+            db.executescript((ROOT/"schema.sql").read_text(encoding="utf-8"))
+            db.execute("INSERT INTO pack VALUES('p','forever','en-US','x',NULL,'x','c','c')")
+            db.execute("INSERT INTO source VALUES('p','s','u','t','x',NULL,NULL,'l','n')")
+            for level, xp in ((3, "unknown"), (3, 9.5), (3.5, 100)):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("INSERT INTO level_experience VALUES('p',?,?,'candidate_reference','s')", (level, xp))
+
+    def test_xp_query_requires_progression_pack(self):
+        with tempfile.TemporaryDirectory() as td:
+            dbfile = Path(td)/"all.sqlite"
+            build(dbfile, sorted((ROOT/"packs").glob("*.json")))
+            with self.assertRaisesRegex(ValueError, "no level experience"):
+                xp_to_next(dbfile,PID,3)
+            run = subprocess.run([sys.executable,"-I",str(ROOT/"build_database.py"),"--output",str(dbfile),"--xp-level","3"],
+                                 capture_output=True,text=True)
+            self.assertEqual(run.returncode,2)
+            self.assertIn("--xp-level requires --pack-id",run.stderr)
 
     def test_seed_and_candidate_boundary(self):
         with tempfile.TemporaryDirectory() as td:

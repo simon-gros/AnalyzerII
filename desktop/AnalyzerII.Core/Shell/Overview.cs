@@ -1,7 +1,10 @@
+using AnalyzerII.Core.Reference;
+
 namespace AnalyzerII.Core.Shell;
 
-/// <summary>Where a displayed value came from. Only Replay and Live are observations.</summary>
-public enum Provenance { None, Sample, Replay, Live }
+/// <summary>Where a displayed value came from. Only Replay and Live are observations.
+/// Reference: derived from a reference pack plus user input, never an observation.</summary>
+public enum Provenance { None, Sample, Replay, Live, Reference }
 
 /// <summary>
 /// One Overview card. <see cref="Value"/> null means unknown and renders as a dash, never zero.
@@ -15,6 +18,7 @@ public sealed record OverviewTile(string Id, string Title, string? Value, string
         Provenance.Sample => "SAMPLE",
         Provenance.Replay => "REPLAY",
         Provenance.Live => "LIVE",
+        Provenance.Reference => "REFERENCE ESTIMATE",
         _ => "No data · " + Phase,
     };
     public string AutomationName => $"{Title}: {(Value is null ? "no data" : Value)}, {SourceLabel}";
@@ -100,7 +104,8 @@ public static class Overview
 
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
-        ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null, BarPace? pace = null)
+        ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null, BarPace? pace = null,
+        OverviewTile? xp = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
@@ -113,11 +118,26 @@ public static class Overview
                 new("bar-fill", "Bar fill", fill, fill == null ? state : mode, Provenance.Live, "P08.09"),
                 new("quality", "Reading coverage", coverage, "Usable / analyzed", Provenance.Live, "P08.09"),
                 new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09"),
-                .. rises == null ? [] : PaceTiles(pace)
+                .. rises == null ? [] : PaceTiles(pace),
+                .. rises == null || xp == null ? [] : new[] { xp }
             ], null, [])
         {
             Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises)
         };
+    }
+
+    /// <summary>
+    /// P16.04 / P33.09 reference conversion card. The value is labelled as an estimate from a reference
+    /// table and a user-entered level; the measured cards stay in bar units. Null estimate shows why.
+    /// </summary>
+    public static OverviewTile XpTile(XpEstimate? estimate, string note)
+    {
+        if (estimate is null) return new("xp-reference", "XP to level", null, note, Provenance.Reference, "P33.09");
+        var rate = estimate.XpPerHour is double r ? FormattableString.Invariant($" | about {r:N0} XP / h") : "";
+        var basis = estimate.VerifiedForBuild ? "reference table" : "reference table, not verified for this build";
+        return new("xp-reference", "XP to level", FormattableString.Invariant($"about {estimate.RemainingXp:N0} XP"),
+            FormattableString.Invariant($"Level {estimate.Level} entered by you | {estimate.CurrentXp:N0} / {estimate.XpToNext:N0}{rate} | {basis}"),
+            Provenance.Reference, "P33.09");
     }
 
     // Bar movement, not XP: levels differ in size, so no absolute amount or cross-level total.

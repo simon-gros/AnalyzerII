@@ -45,4 +45,4 @@ The [supplemental NPC pack](packs/zephras-combat-reference-2026-12-14-v1.json) a
 python game-data/build_database.py --output game-data/reference-v3.sqlite --pack-id forever-progression-2026-12-21-v1 --xp-level 3
 ```
 
-The value says what a level costs, not which level the character is: the runtime still needs an observed (or explicitly user-entered, labelled) current level before converting bar basis points to absolute XP.
+The desktop app reads this pack read-only (`AnalyzerII.Core.Reference.LevelExperienceTable`, same validation) and shows a labelled reference estimate for a level the player enters. The value says what a level costs, not which level the character is: the runtime still needs an observed (or explicitly user-entered, labelled) current level before converting bar basis points to absolute XP.

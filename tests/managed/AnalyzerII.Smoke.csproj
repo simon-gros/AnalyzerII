@@ -17,6 +17,7 @@
     <None Include="../../tests/fixtures/abilities/demo.json" Link="ability-demo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../tests/fixtures/health/demo.json" Link="health-demo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../tests/fixtures/threat/demo.json" Link="threat-demo.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../game-data/packs/forever-progression-2026-12-21-v1.json" Link="reference/forever-progression-2026-12-21-v1.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../desktop/AnalyzerII.Desktop/**/*.xaml" Exclude="../../desktop/AnalyzerII.Desktop/bin/**;../../desktop/AnalyzerII.Desktop/obj/**" LinkBase="xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- Required native output: fail clearly instead of building an app without its analysis core. -->

@@ -4,6 +4,7 @@ using System.Text.Json;
 using AnalyzerII.Core.Ledger;
 using AnalyzerII.Core.Ocr;
 using AnalyzerII.Core.Profiles;
+using AnalyzerII.Core.Reference;
 
 namespace AnalyzerII.Core.Shell;
 
@@ -40,6 +41,8 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     public const ulong DefaultWarmupNs = 300_000_000_000UL;
     /// Consecutive non-decreasing readings below the trusted level needed to accept a rollover.
     public const int DropConfirmSamples = 3;
+    /// Confirmed bar restarts (level-up or reset) in this watch.
+    public int Rollovers { get; private set; }
     // last: continuity for active time (cleared by breaks). trusted: last accepted level, kept across
     // breaks so a rollover during unknown frames is still detected. high: highest credited position.
     private BarObservation? last, trusted;
@@ -83,6 +86,7 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         var confirmed = drop.Value;
         drop = null;
         Record(confirmed.First, LedgerKind.Baseline, 0);
+        Rollovers++;
         active -= confirmed.ActiveAtStart;
         trusted = sample;
         high = confirmed.First.BasisPoints;
@@ -311,13 +315,58 @@ public sealed partial class ShellViewModel
     {
         bar = reader;
         reader.UseLedger(SessionLedger);
+        seenRollovers = 0;
         barAccepted = barAnalyzed = 0;
         firstBarNs = null;
         confirmedRises = reader.TracksXp ? 0 : null;
-        Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null, rises: confirmedRises);
+        Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null, rises: confirmedRises, xp: XpTileFor(null, null));
         ReadingNote = "Bar: unknown - waiting for a fresh strip.";
     }
     private long? confirmedRises;
+    /// P33.09 reference table for XP conversion; null when the shipped pack is missing or invalid.
+    public LevelExperienceTable? LevelTable { get; set; }
+    private int? characterLevel;
+    private string enteredLevel = "";
+    private string? levelNote;
+    private int seenRollovers;
+
+    /// <summary>
+    /// Character level typed by the player for this session (1-60). Not a verified observation and not
+    /// tied to a character identity; cleared when the watch confirms the bar restarted.
+    /// </summary>
+    public string EnteredLevel
+    {
+        get => enteredLevel;
+        set
+        {
+            if (!Set(ref enteredLevel, (value ?? "").Trim())) return;
+            characterLevel = int.TryParse(enteredLevel, System.Globalization.NumberStyles.None, CultureInfo.InvariantCulture, out var n)
+                && n is >= 1 and <= LevelExperienceTable.CapLevel ? n : null;
+            levelNote = null;
+            RefreshXpTile();
+        }
+    }
+
+    private OverviewTile XpTileFor(ushort? fill, BarPace? pace)
+    {
+        string note;
+        if (LevelTable is not { } table) note = "Reference level table unavailable";
+        else if (characterLevel is not int level)
+            note = levelNote ?? (enteredLevel.Length == 0 ? "Enter your level to convert the bar to XP" : "Level must be a whole number from 1 to 60");
+        else if (level == LevelExperienceTable.CapLevel) note = "Level 60 is the cap in the reference table";
+        else if (XpEstimate.From(table, level, fill, pace?.BasisPointsPerHour) is { } estimate) return Shell.Overview.XpTile(estimate, "");
+        else note = table.XpToNext(level) == null ? $"No reference requirement for level {level}" : "Needs a fresh bar reading";
+        return Shell.Overview.XpTile(null, note);
+    }
+
+    private void RefreshXpTile()
+    {
+        if (bar is not { TracksXp: true } reader || Overview.Mode != Provenance.Live) return;
+        var fill = CurrentBar?.BasisPoints;
+        var tile = XpTileFor(fill, reader.Pace?.Current(fill));
+        Overview = Overview with { Tiles = [.. Overview.Tiles.Select(t => t.Id == tile.Id ? tile : t)] };
+    }
+
     /// Session-wide observed events; each watch is a separate source. Lives as long as the shell.
     public ObservedLedger SessionLedger { get; } = new();
     private ulong? firstBarNs;
@@ -405,7 +454,8 @@ public sealed partial class ShellViewModel
             {
                 reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises, pace: reader.Pace?.Current(null))
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises, pace: reader.Pace?.Current(null),
+                    xp: XpTileFor(null, null))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
@@ -422,8 +472,18 @@ public sealed partial class ShellViewModel
                 var text = FormattableString.Invariant($"XP bar rose: {rise.Before.BasisPoints / 100m:0.00}% to {value / 100m:0.00}%");
                 timeline = [new(minute, text, rise, elapsed), .. timeline.Take(7)];
             }
+            if (reader.Pace is { } tracker && tracker.Rollovers != seenRollovers)
+            {
+                seenRollovers = tracker.Rollovers;
+                if (characterLevel != null)
+                {
+                    EnteredLevel = "";
+                    levelNote = "The bar restarted (level-up or reset). Enter the new level.";
+                }
+            }
+            var pace = reader.Pace?.Current(value);
             Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises,
-                pace: reader.Pace?.Current(value))
+                pace: pace, xp: XpTileFor(value, pace))
                 with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
@@ -449,7 +509,7 @@ public sealed partial class ShellViewModel
                 reader.BreakContinuity();
                 CurrentBar = null;
                 Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises,
-                    pace: reader.Pace?.Current(null))
+                    pace: reader.Pace?.Current(null), xp: XpTileFor(null, null))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }

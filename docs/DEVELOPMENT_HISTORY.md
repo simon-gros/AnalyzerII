@@ -595,3 +595,11 @@ The entries below were moved from [Development Status](DEVELOPMENT_STATUS.md) at
 **Verification.** `python3 -I -m unittest discover -s game-data -p test_database.py -v` exited 0 (5/5, Python 3.12.16). The four-pack build and explicit progression query exited 0. Temporary malformed packs exposed validation gaps. Relative Markdown links and archived handoff preservation checked. Windows, Rust, WPF and gameplay checks were not repeated during this review.
 
 **Next eligible work.** Follow the [active queue](MASTER_ROADMAP.md#immediate-queue--live-first). Recheck a real XP rise through notification delivery when authorized gameplay is available. Offline work can cover pace discontinuities, slow OCR, draft loss and pack validation before the managed reader.
+
+### 2026-12-21 review fixes handoff (archived)
+
+**2026-12-21 · review findings fixed offline.** All seven [review findings](SOURCE_AUDIT.md#review-findings) have code changes and regression checks (commits ce44da7 to eb1b988). Behavior changes: a single lower XP reading pauses pace instead of rebaselining; slow numeric OCR still publishes ordered fresh readings; unsaved calibration edits prompt Save / Discard / Cancel; the shell profile list follows the editor; malformed level-experience rows are rejected; the native DLL is a required build output.
+
+**Verification.** Full `scripts/check.ps1` Release exited 0 (8/8; 165 shell, 75 Overview checks). `python -I -m unittest discover -s game-data -p test_database.py` exited 0 (8 tests, bundled Python 3.13.17). Disposable Debug and Release CMake builds regenerated a deleted DLL. No gameplay, interactive WPF dialog or Windows notification check was run.
+
+**Next eligible work.** With game access: confirm a level rollover and an isolated low frame in gameplay, one level-experience value against the XP tooltip, floating kill XP, Health and Mana. Offline: P33.09 managed read-only lookup of the progression pack with labelled user-entered level, and rolling 60-second rates.

@@ -158,6 +158,7 @@
                             <WrapPanel IsEnabled="{Binding CanPreview}">
                                 <StackPanel><TextBlock Text="Detector ID"/><TextBox x:Name="DetectorId" Text="value.number" Style="{StaticResource Ui.Input}" Width="180" MaxLength="64" AutomationProperties.Name="Live detector ID" TextChanged="ResetReading"/></StackPanel>
                                 <StackPanel Margin="8,0"><TextBlock Text="UI scale (%)"/><TextBox x:Name="OcrScale" Text="100" Style="{StaticResource Ui.Input}" Width="92" MaxLength="4" AutomationProperties.Name="Application UI scale" TextChanged="ResetReading"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0" ToolTip="Used only to convert the XP bar with the reference level table. Not read from the game."><TextBlock Text="Your level"/><TextBox Text="{Binding EnteredLevel, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Ui.Input}" Width="64" MaxLength="2" AutomationProperties.Name="Character level, entered by you"/></StackPanel>
                                 <Button Content="Watch bar" Click="WatchBar" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
                                 <Button Content="Read number" Click="ReadNumber" VerticalAlignment="Bottom"/>
                             </WrapPanel>

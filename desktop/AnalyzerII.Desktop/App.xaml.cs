@@ -39,6 +39,10 @@ public partial class App : Application
             new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor(), new WindowsAlerts());
         windowShell.DataContext = shell;
         tools.CalibrationChanged = shell.ReloadProfiles;
+        // P33.09: shipped reference pack; a missing or invalid pack leaves the XP card explaining why.
+        shell.LevelTable = AnalyzerII.Core.Reference.LevelExperienceTable.LoadFile(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "reference", "forever-progression-2026-12-21-v1.json"), out var levelError);
+        if (levelError != null) System.Diagnostics.Trace.TraceWarning("Level table not loaded: {0}", levelError);
         var playback = new System.Windows.Threading.DispatcherTimer
         {
             Interval = TimeSpan.FromSeconds(AnalyzerII.Core.Health.HealthTrend.FrameSeconds)

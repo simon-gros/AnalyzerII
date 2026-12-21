@@ -373,9 +373,26 @@ internal static class ShellTests
                 "cooldown uses original capture time with exact boundary");
             Check(XpAlertRule.Decide(Provenance.Live, alerts.XpPolicy with { CooldownSeconds = 0 }, confirmed, confirmed) == AlertDecision.Duplicate,
                 "zero cooldown cannot replay a confirmation");
+            // P33.09: entered level converts the bar with the shipped reference table, labelled as an estimate.
+            Check(live.Overview.Tiles.Single(t => t.Id == "xp-reference") is { Value: null, Detail: "Reference level table unavailable" },
+                "no table, no estimate");
+            live.LevelTable = AnalyzerII.Core.Reference.LevelExperienceTable.LoadFile(ReferenceTests.PackPath, out _);
+            live.EnteredLevel = "61";
+            Check(live.Overview.Tiles.Single(t => t.Id == "xp-reference").Detail.StartsWith("Level must be"), "level out of range is refused");
+            live.EnteredLevel = "60";
+            Check(live.Overview.Tiles.Single(t => t.Id == "xp-reference").Detail.Contains("cap"), "cap has no requirement");
+            live.EnteredLevel = " 3 ";
+            Check(live.Overview.Tiles.Single(t => t.Id == "xp-reference") is { Value: "about 350 XP", Source: Provenance.Reference }
+                && live.Overview.Tiles[4].Id == "time-to-level", "75% of level 3 leaves about 350 XP; measured cards unchanged");
             Feed(16); Feed(16);
             Check(live.Overview.Timeline.Length == 1, "drop does not claim rollover or a second rise");
-            for (int n = 17; n <= 25; n++) { Feed(n); Feed(n); }
+            Check(live.EnteredLevel == "3" && live.Overview.Tiles.Single(t => t.Id == "xp-reference").Value == "about 1,050 XP",
+                "unconfirmed drop keeps the entered level");
+            Feed(17);
+            Check(live.EnteredLevel == "" && live.Overview.Tiles.Single(t => t.Id == "xp-reference").Detail.Contains("Enter the new level"),
+                "confirmed restart clears the entered level instead of guessing the next one");
+            Feed(17);
+            for (int n = 18; n <= 25; n++) { Feed(n); Feed(n); }
             Feed(0);
             Check(live.CurrentBar == null && live.Overview.Timeline.Length == 8
                 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 128

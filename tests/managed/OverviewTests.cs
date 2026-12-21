@@ -64,9 +64,13 @@ internal static class OverviewTests
         Check(tracker.Current(4100) is { BasisPointsPerHour: var r, EtaSeconds: var e } && Math.Abs(r!.Value - 34285.714) < 0.01
             && Math.Abs(e!.Value - 5900 / r.Value * 3600) < 0.001 && tracker.Current(null).EtaSeconds == null, "rate from confirmed gain over active time");
         tracker.Observe(At(14500, 100, true));
-        Check(tracker.Current(100) is { BasisPointsPerHour: null, ActiveNs: 0 }, "drop starts a new baseline");
-        tracker.Break(); tracker.Observe(At(15000, 100, true));
-        Check(tracker.Current(100).ActiveNs == 0, "break adds no time");
+        Check(tracker.Current(100) is { BasisPointsPerHour: null, EtaSeconds: null, Checking: true }
+            && Overview.LiveBar("xp.fill", 100, 1, 1, 1, rises: 1, pace: tracker.Current(100)).Tiles[3].Detail.StartsWith("Paused: checking"),
+            "one lower reading suspends the pace, labelled");
+        tracker.Observe(At(15000, 100, true)); tracker.Observe(At(15500, 150, true));
+        Check(tracker.Current(150) is { BasisPointsPerHour: null, Checking: false, ActiveNs: 1_000_000_000 }, "three consistent lower readings confirm a rollover; warm-up restarts from the drop");
+        tracker.Break(); tracker.Observe(At(16000, 150, true));
+        Check(tracker.Current(150).ActiveNs == 1_000_000_000, "break adds no time");
         Check(tracker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, tracker.Source) is
             { Events: 1, Total: 100, SinceBaseline: 0, Baselines: 1, Gaps: 3, Duplicates: 0, Rejected: 0 },
             "rise, time gap, mode switch, rollover and break all land in the ledger");
@@ -95,8 +99,35 @@ internal static class OverviewTests
         rolled.Add(new(At(2500, 9000), At(3000, 9000), At(3500, 9500), At(4000, 9500)));
         rolled.Break();
         rolled.Observe(At(5000, 300));
-        Check(rolled.Current(300) is { BasisPointsPerHour: null, ActiveNs: 0 } && other.Source != rolled.Source
+        Check(rolled.Current(300).Checking, "a lower reading after a gap is only pending");
+        rolled.Observe(At(5500, 300)); rolled.Observe(At(6000, 300));
+        Check(rolled.Current(300) is { BasisPointsPerHour: 0, ActiveNs: 1_000_000_000, Checking: false } && other.Source != rolled.Source
             && shared.Summary(LedgerSignal.XpBarBasisPoints) is { Total: 500, Baselines: 1, Rejected: 0 }, "rollover across a break restarts the baseline, history keeps the gain");
+        // Audit P16.03: 40% -> 39% -> 40% keeps the warmed-up estimate and the rebound is not a gain.
+        var flicker = new BarPaceTracker(1_000_000_000, 0);
+        for (ulong t = 1000; t <= 4000; t += 500) flicker.Observe(At(t, 3900));
+        flicker.Observe(At(4500, 4000)); flicker.Observe(At(5000, 4000));
+        flicker.Add(new(At(3500, 3900), At(4000, 3900), At(4500, 4000), At(5000, 4000)));
+        var before = flicker.Current(4000);
+        flicker.Observe(At(5500, 3900)); flicker.Observe(At(6000, 3900));
+        Check(flicker.Current(3900).Checking, "two low frames are still pending");
+        flicker.Observe(At(6500, 4000)); flicker.Observe(At(7000, 4000));
+        flicker.Add(new(At(5500, 3900), At(6000, 3900), At(6500, 4000), At(7000, 4000)));
+        Check(flicker.Current(4000) is { Checking: false, ActiveNs: 6_000_000_000, BasisPointsPerHour: var fr } && fr == 100 * 3600.0 / 6
+            && before.ActiveNs == 4_000_000_000
+            && flicker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, flicker.Source) is { Events: 1, Total: 100, Baselines: 0 },
+            "isolated drop cancelled: baseline and time kept, rebound credits nothing");
+        // A rise that only re-covers already credited ground adds only the new part.
+        flicker.Observe(At(7500, 3950)); flicker.Observe(At(8000, 3950)); flicker.Observe(At(8500, 4050)); flicker.Observe(At(9000, 4050));
+        flicker.Add(new(At(7500, 3950), At(8000, 3950), At(8500, 4050), At(9000, 4050)));
+        Check(flicker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, flicker.Source).Total == 150, "partial rebound credits only above the high mark");
+        // A further fall restarts the evidence; the confirmed level is the last fall.
+        var falls = new BarPaceTracker(1_000_000_000, 0);
+        foreach (var (t, bp) in new (ulong, ushort)[] { (1000, 4000), (1500, 3000), (2000, 3000), (2500, 2000), (3000, 2000) })
+            falls.Observe(At(t, bp));
+        Check(falls.Current(2000).Checking, "falling again restarts the count");
+        falls.Observe(At(3500, 2000));
+        Check(!falls.Current(2000).Checking && falls.Ledger.Summary(LedgerSignal.XpBarBasisPoints, falls.Source).Baselines == 1, "one baseline after consistent evidence");
         var full = new BarPaceTracker(1_000_000_000, 0, new ObservedLedger(1));
         for (ulong t = 1000; t <= 2000; t += 500) full.Observe(At(t, 4000));
         full.Break(); full.Observe(At(2500, 4000)); full.Observe(At(3000, 4000)); full.Break();

@@ -128,7 +128,7 @@ public static class Overview
         var eta = pace?.EtaSeconds is double s ? Duration(s) : null;
         return
         [
-            new("level-pace", "Level pace", rate, rate == null ? $"Needs 5 min of continuous readings | {active}" : $"Confirmed bar rises per active hour | {active}", Provenance.Live, "P16"),
+            new("level-pace", "Level pace", rate, rate == null ? (pace?.Checking == true ? $"Paused: checking a lower reading | {active}" : $"Needs 5 min of continuous readings | {active}") : $"Confirmed bar rises per active hour | {active}", Provenance.Live, "P16"),
             new("time-to-level", "Time to level", eta, eta != null ? "Estimate at this watch's pace"
                 : rate == null ? "Needs a pace" : pace?.BasisPointsPerHour == 0 ? "No confirmed movement yet" : "Needs a fresh position", Provenance.Live, "P16"),
         ];

@@ -14,11 +14,15 @@ public sealed record BarObservation(string Detector, CaptureIdentity Source, ulo
 public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, BarObservation After, BarObservation Confirmed);
 
 /// Basis points of the current level per active hour and seconds to a full bar. Null is unavailable, never zero.
-public sealed record BarPace(double? BasisPointsPerHour, double? EtaSeconds, ulong ActiveNs);
+/// Checking: a lower reading is waiting for confirmation, so no pace is published.
+public sealed record BarPace(double? BasisPointsPerHour, double? EtaSeconds, ulong ActiveNs, bool Checking = false);
 
 /// Per-watch progress pace. Time counts only between consecutive fresh samples of one XP mode;
 /// gains count only from confirmed rises, recorded in the shared session ledger under this watch's
-/// source. A drop (rollover or reset) records a baseline; a break records a coverage gap.
+/// source. A break records a coverage gap. A lower reading alone is not a level change: it stays
+/// pending (pace suspended) until DropConfirmSamples consistent lower readings confirm a rollover,
+/// then a baseline is recorded. A return to the trusted level cancels it. Gains count only above the
+/// highest confirmed position since the baseline, so a rebound after bad frames never adds.
 public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTracker.DefaultWarmupNs,
     ObservedLedger? ledger = null, ulong source = 0)
 {
@@ -34,10 +38,15 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     /// Not the P16.03 ten-second default: bar progress arrives in discrete steps (quest turn-ins, kills),
     /// and live testing showed one step over 17 s extrapolating to ~1000% / h. Five active minutes.
     public const ulong DefaultWarmupNs = 300_000_000_000UL;
-    // last: continuity for active time (cleared by breaks). position: last fresh value, kept across
-    // breaks so a rollover during unknown frames still restarts the baseline.
-    private BarObservation? last, position;
+    /// Consecutive non-decreasing readings below the trusted level needed to accept a rollover.
+    public const int DropConfirmSamples = 3;
+    // last: continuity for active time (cleared by breaks). trusted: last accepted level, kept across
+    // breaks so a rollover during unknown frames is still detected. high: highest credited position.
+    private BarObservation? last, trusted;
+    private ushort high;
     private ulong active;
+    private (BarObservation First, BarObservation Latest, int Count, ulong ActiveAtStart)? drop;
+    private readonly List<XpBarRise> held = [];
 
     public void Break()
     {
@@ -51,22 +60,53 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     public void Observe(BarObservation sample)
     {
         if (sample.Rested == null) { Break(); return; }
-        // A drop is a new level (or reset) even across a gap: never mix levels in one pace.
-        var dropped = position is { } known && sample.BasisPoints < known.BasisPoints;
-        if (dropped) { Record(sample, LedgerKind.Baseline, 0); active = 0; }
-        else if (last is { } prev)
+        if (last is { } prev)
         {
             if (prev.Rested == sample.Rested && sample.CaptureNs > prev.CaptureNs
                 && sample.CaptureNs - prev.CaptureNs < lifetimeNs) active += sample.CaptureNs - prev.CaptureNs;
             else Record(prev, LedgerKind.Gap, 0);
         }
-        last = position = sample;
+        last = sample;
+        if (trusted is not { } level) { trusted = sample; high = sample.BasisPoints; return; }
+        if (sample.BasisPoints >= level.BasisPoints)
+        {
+            // Isolated low readings: keep the baseline and credit held rises against the old level.
+            if (drop != null) { drop = null; Release(); }
+            trusted = sample;
+            return;
+        }
+        // Within one level the bar never falls, so a further fall restarts the evidence.
+        drop = drop is { } d && sample.BasisPoints >= d.Latest.BasisPoints
+            ? (d.First, sample, d.Count + 1, d.ActiveAtStart)
+            : (sample, sample, 1, active);
+        if (drop.Value.Count < DropConfirmSamples) return;
+        var confirmed = drop.Value;
+        drop = null;
+        Record(confirmed.First, LedgerKind.Baseline, 0);
+        active -= confirmed.ActiveAtStart;
+        trusted = sample;
+        high = confirmed.First.BasisPoints;
+        Release();
     }
 
     public void Add(XpBarRise rise)
     {
-        if (rise.Confirmed.BasisPoints > rise.Before.BasisPoints)
-            Record(rise.Confirmed, LedgerKind.Gain, rise.Confirmed.BasisPoints - rise.Before.BasisPoints);
+        if (drop != null) { held.Add(rise); return; }
+        Credit(rise);
+    }
+
+    private void Release()
+    {
+        foreach (var rise in held) Credit(rise);
+        held.Clear();
+    }
+
+    private void Credit(XpBarRise rise)
+    {
+        var from = Math.Max(rise.Before.BasisPoints, high);
+        if (rise.Confirmed.BasisPoints > from)
+            Record(rise.Confirmed, LedgerKind.Gain, rise.Confirmed.BasisPoints - from);
+        high = Math.Max(high, rise.Confirmed.BasisPoints);
     }
 
     [DllImport("analyzer_ffi", EntryPoint = "analyzer_xp_bar_pace", ExactSpelling = true)]
@@ -76,6 +116,7 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     public BarPace Current(ushort? position)
     {
         // A full ledger refuses gains: a pace from an incomplete record would be silently low.
+        if (drop != null) return new(null, null, active, Checking: true);
         if (scope.Ledger.Overflowed) return new(null, null, active);
         var gained = (uint)Math.Clamp(scope.Ledger.Summary(LedgerSignal.XpBarBasisPoints, scope.Source).SinceBaseline, 0, 10001);
         Pace(ProfileResolver.AbiVersion, gained, active, position ?? 0, warmupNs, out var rate, out var eta);

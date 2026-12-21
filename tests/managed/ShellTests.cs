@@ -255,7 +255,7 @@ internal static class ShellTests
         live.SelectedProfile = "starter";
         var freshStrip = stripSample with { CaptureNs = NumericPreview.NowNs };
         monitor.Report(freshStrip); ui.Take()();
-        live.WatchBarAsync("value.number", "100", (_, _, _) => watchPlan).GetAwaiter().GetResult();
+        live.WatchBarAsync("value.number", "100", (_, _) => watchPlan).GetAwaiter().GetResult();
         Check(live.CurrentBar is { BasisPoints: 10000, Detector: "value.number" } observation
             && observation.Source == freshStrip.Identity && observation.CaptureNs == freshStrip.CaptureNs, "identified bar observation");
         Check(live.Overview.Mode == Provenance.Live && live.Overview.Tiles is [{ Value: "100.00%" }, { Value: "1 / 1" }, { Value: not null }],
@@ -275,7 +275,45 @@ internal static class ShellTests
         Check(LiveCrop.CreateBarStrip("0", "0", "4096", "32", 5000, 100) != null
             && LiveCrop.CreateBarStrip("0", "0", "4097", "1", 5000, 100) == null
             && LiveCrop.CreateBarStrip("1", "0", "2074", "1", 2074, 100) == null, "strip limits and no clipping");
-        live.RevealBarStrip("10", "20", "2074", "1");
+        // Profile-driven monitoring is a distinct, revocable grant. Include the second XP row and anchor.
+        var privateDoc = watchDoc with { Text = watchDoc.Text.Replace("\"direction\"",
+            "\"normalXp\":{\"rowOffset\":-4,\"rgb\":[1,20,45],\"tolerance\":1},\"direction\"") };
+        void Review(ProfileDocument doc) => live.WatchBarAsync("value.number", "100", (target, _) =>
+            ProfileResolver.Resolve([.. catalog, doc], "test-bar", target: target), prepareOnly: true).GetAwaiter().GetResult();
+        Review(privateDoc with { Text = privateDoc.Text.Replace("\"y\":20,\"rgb\"", "\"y\":60,\"rgb\"") });
+        Check(!live.CanApproveBar && monitor.Crop() == null, "outlying anchor cannot widen analysis budget");
+        Review(privateDoc);
+        Check(live.CanApproveBar && live.ReadingNote.Contains("65 x 5 px at 10, 16") && monitor.Crop() == null,
+            "review computes exact bounding box but does not request pixels");
+        live.CancelReading(); live.ApproveBar();
+        Check(!live.CanApproveBar && monitor.Crop() == null, "edited settings invalidate proposal");
+        Review(privateDoc);
+        var preGrant = NumericPreview.NowNs;
+        live.ApproveBar();
+        var hidden = monitor.Crop()!;
+        Check(hidden.AnalysisOnly && hidden.IdentifiedRequest == "s 3840 2036 10 16 65 5\n" && !live.CanApproveBar,
+            "explicit approval requests only the reviewed strip");
+        var hiddenPacket = freshStrip with { Crop = hidden, Pixels = Enumerable.Repeat((byte)120, 65 * 5 * 4).ToArray(), CaptureNs = preGrant };
+        monitor.Report(hiddenPacket); ui.Take()();
+        Check(live.Preview == null && live.CurrentBar == null && live.Overview.Tiles.All(t => t.Value == null), "pre-grant surface ignored");
+        using var published = new ManualResetEventSlim();
+        var exposed = false;
+        void OnPrivateChange(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (live.Preview != null) exposed = true;
+            if (e.PropertyName == nameof(live.ReadingNote) && live.CurrentBar != null) published.Set();
+        }
+        live.PropertyChanged += OnPrivateChange;
+        monitor.Report(hiddenPacket with { CaptureNs = NumericPreview.NowNs }); ui.Take()();
+        Check(published.Wait(4000) && !exposed && live.Preview == null && live.CurrentBar is { BasisPoints: 10000, Rested: true },
+            "fresh results without ever publishing a bitmap source");
+        live.PropertyChanged -= OnPrivateChange;
+        monitor.Report(hiddenPacket with { CaptureNs = NumericPreview.NowNs });
+        live.SelectedProfile = "second"; ui.Take()();
+        Check(live.CurrentBar == null && live.Preview == null && monitor.Crop() == null && !live.CanApproveBar,
+            "profile switch revokes analysis-only access even with queued packet");
+        live.SelectedProfile = "starter";
+        Review(privateDoc);
         monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
         Check(monitor.Crop() == null, "resize revokes strip");
         live.RevealRegion("799", "599", "2", "1");

@@ -15,7 +15,8 @@ public sealed class BarReader
     public string Detector { get; }
     private readonly byte[] request;
     private readonly LiveCrop crop;
-    private readonly Guid generation;
+    internal LiveCrop Strip => crop;
+    private Guid? generation;
     private ulong lastFrame, lastStamp;
     private readonly ulong lifetimeNs;
 
@@ -23,7 +24,7 @@ public sealed class BarReader
     private static extern int Measure(uint version, byte[] request, nuint length, ulong frameId, ulong stamp,
         byte[] pixels, nuint size, out ushort bp, out byte mode);
 
-    private BarReader(string detector, LiveCrop crop, Guid generation, byte[] request, uint staleMs)
+    private BarReader(string detector, LiveCrop crop, Guid? generation, byte[] request, uint staleMs)
     {
         Detector = detector;
         this.crop = crop;
@@ -35,21 +36,48 @@ public sealed class BarReader
     public static BarReader? Create(WindowStatus image, ProfileResolution resolved, string detector)
     {
         if (image is not { Receiving: true, Crop: { IsBarStrip: true } strip, Identity: { } source }
-            || source.Generation == Guid.Empty || resolved is not { Ok: true, Layout: { Exact: true } layout, Profile: { } profile }
-            || layout.Target.Width != strip.ClientWidth || layout.Target.Height != strip.ClientHeight
+            || source.Generation == Guid.Empty) return null;
+        return Prepare(resolved, detector, strip, source.Generation);
+    }
+
+    internal static BarReader? Prepare(ProfileResolution resolved, string detector, LiveCrop? strip = null, Guid? source = null)
+    {
+        if (resolved is not { Ok: true, Layout: { Exact: true } layout, Profile: { } profile }
             || profile.GetProperty("source").GetString() != "live") return null;
         foreach (var d in profile.GetProperty("detectors").EnumerateArray())
         {
             if (d.GetProperty("id").GetString() != detector || !d.GetProperty("enabled").GetBoolean()
                 || d.GetProperty("kind").GetString() != "colorCoverage") continue;
+            strip ??= RequiredStrip(layout, d);
+            if (strip == null || layout.Target.Width != strip.ClientWidth || layout.Target.Height != strip.ClientHeight) return null;
             var r = strip.Region;
             var request = JsonSerializer.SerializeToUtf8Bytes(new
             {
                 profile = profile.GetRawText(), detector, target = layout.Target, r.X, r.Y, r.Width, r.Height
             }, JsonSerializerOptions.Web);
-            return new(detector, strip, source.Generation, request, d.GetProperty("staleAfterMs").GetUInt32());
+            return new(detector, strip, source, request, d.GetProperty("staleAfterMs").GetUInt32());
         }
         return null;
+    }
+
+    // Never widen a manual grant. This is only a proposal until the user confirms it.
+    private static LiveCrop? RequiredStrip(ProfileLayout layout, JsonElement detector)
+    {
+        var field = layout.Regions.SingleOrDefault(r => r.Id == detector.GetProperty("region").GetString());
+        if (field is not { Height: 1, Anchors.Length: > 0 }) return null;
+        var offset = detector.GetProperty("fill").TryGetProperty("normalXp", out var normal)
+            ? normal.GetProperty("rowOffset").GetInt32() : 0;
+        int left = field.X, right = field.X + field.Width - 1;
+        int top = field.Y + Math.Min(0, offset), bottom = field.Y + Math.Max(0, offset);
+        foreach (var id in field.Anchors)
+        {
+            var anchor = layout.Anchors.SingleOrDefault(a => a.Id == id);
+            if (anchor == null) return null;
+            left = Math.Min(left, anchor.X); right = Math.Max(right, anchor.X);
+            top = Math.Min(top, anchor.Y); bottom = Math.Max(bottom, anchor.Y);
+        }
+        return LiveCrop.AnalysisStrip(new(left, top, right - left + 1, bottom - top + 1),
+            (int)layout.Target.Width, (int)layout.Target.Height);
     }
 
     public bool Fresh(ulong stamp, ulong now) => stamp > 0 && now >= stamp && now - stamp < lifetimeNs;
@@ -63,8 +91,10 @@ public sealed class BarReader
     {
         rested = null;
         value = null;
-        if (!image.Receiving || image.Crop != crop || image.Identity is not { } id || id.Generation != generation
+        if (!image.Receiving || image.Crop != crop || image.Identity is not { } id || id.Generation == Guid.Empty
+            || (generation != null && id.Generation != generation)
             || id.FrameId <= lastFrame || image.CaptureNs < lastStamp) return false;
+        generation ??= id.Generation;
         lastFrame = id.FrameId;
         lastStamp = image.CaptureNs;
         if (!Fresh(lastStamp, now) || image.Width != crop.ClientWidth || image.Height != crop.ClientHeight
@@ -85,35 +115,74 @@ public sealed partial class ShellViewModel
     private readonly SemaphoreSlim barSetup = new(1, 1);
     private BarObservation? currentBar;
     public BarObservation? CurrentBar { get => currentBar; private set => Set(ref currentBar, value); }
-    private BarReader? bar;
+    private BarReader? bar, proposal;
+    private CaptureIdentity? latestBarIdentity;
+    private ulong approvedAfterNs;
+    public bool CanApproveBar => proposal != null && CanPreview;
+
+    public void ApproveBar()
+    {
+        if (!CanApproveBar || proposal is not { } reader || SelectedSection.Id != "overview") return;
+        proposal = null;
+        Raise(nameof(CanApproveBar));
+        approvedAfterNs = NumericPreview.NowNs;
+        StartBar(reader);
+        PreviewNote = "Monitoring strip without preview. Stop watching revokes access.";
+        requestedCrop = reader.Strip;
+    }
+
+    private void StartBar(BarReader reader)
+    {
+        bar = reader;
+        barAccepted = barAnalyzed = 0;
+        Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null);
+        ReadingNote = "Bar: unknown - waiting for a fresh strip.";
+    }
     private long barAccepted, barAnalyzed;
     private bool barBusy;
     private CancellationTokenSource? expiry;
 
     // Bind once. Subsequent identified strips drive analysis, not a second capture loop.
-    public async Task WatchBarAsync(string detector, string scale, Func<WindowStatus, string, uint, ProfileResolution> resolve)
+    public async Task WatchBarAsync(string detector, string scale, Func<LayoutTarget, string, ProfileResolution> resolve, bool prepareOnly = false)
     {
-        CancelReading();
-        if (Preview is not { Crop: { IsBarStrip: true } strip } image || SelectedProfile is not string profile
+        if (prepareOnly) HidePreview(); else CancelReading();
+        var image = Preview;
+        if (!CanPreview || SelectedSection.Id != "overview" || (!prepareOnly && image?.Crop?.IsBarStrip != true)
+            || SelectedProfile is not string profile
             || !uint.TryParse(scale, NumberStyles.None, CultureInfo.InvariantCulture, out var uiScale) || detector.Length == 0)
         {
-            ReadingNote = "Unknown: show a bar strip and choose a profile, detector ID and UI scale.";
+            ReadingNote = prepareOnly ? "Choose a live profile, detector ID and UI scale." : "Unknown: show a bar strip and choose a profile, detector ID and UI scale.";
             return;
         }
+        var target = new LayoutTarget((uint)clientWidth, (uint)clientHeight, uiScale);
         using var job = reading = new CancellationTokenSource();
         ReadingNote = "Checking bar calibration...";
         try
         {
             await barSetup.WaitAsync(job.Token);
             BarReader? reader;
-            try { reader = await Task.Run(() => BarReader.Create(image, resolve(image, profile, uiScale), detector), job.Token); }
+            try
+            {
+                reader = await Task.Run(() =>
+                {
+                    var resolved = resolve(target, profile);
+                    if (resolved.Layout?.Target != target) return null;
+                    return prepareOnly ? BarReader.Prepare(resolved, detector) : BarReader.Create(image!, resolved, detector);
+                }, job.Token);
+            }
             finally { barSetup.Release(); }
-            if (reading != job || closed || requestedCrop != strip) return;
-            if (reader == null) { ReadingNote = "Unknown: check exact layout and enabled colorCoverage detector."; return; }
-            bar = reader;
-            barAccepted = barAnalyzed = 0;
-            Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null);
-            ReadingNote = "Bar: unknown - waiting for a fresh strip.";
+            if (reading != job || closed || !CanPreview || requestedCrop != image?.Crop) return;
+            if (reader == null) { ReadingNote = "Unknown: check the exact layout, enabled colorCoverage detector and 4096 x 32 strip limit."; return; }
+            if (prepareOnly)
+            {
+                var r = reader.Strip.Region;
+                ReadingNote = $"{profile} / {detector}: {r.Width} x {r.Height} px at {r.X}, {r.Y}. Includes anchors. Not capturing this strip yet.";
+                proposal = reader;
+                Raise(nameof(CanApproveBar));
+                return;
+            }
+            latestBarIdentity = Preview?.Identity;
+            StartBar(reader);
             if (Preview is { } current) await ObserveBarAsync(current);
         }
         catch (OperationCanceledException) when (job.IsCancellationRequested) { }
@@ -132,7 +201,7 @@ public sealed partial class ShellViewModel
         {
             var result = await Task.Run(() => (Changed: reader.TryRead(image, NumericPreview.NowNs, out var bp, out var rested), Value: bp, Rested: rested));
             if (bar != reader || closed || requestedCrop != image.Crop || !result.Changed) return;
-            if (Preview?.Identity != image.Identity) return;
+            if (latestBarIdentity != image.Identity) return;
             expiry?.Cancel();
             var now = NumericPreview.NowNs;
             ulong? ageMs = image.CaptureNs > 0 && image.CaptureNs <= now ? (now - image.CaptureNs) / 1_000_000 : null;

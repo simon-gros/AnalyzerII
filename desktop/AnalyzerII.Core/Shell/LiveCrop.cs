@@ -7,6 +7,7 @@ namespace AnalyzerII.Core.Shell;
 /// One authorization for one physical rectangle. Identity, not rectangle equality, gates publication.
 public sealed class LiveCrop
 {
+    public bool AnalysisOnly { get; private init; }
     public bool IsBarStrip { get; private init; }
     public PreviewRegion Region { get; }
     public int ClientWidth { get; }
@@ -21,6 +22,12 @@ public sealed class LiveCrop
         width is > 0 and <= 16384 && height is > 0 and <= 16384 &&
         PreviewRegion.Parse(x, y, w, h, width, height) is { Width: <= 4096, Height: <= 32 } region
             ? new(region, width, height) { IsBarStrip = true } : null;
+
+    internal static LiveCrop? AnalysisStrip(PreviewRegion region, int width, int height) =>
+        region is { Width: > 0 and <= 4096, Height: > 0 and <= 32, X: >= 0, Y: >= 0 }
+        && width is > 0 and <= 16384 && height is > 0 and <= 16384
+        && region.X <= width - region.Width && region.Y <= height - region.Height
+            ? new(region, width, height) { IsBarStrip = true, AnalysisOnly = true } : null;
 
     private string Command(char command) => FormattableString.Invariant(
         $"{command} {ClientWidth} {ClientHeight} {Region.X} {Region.Y} {Region.Width} {Region.Height}\n");
@@ -135,7 +142,15 @@ public sealed partial class ShellViewModel
         if (status.Crop is not LiveCrop crop || crop != requestedCrop || status.Pixels?.Length != crop.Region.Width * crop.Region.Height * 4) return;
         if (resumeAfterNs != 0 && status.CaptureNs <= resumeAfterNs) return;
         if (crop.IsBarStrip && status.Identity == null) return;
+        if (crop.AnalysisOnly)
+        {
+            if (status.CaptureNs <= approvedAfterNs || bar == null) return;
+            latestBarIdentity = status.Identity;
+            _ = ObserveBarAsync(status);
+            return; // Never publish the packet or create a preview bitmap.
+        }
         Preview = status;
+        latestBarIdentity = status.Identity;
         if (crop.IsBarStrip) _ = ObserveBarAsync(status);
         var label = crop.IsBarStrip ? "Live bar strip" : "Live region";
         PreviewNote = $"{label}: {crop.Region.Width} x {crop.Region.Height} px at {crop.Region.X}, {crop.Region.Y}";

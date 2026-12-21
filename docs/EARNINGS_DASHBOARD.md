@@ -1,8 +1,12 @@
 # Earnings Dashboard — EXP, gold and individual drops per hour
 
-Status: planned (P32). This module consolidates P16 progression, P17 loot/currency and P19 historical statistics into a shared OCR-driven time-series dashboard. It follows ClientAnalyzer's rolling rate and loot-ledger methodology and uses AnalyzerII's common capture, recognition and event pipeline.
+## Current implementation
 
-Implementation checkpoint (2026-12-14, P08.04–P08.06): partial presentation foundation. `Overview.Sample` and `RateChartView` render explicitly synthetic EXP/hour, gold/hour and aggregate drops/hour series on independent scales with gaps, legend toggles and keyboard readout. No measured OCR earnings, selectable individual-item series, exact ledger/rate aggregation or earnings persistence is implemented. The manual numeric preview does not feed this chart. P16/P17/P19 and P32 acceptance remain open.
+As of 2026-12-21, Overview shows a live **Level pace** and **Time to level** for dual-colour XP watches. The rate measures the percentage of the current level covered per active hour. The numerator is the sum of confirmed geometric rises since the last baseline. The denominator is eligible time in that watch. Five accumulated active minutes are required. At 60% fill and 10 percentage points per active hour, the estimate is four active hours.
+
+A gap or mode switch interrupts rise confirmation and contributes no time across the boundary. Earlier active time and confirmed gains remain. Any lower fresh reading resets the baseline, including a drop across a gap. [Review findings](SOURCE_AUDIT.md#review-findings) explain the risk of a spurious drop. A missing current position suppresses ETA. Ledger overflow suppresses pace. The latest eight Activity rows are a display limit only.
+
+The [offline progression table](GAME_DATABASE.md#progression-reference) is independent of the live calculation. Exact XP awards, rolling EXP/hour, gold, individual drops, historical persistence and the measured multi-series chart remain planned. The sample chart is synthetic. The P16/P17/P19/P32 requirements below describe the target workflow.
 
 ## Data acquisition
 

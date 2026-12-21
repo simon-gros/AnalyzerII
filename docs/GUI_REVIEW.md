@@ -2,7 +2,20 @@
 
 Date: 2026-12-14. Source reviewed at [172e559](https://github.com/simon-gros/AnalyzerII/commit/172e5592249238ff01cbdde183de362c8f963b54). Scope: static inspection of WPF XAML, shell/navigation and presentation models, replay tool windows, shared theme/chart controls and existing tests. No actual rendered screenshots or Windows usability test. Owner direction: large information-rich dashboard, maximized by default; Health and Threat should be monitoring modules integrated into the dashboard, not distracting standalone pop-ups. Apply this direction to Cooldowns and future live modules too; optional explicitly opened offline diagnostic tools may remain during migration. The existing active queue and feature scope remain unchanged.
 
-## Current inventory and assessment
+## December 21 follow-up
+
+The [reviewed desktop](../desktop/AnalyzerII.Desktop/MainWindow.xaml) now starts maximized, has 20 navigation entries including Combat, and displays one live watch with coverage and age. An XP watch adds Activity, level pace and estimated Time to Level. Settings supports registration, a silent Windows test and an opt-in XP rise rule. Health, Threat and Cooldowns still open offline tools.
+
+| Workflow | Recommended change | Check |
+| --- | --- | --- |
+| Connect | Offer selectable windows from the native discovery list and enabled detectors from the chosen profile. Retain manual PID and rectangle controls under diagnostics. | Ambiguous targets require an explicit choice. Review the crop before any watch begins. |
+| Calibrate | Add visual fill-colour sampling, row choice, divider masks and alternate XP colour. Protect dirty drafts and refresh the shell profile list. | Create and use a local profile without restarting. Cancel a switch without losing edits. |
+| Monitor | Group live Start, Pause and Stop in the session bar. Keep diagnostics and replay actions separate. | Today leaving Overview revokes the grant. Require explicit session-wide permission and visible status before enabling monitoring across sections. |
+| Compare | Project Health, Mana, Threat and Cooldowns from shared observations. Show measured rates only when qualified. | Exercise concurrent fields, missing data and resize without extra windows, duplicate capture or sample substitutions. |
+
+See the [source review](SOURCE_AUDIT.md#review-findings) for reproducible checks. The remaining sections preserve the original December 14 assessment and target design.
+
+## December 14 inventory and assessment
 
 | Surface | Current source behavior | Assessment |
 | --- | --- | --- |
@@ -75,7 +88,7 @@ Dashboard is the default output: compact inline status, timeline and persistent 
 
 Acceptance additions: static XAML guard for maximized startup (added with this review); Windows launch/restoration/minimize smoke at actual setup, 1920×1080/2560×1440/3840×2160 as available or equivalent synthetic viewport fixtures, 100/125/150/175% DPI where available (do not require user to change game setup), restored minimum and snap/secondary-monitor behavior; dark/light and high-contrast accessibility, text length/scale and keyboard-only navigation, screen-reader status and focus, visible essential controls, no clipping or horizontal overflow in primary workspace. Verify Health/Threat/Cooldowns navigation and shortcuts don't create additional top-level windows, and page switches don't stop approved monitoring or restart worker. Explicit replay access remains; sample/live isolation; no unrequested focus activation on normal or threshold events; no replay sounds. Test stale/unknown/no target/no pet/party, disabled alerts and capture interruption, bounded updates and chart behavior under high-rate input. Compare actual Windows screenshots before claiming visual acceptance. Use existing DesignTests/NavigationTests/OverviewTests/ShellTests and add targeted assertions, not a new UI framework. Actual game validation remains A1/A2 and domain gates.
 
-## Status of this review
+## Status of the December 14 review
 
 Only the initial maximized window attribute and static test are implemented here. All embedded monitor migration, layout changes, no-popup routing and live integration remain planned. Original windows, navigation and tests are preserved for now; no feature deletion. No Windows build, screenshot or runtime test was performed. See [Master Roadmap](MASTER_ROADMAP.md) and [Source Audit](SOURCE_AUDIT.md) for active implementation sequence and code seams.
 

@@ -66,7 +66,7 @@ The native build runs cargo to build the Rust analysis core (`rust/analyzer-ffi`
 
 Replay a fixture directory with `build\native\analyzer-replay.exe tests\fixtures\replay\basic`; regenerate synthetic replay fixtures with `dotnet run --project tools/FixtureGen -- tests/fixtures/replay/basic` (see [Offline replay](REPLAY.md)).
 
-The desktop shell starts idle and does not automatically attach to an external application. P08.06 permits explicit authorized WGC monitoring and a manual calibrated numeric OCR preview; general live routing is pending. Bundled replay/demo checks do not require OCR model downloads; actual optional accelerated OCR requires its documented local prerequisites.
+The shell starts idle. [Live monitoring](CAPTURE.md#overview-live-window-status-p0806) supports one reviewed bar or [numeric field](OCR.md#continuous-numeric-watch) at a time. Bar measurement and bundled replay checks need no OCR models. Numeric monitoring requires the optional Medium service and local model files. The [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records verification limits.
 
 ## Fast development workflow
 

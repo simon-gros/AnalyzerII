@@ -1,4 +1,58 @@
-# Source audit — transition from prototype to continuous gameplay analysis
+# AnalyzerII source audit
+
+## Review findings
+
+Reviewed [9ef6c39](https://github.com/simon-gros/AnalyzerII/commit/9ef6c39b07c3dd2011320912f3f8e9b9c8403f94) on 2026-12-21. The review traced the Windows capture helper, Rust recognition and ledger, managed session and WPF controls, profile editor, build dependencies and Python/SQLite tools. It included adjacent tests and the implementation handoffs. The database findings were reproduced. The Windows findings come from source inspection. No Windows build, live gameplay, profiler run or fixes are claimed here.
+
+**All seven findings remain open.** Use the [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) for live evidence and the [roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) for task order.
+
+| Priority and task | Trigger and consequence | Proposed change and regression check |
+| --- | --- | --- |
+| Critical · P16.03/.04 | [BarPaceTracker.Observe](../desktop/AnalyzerII.Core/Shell/LiveBar.cs#L51-L70) resets active time and records a baseline on any lower value. One erroneous low frame can erase a warmed-up estimate. A drop alone cannot establish a level change. | Suspend the estimate while a drop is uncertain. Confirm the new baseline with consistent evidence. Test 40% → 39% → 40%, a sustained drop across a gap and a genuine rollover. Never count the rebound as a gain. |
+| High · P08.09 | [NumberWatch.Offer and RunNumbersAsync](../desktop/AnalyzerII.Core/Shell/LiveNumber.cs#L49-L67) replace the queued frame. [Publication](../desktop/AnalyzerII.Core/Shell/LiveNumber.cs#L127-L154) also discards each answer superseded by an offer. Sustained inference slower than the offer interval can suppress every reading, even inside its freshness budget. | Keep one pending frame. Test a 500 ms stream with 750 ms inference and a 2 s lifetime. Require forward progress with ordered, fresh results while rejecting revoked, expired and invalidated evidence. |
+| High · P04.03 | [Changing profiles](../desktop/AnalyzerII.Desktop/Calibration/CalibrationViewModel.cs#L160-L191) replaces the draft. The [discard confirmation](../desktop/AnalyzerII.Desktop/Calibration/CalibrationWindow.xaml.cs#L19-L25) runs on close only. | Offer Save, Discard and Cancel before replacing dirty drafts, including import and profile creation. Cancel or failed save must preserve the selection and edits. |
+| High · P33.07 | [XP import](../game-data/build_database.py#L42-L45) and [SQLite constraints](../game-data/schema.sql#L14-L15) admit malformed levels, amounts and confidence claims. | Add the [negative tests below](#database-validation) before using the data in P33.09. |
+| High · P17.01 / P32 | [Pace calculation](../desktop/AnalyzerII.Core/Shell/LiveBar.cs#L75-L83) calls [Summary](../desktop/AnalyzerII.Core/Ledger/ObservedLedger.cs#L50-L55) on the dispatcher. [Rust reconciliation](../rust/analyzer-core/src/ledger.rs#L50-L87) scans entries and rebuilds collections even when no event changed. The cost grows with session length. No latency regression was measured. | Reuse a summary keyed by ledger revision, source and signal. Preserve overflow and baseline handling. Compare with full reconciliation after each append and measure repeated reads at capacity. |
+| Medium · P04.04 / P08.03 | [Desktop profile IDs](../desktop/AnalyzerII.Core/Shell/ShellViewModel.cs#L85-L96) load once. [New local profile](../desktop/AnalyzerII.Desktop/Calibration/CalibrationViewModel.cs#L341-L355) refreshes only the editor. A new profile can require a restart before selection in Overview. | Refresh the shell list after a successful creation or editor close. Preserve valid selection and require review for any changed calibration. |
+| Medium · P00 / P10 | [CMake](../CMakeLists.txt#L25-L36) tracks the static library as its output. The [desktop](../desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj#L8-L16) and [smoke project](../tests/managed/AnalyzerII.Smoke.csproj#L5-L16) copy the DLL only when present. A missing DLL can escape incremental builds. | Declare the DLL as a required output and validate the matching configuration. Remove only the generated DLL in a disposable build and check regeneration in Debug and Release. |
+
+### Database validation
+
+Python 3.12.16 on Linux ran the following commands at the reviewed revision. Each exited 0. All five tests passed, all four packs built and the explicit level 3 query returned 1,400 reference XP. The output path must be unused.
+
+```sh
+python3 -I -m unittest discover -s game-data -p test_database.py -v
+python3 game-data/build_database.py --output review.sqlite
+python3 game-data/build_database.py --output review.sqlite --pack-id forever-progression-2026-12-21-v1 --xp-level 3
+```
+
+For each probe, copy the [progression pack](../game-data/packs/forever-progression-2026-12-21-v1.json) to a temporary directory, change only the indicated field on the level 3 row and build a fresh database with `--pack`. Inspect the stored row and query level 3. The shipped data was unchanged.
+
+| Input in the temporary pack | Observed result |
+| --- | --- |
+| `xp_to_next = "unknown"` | Stored and returned as text |
+| `xp_to_next = 9.5` | Stored and returned as a fractional value |
+| `xp_to_next = true` | Returned as 1 XP |
+| `level = 3.5` | Fractional level stored, integer level 3 lookup returned null |
+| `corroboration = []` with `corroborated_reference` | Returned corroborated confidence with zero supporting records |
+
+Require exact Python integers before SQLite conversion, excluding booleans. Check levels 1–59 and positive representable amounts. Enforce integer storage in the schema and require a distinct supporting source for corroborated claims. Reject invalid packs without leaving an output file. Add each case to [test_database.py](../game-data/test_database.py). The CLI defaults to the Hunter pack, so an unqualified `--xp-level 3` returned null even with all packs present. Make pack selection explicit in usage and diagnostics.
+
+### Progress since the original audit
+
+| Original findings | Implemented since December 14 | Still open |
+| --- | --- | --- |
+| SA01–SA04 | Reviewed crops without preview, helper generation, frame ID and capture time, prepared bar reader and persistent numeric worker | Cross-view authorization, real numeric calibration, slow-worker behavior and simultaneous fields |
+| SA05–SA07 | Typed XP rises, embedded Activity, opt-in XP notification policy, pause and retirement | General event routing, end-to-end live alert evidence, embedded combat monitors and character-aware recovery |
+| SA08–SA10 | Per-watch bar pace and ETA, shared bounded ledger, four offline packs, database tests and fake OCR worker | Exact awards and rolling charts, managed reference reader, robust input validation and build dependencies |
+
+The [GUI review](GUI_REVIEW.md) covers the player workflow. Retain the current capture, recognition, session and chart components. Extend them for the next observed fields and keep reference facts distinct from player observations.
+
+---
+
+## Historical audit of December 14
+
+The remainder of this file preserves the original findings and recommendations at their dated baseline. Check the table above before taking action on an earlier finding.
 
 Audit date: 2026-12-14. Repository checkpoint: [5c5be48](https://github.com/simon-gros/AnalyzerII/commit/5c5be4869968305114f4087ce42d7b1520b4638c); latest application-source baseline [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86). Subsequent functional additions are Python/SQLite reference authoring and curated data packs (P33.07/.08), not a new game runtime. This is a targeted static audit of the source tree, capture/recognition/managed lifecycle, event and detector contracts, reference builder/schema, project files and test coverage; not a full line-by-line security audit, profiler run, Windows build or actual gameplay test. Findings below distinguish direct source observations from prospective integration risks. No code or reference data changed.
 

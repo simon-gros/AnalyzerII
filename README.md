@@ -13,7 +13,7 @@
 </div>
 
 > [!IMPORTANT]
-> AnalyzerII is an **early development prototype**, not a finished consumer application. Continuous gameplay analysis and proactive notifications are the goal; many of the features described below are still planned.
+> AnalyzerII is a **Windows 11 prototype**. It can watch one calibrated bar or numeric field at a time. Live XP bar movement and estimated Time to Level have been observed in gameplay. Exact XP awards, gold and item rates are still in development.
 
 ## Meet AnalyzerII
 
@@ -98,7 +98,7 @@ The goal is continuous analysis during play. Recording and replay support testin
 
 ## Knowledge that stays with you
 
-AnalyzerII already includes three curated, versioned reference packs (Hunter, starting region, and a supplemental combat NPC reference). They can be used offline through the provided database builder, without running the game or contacting an online provider.
+Four versioned packs cover Hunter abilities, the starting region, a supplemental combat NPC and level progression. The progression pack lists 59 XP requirements for advancing from levels 1 through 59. All four can be queried offline with the Python/SQLite tools. Compatibility with the current game build still needs verification.
 
 <table>
 <tr>
@@ -111,30 +111,26 @@ AnalyzerII already includes three curated, versioned reference packs (Hunter, st
 
 The Hunter and Alliance starting-region packs cover selected class abilities, companion training, racial abilities, quests, NPCs, areas and travel connections. They are partial reference datasets, not an exhaustive catalog, and their compatibility with the current game build must be verified.
 
-The planned application will consult compatible local data first and use targeted, permitted external reference lookups for missing or outdated information. A separate learning system is intended to remember useful patterns from previous character sessions, helping you plan subsequent characters without copying their accomplishments.
+The [Thendal Grove grinding profile](docs/COMBAT_PROFILES.md) links an enemy, location and manual leveling goal for offline inspection. The Combat workspace, automatic reference lookup and cross-character learning are planned.
 
 [Explore the reference database](game-data/README.md) · [Starting-region data](docs/SKYBORNE_STARTER_DATA.md) · [Learning system](docs/LEARNING_CURVE.md)
 
 ## Where the project stands
 
-As of **December 14, 2026**, the application has progressed from an initial codebase to an integrated Windows desktop prototype. The source baseline remains P08.06; subsequent reference-data work has added offline database tools and curated packs.
+As of **December 21, 2026**, the desktop starts maximized and idle. You can try the bundled replay immediately after building. Live monitoring requires an authorized window and a calibrated local profile.
 
-| Area | Status |
-| --- | --- |
-| Desktop interface, light/dark themes and demo workspace | Implemented prototype |
-| Window capture and manual calibrated numeric reading | Partial live integration |
-| Health, cooldown and threat analysis | Offline tools implemented |
-| Replay, calibration and derived metric export | Implemented in bounded slices |
-| Local reference packs and offline database builder | Added; independent runtime tests and managed integration pending |
-| Continuous live metrics, experience/gold/drop tracking | In development / planned |
-| Real-time notifications and contextual online enrichment | Planned |
-| Persistent class learning and remaining assistance modules | Planned |
+| Area | Available today | What still needs work |
+| --- | --- | --- |
+| Overview | One continuous watch, coverage, frame age and recent XP rise evidence | Concurrent Health, Mana, Threat and Cooldown monitoring |
+| Leveling | XP bar fill, confirmed rises, percentage of a level per active hour and estimated Time to Level | Exact XP awards, absolute EXP/hour and measured earnings charts |
+| Numeric OCR | Manual snapshots and a persistent local worker tested with synthetic fields | Verification on a real numeric game field |
+| Windows alerts | Optional XP rise rule, mute, cooldown and a verified silent test in Windows history | End-to-end gameplay delivery and Do Not Disturb checks |
+| Replay and calibration | Offline Health, Threat and Cooldowns tools, calibration editor and demo export | Integrated live combat panels |
+| Reference data | Four offline packs and five passing database tests | Stronger validation, desktop lookup and build compatibility |
 
-The most recent documented Windows checks passed all eight local Release stages. The live OCR demonstration used a synthetic window, and only one representative game recording is documented so far. The new database tests have not yet been executed independently. Hosted CI verification is unavailable under the documented billing exception.
+The live estimate uses confirmed changes in the XP bar after five active minutes. The game can award different amounts of XP at different levels. A percentage change alone cannot establish the exact award. The multi-series EXP, gold and drops chart still uses labeled sample data.
 
-The main dashboard now defaults to maximized startup (Windows verification pending). Health, Threat and Cooldowns are planned as integrated monitoring panels rather than separate live windows; current replay tools remain offline. The next milestone is one working continuous loop from a real game field to verified observations, dashboard updates and notifications, followed by measured progression/loot and local-first reference assistance. The [short active roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) is the authoritative delivery order; all detailed phase requirements are preserved in its linked task catalogs.
-
-[Full development status](docs/DEVELOPMENT_STATUS.md) · [Live gameplay milestones](docs/LIVE_GAMEPLAY.md) · [Master roadmap](docs/MASTER_ROADMAP.md) · [Source audit for developers](docs/SOURCE_AUDIT.md) · [GUI review](docs/GUI_REVIEW.md)
+[Evidence and limitations](docs/DEVELOPMENT_STATUS.md#current-checkpoint) · [Roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) · [Source audit](docs/SOURCE_AUDIT.md#review-findings) · [GUI review](docs/GUI_REVIEW.md)
 
 ## Try the prototype
 
@@ -149,7 +145,7 @@ AnalyzerII currently targets **Windows 11 x64**. There is no finished consumer i
 dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 ```
 
-The desktop starts idle. Select **Start demo** in Overview to explore the bundled health replay without running the game. Cooldowns, Health and Threat provide independent offline tools. Sample data is explicitly labeled. For the limited authorized live monitoring and manual numeric preview, consult the [capture guide](docs/CAPTURE.md#overview-live-window-status-p0806) and [OCR guide](docs/OCR.md#live-numeric-snapshot-p0806).
+Select **Start demo** in Overview to explore the synthetic health replay without running the game. The tracked detectors start disabled. For live use, [calibrate a local profile](docs/CALIBRATION.md#editor-wpf), then [connect an authorized window](docs/CAPTURE.md#overview-live-window-status-p0806). Choose **Review strip** for a [calibrated bar](docs/CAPTURE.md#continuous-bar-measurement) or **Review number** for [local OCR](docs/OCR.md#continuous-numeric-watch). Check the proposed region before selecting **Watch without preview**. Leaving Overview ends the watch. [Windows alerts](docs/CAPTURE.md#optional-windows-alerts) are optional and off by default.
 
 To experiment with the reference database independently, install Python 3.11+ and follow the [database guide](game-data/README.md).
 
@@ -199,5 +195,3 @@ After a Release build, run `build\native\analyzer-capture.exe --help` for the ca
 [Development history](https://github.com/simon-gros/AnalyzerII/commits/main/) · [Report an issue](https://github.com/simon-gros/AnalyzerII/issues)
 
 </div>
-
-**Planned Combat workspace:** [reusable grinding profiles](docs/COMBAT_PROFILES.md) for enemy NPCs, areas and manual experience/gold/item goals; first Thendal Grove reference profile is available offline. Live profile-driven statistics and same-window UI remain under development.

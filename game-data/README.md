@@ -1,11 +1,11 @@
 # Game reference database
 
-Status: first offline seed pack and SQLite authoring/query tools, 2026-12-14. This is separate from character observations and P33's live cache; runtime integration is not implemented. See [Game Database](../docs/GAME_DATABASE.md).
+As of 2026-12-21, four offline packs build with Python and SQLite. All five existing tests pass. Additional [validation cases](../docs/SOURCE_AUDIT.md#database-validation) remain open. The generated database is separate from character observations and the planned runtime cache. Desktop integration is pending. See [Game Database](../docs/GAME_DATABASE.md).
 
 - `packs/hunter-2026-12-12-v1.json`: normalized versioned Hunter data, 71 ability definitions, 277 rank/level records (31 companion definitions), 3 rank-specific factual mechanic records, 7 explicit uncertainty/conflict records. Partial, not a complete class catalog.
 - `schema.sql`: SQLite reference schema with sources, class/ability/rank definitions, typed entity and relation extension tables.
 - `build_database.py`: offline deterministic logical import and query (Python 3.11+ stdlib, SQLite JSON support); never overwrites an existing database or contacts a provider.
-- `test_database.py`: integrity, counts, candidate filtering, wrong edition and overwrite tests.
+- `test_database.py` covers the Hunter seed, region relationships, grinding-profile resolution, level progression and edition rejection.
 
 ```powershell
 python game-data/build_database.py

@@ -124,3 +124,16 @@ Set ANALYZER_OCR_MODELS for the desktop process and build the Medium service des
 In Overview select a calibrated live profile, connect to an authorized window and show a region containing the **entire** numeric field and every referenced anchor. Enter the enabled ocrNumber detector ID and the target application's UI scale percent, then choose Read number. The tracked defaults are disabled. The Rust resolver applies the saved local override, including its baseline digest check, and resolves physical coordinates. The preview checks each RGB channel against its inclusive anchor tolerance on that same image. It never expands the authorized rectangle.
 
 The worker sends only the detector field at original scale to the local service. It requires a single parsed number and a Medium score at least max(9500, confidenceFloorBp) basis points. Missing, mismatched and stale evidence stays unknown. The freshness budget starts at WGC frame time and includes startup and inference. Repeated static frames do not refresh it. The numeric snapshot expires at staleAfterMs. Edits, profile changes and hiding the preview cancel publication. No raw text, result or image is logged or exported by this preview; it does not feed metrics, alerts or actions.
+
+## Continuous numeric watch
+
+The desktop can watch one enabled `ocrNumber` detector on an exact-layout live profile. The [manual snapshot](#live-numeric-snapshot-p0806) remains available for diagnosis. The continuous path uses the same [local Medium service](#preview-service) and requires its executable and models.
+
+1. Select the live profile in Overview and [connect the authorized window](CAPTURE.md#overview-live-window-status-p0806). Enter the detector ID and the target application's UI scale.
+2. Choose **Review number**. Inspect the proposed physical rectangle. It includes the field, its anchors and any intervening pixels. Review alone starts neither OCR nor a field capture.
+3. Choose **Watch without preview**. The worker starts once for this watch. Only the field goes to OCR after the anchors match. The full rectangle must fit 1920 × 1080 and the field is limited to 1,048,576 pixels.
+4. Check the value, unit, usable/analyzed count and capture age in Overview. **Stop watching** ends the watch and keeps the window connection. Pause, navigation away from Overview and edits revoke the grant. Review again to resume. **Stop** disconnects the helper.
+
+[LiveNumber.cs](../desktop/AnalyzerII.Core/Shell/LiveNumber.cs) uses capture identity and the profile polling interval. The monitor waits 500 ms between replies. One pending frame can replace an older pending frame. A completed answer is discarded if a newer frame was offered. See the [slow inference finding](SOURCE_AUDIT.md#review-findings).
+
+The score must reach the greater of 95% and the configured floor. The field must contain a single parsed number with fresh capture time. Failed anchors skip inference. Expiry clears the value even during capture silence. Repeated frames cannot renew it. Coverage measures availability only. This watch does not issue alerts or record XP awards. The [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records synthetic results and the remaining real-field check.

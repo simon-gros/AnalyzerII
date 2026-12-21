@@ -32,15 +32,13 @@ P34 adds a C# launcher and character-session coordinator shared with P12 recover
 
 ## Data flow
 
-Primary live path (planned integration): authorized running game → native WGC frame source → calibrated crop/anchor checks → bounded persistent OCR and pixel recognition → versioned observations → temporal game-context state/event ledger → real-time metrics and rules → dashboard, notifications, contextual reference sheets and player-facing guidance. Replay/synthetic inputs use the same analysis contracts through a separate clock and side-effect-disabled source.
+The desktop starts idle. The user selects a window and reviews a region before monitoring. A native WGC helper returns identified crops. One approved watch uses either the Rust bar reader or a local numeric OCR process. The managed shell owns the watch lifetime and publishes typed readings to Overview. Replay and sample views run separately.
 
-The desktop starts idle in an offline workspace. Capture and OCR do not start automatically. Explicit WGC monitoring and manual numeric preview are now attached to the shell in P08.06, separately from the synthetic health replay and layout sample. Demo data is never a substitute for live observations. The live preview does not feed the general observation/event pipeline or derived metrics yet.
+## Live-first integration architecture (P08.08/P08.09)
 
-## Live-first integration architecture (P08.08/P08.09; planned)
+The first integrated path covers XP bar rises. The shell publishes Activity entries and can request an optional Windows notification. A bounded session ledger supplies bar gains for pace and Time to Level. A separate numeric watch publishes values and coverage. Manual OCR is still a diagnostic operation. The [implementation details](#live-desktop-integration) describe the boundaries.
 
-Use existing native capture and Rust recognition, profiles and ABI, rather than a second capture engine or dashboard event bus. Replace per-request preview startup for continuous analysis with a bounded long-lived worker; preserve the manual preview as a calibration diagnostic. A single session coordinator owns cancellation, source identity, frame time, lifecycle and quality. Separate immutable observations, derived temporal state, reference enrichment and policy decisions. Schedule only necessary calibrated regions by measured cadence and state changes; bound queue size, drop obsolete frames, publish freshness/coverage and invalidate state at discontinuities. Do not hardcode unobserved game rules.
-
-The reference provider consumes deduplicated entity-resolution events asynchronously and updates typed contextual sheets; no network dependency in acquisition. P09 evaluates qualified observations and produces recommendations/application-side actions, P11 routes notifications. External game control is not part of this default path and requires the separate authorization boundary.
+The intended extension is a shared observation stream for concurrent fields, general P09 rule evaluation, P11 feedback and asynchronous local-first reference lookup. Keep network access outside capture. Character attribution requires P34 verification. External game control remains outside the default path.
 
 Instrument capture-to-observation-to-feedback latency and live CPU/GPU/memory use. Prove the loop on the running game before expanding domain subsystems. See [Live Gameplay](LIVE_GAMEPLAY.md).
 
@@ -95,19 +93,25 @@ Pause or finish the bundled demo, then choose Export metrics in Overview. The di
 
 JSON carries schemaVersion (1), provenance (synthetic-health-replay), complete (true only at the end), and rows. CSV repeats these three fields per row. frame is one-based; replayMs starts at zero. lowestHpBp is the lowest fresh percentage in basis points (10000 = 100%). Null or blank means unavailable unless belowOneBp is true, indicating a positive reading below 0.01%. Zero is a real zero. hpSource is hpRatio, displayed, barEstimate, approximate or absent. newCrossings and totalCrossings count low-health rule entries, not notifications. No frames of imagery, identifiers, paths, free text or absolute HP are included.
 
-## Live desktop integration (P08.06; partial)
+## Live desktop integration
 
-Reviewed source baseline: [39bed4d](https://github.com/simon-gros/AnalyzerII/commit/39bed4d24f6925184b81f98cf53aebae45716c86) (2026-12-14). Status below reflects that revision, not a release or independent execution of its tests.
+The [December 21 checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records the evidence for each path.
 
-- `AnalyzerII.Core.Shell.WindowStatus` and `AnalyzerII.Desktop.WindowMonitor` coordinate explicit PID selection through the native `analyzer-capture.exe monitor-v1` process. Status and timestamped crop requests use the documented bounded protocol in [Capture](CAPTURE.md#overview-live-window-status-p0806). Status-only operation does not deliver imagery to WPF; opt-in crops are bounded and revoked on hide, navigation, edits, resize or stop.
-- `LiveOcr`, `NumericPreview` and `LiveReading` resolve local profile layers via the Rust ABI and run a single manually requested, anchor-guarded numeric field through the local Medium OCR service. Capture time governs freshness; stale or unqualified results remain unknown and late completions cannot restore revoked results. See [OCR](OCR.md#live-numeric-snapshot-p0806).
-- The snapshot text is explicitly not a live metric. There is no continuous OCR/event dispatch, automatic reconnect, character verification, raw image export or external action path in this shell slice. General detector routing and session persistence remain open.
-- `Overview` and `RateChartView` implement bounded chart presentation with distinct units and gaps. The current EXP, gold and aggregate drop lines are synthetic sample data; P32 requires exact shared ledger rates and individual item series. Health and threat histories use separate qualified offline replay evidence.
-- P31, P34 and P35 remain architectural specifications; P33 has offline pack/builder tooling and curated data, but its managed local reader and live enrichment remain planned. Existing navigation, profile and observation contracts provide prerequisites but do not implement trials, reference requests, launcher coordination or persistent class knowledge. P35 evidence contracts and P21 boundaries remain early parallel work.
+| Component | Current responsibility |
+| --- | --- |
+| [WindowMonitor](../desktop/AnalyzerII.Desktop/WindowMonitor.cs) and [LiveCrop](../desktop/AnalyzerII.Core/Shell/LiveCrop.cs) | Pin the selected window, bound crop requests and preserve the helper generation, frame ID and original QPC timestamp. A reviewed analysis-only rectangle never becomes an image preview. |
+| [LiveBar](../desktop/AnalyzerII.Core/Shell/LiveBar.cs) and [Rust bar plan](../rust/analyzer-core/src/profile/bar.rs) | Compile one exact-layout plan, validate anchors and measure geometric fill. For dual-colour XP, [Rust](../rust/analyzer-core/src/progression.rs) requires two stable samples at each position in one mode to confirm a rise. |
+| [LiveNumber](../desktop/AnalyzerII.Core/Shell/LiveNumber.cs) and [NumericPreview](../desktop/AnalyzerII.Core/Ocr/NumericPreview.cs) | Use one persistent local service per numeric watch, one pending field and capture-time expiry. The [manual snapshot](OCR.md#live-numeric-snapshot-p0806) remains separate. |
+| [ObservedLedger](../desktop/AnalyzerII.Core/Ledger/ObservedLedger.cs) and [Rust reconciliation](../rust/analyzer-core/src/ledger.rs) | The shell holds up to 65,536 entries in memory, scoped by watch source. The only current signal is XP bar basis points. A baseline restarts the running total. Gaps preserve totals. Overflow suppresses pace. |
+| [Overview](../desktop/AnalyzerII.Core/Shell/Overview.cs) and [LiveAlerts](../desktop/AnalyzerII.Core/Shell/LiveAlerts.cs) | Display one active watch, freshness, coverage and recent evidence. The XP watch adds pace and ETA. A confirmed rise reaches Activity before optional Windows submission. |
+
+Switching sections, closing the live panel, pausing or editing the grant clears the watch. Pause retains status checks. Resume needs fresh approval. Stop waits for capture retirement. See [Capture](CAPTURE.md#pause-and-stop-p0809) and [continuous numeric OCR](OCR.md#continuous-numeric-watch).
+
+The ledger lives for the shell lifetime and assigns a new source to each XP watch. The rate uses that source only. Exact XP, gold and named items, the measured multi-series chart, general live event routing, P19 persistence and P34 recovery remain open. The [source review](SOURCE_AUDIT.md#review-findings) details reset, throughput and lifecycle risks.
 
 ## Offline Game Database
 
-P33.07–P33.09 add immutable versioned reference packs and a generated SQLite lookup projection, distinct from the existing P19 observations, runtime P33 cache and P35 learned evidence. See GAME_DATABASE.md. Resolve compatible pack data locally before network. The authoring builder is offline and separate from the planned C# runtime reader. No additional event stream; a reference requirement cannot prove learned state or trigger external inputs.
+Four curated packs feed an offline SQLite projection. The progression table stores reference XP requirements for levels 1–59. The planned P33.09 managed reader must check pack scope and compatibility before any reference-assisted forecast. Keep P19 observations, P33 cache and P35 learned evidence separate. See [Game Database](GAME_DATABASE.md).
 
 ## Implementation economy
 
@@ -115,12 +119,12 @@ One logical owner for each state: native capture owns frames, Rust owns qualifie
 
 ## Prototype-to-live implementation audit
 
-[Source Audit](SOURCE_AUDIT.md) maps current code to the required integration seams. Preserve the existing native backends, Rust recognizers, profiles, ABI/event contract and WPF views. Extend the session-scoped analysis authorization independently of preview visibility; reuse a persistent OCR worker and original frame identity; publish through the canonical sequencer. Do not feed complete offline replays into the live loop or add a second ledger. Read only the finding relevant to the selected roadmap task.
+Consult the [current source review](SOURCE_AUDIT.md#review-findings) before the historical SA01–SA10 findings. Extend the existing contracts, watch lifecycle and ledger for new observations. Keep replay processing outside the live loop.
 
 ## Integrated monitoring workspace
 
-[GUI Review](GUI_REVIEW.md) specifies maximized normal-window startup and the same-window Health, Threat and Cooldowns summary/detail design. All live panels are projections of one session state; navigation cannot open a live tool window, start a separate worker or stop separately authorized monitoring. Retain explicit offline replay and setup tools during migration. No unsolicited focus changes or modal monitoring alerts. Existing UI design and charts are reused; live wiring remains pending.
+The desktop starts maximized. The [GUI review](GUI_REVIEW.md) describes the planned embedded Health, Threat and Cooldown panels. These tools currently use separate offline replay windows. Session-wide monitoring across navigation will require explicit authorization and a visible stop control.
 
 ## Combat profiles
 
-P27 Combat is a same-window activity workspace. Versioned grinding JSON selects reference context and P16 goal; P17 ledger tags measured segments and P32 derives rates. Use one managed reference reader, shared session and monitoring state, no independent capture/recognition/timer or external game command path. See [Combat Profiles](COMBAT_PROFILES.md).
+The offline profile inspector resolves a target NPC, area, zone and manual goal. P27 plans a same-window Combat workspace using shared P17 segments and P32 rates. See [Combat Profiles](COMBAT_PROFILES.md).

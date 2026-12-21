@@ -142,7 +142,7 @@ In Overview, select a calibrated live profile, connect the authorized window and
 
 For visible diagnostics instead, choose Show bar strip with all calibrated rows and anchors. Enter the enabled colorCoverage detector ID and application scale, then choose Watch bar once. The existing monitor supplies identified strips; the shell resolves calibration at start and runs at most one measurement at a time off the dispatcher. It drops busy or superseded frames. Duplicate frames cannot renew the capture-time staleAfterMs deadline. Expiry clears CurrentBar even in capture silence. Missing anchors, unclear endpoints or stale evidence display unknown, not zero.
 
-Hide, edit, change profile, choose Read number, navigate away or stop to cancel. Restart Watch bar after changing calibration on disk. This measures physical fill only. It does not prove XP earned, distinguish a level change, infer HP, generate a confidence score or send notifications.
+Hide, edit, change profile, choose Read number, navigate away or stop to cancel. Restart Watch bar after changing calibration on disk. A generic strip measures physical fill only. Dual-colour XP watches can also produce [confirmed rises](#xp-bar-activity), [bar-relative pace](EARNINGS_DASHBOARD.md#current-implementation) and [optional Windows alerts](#optional-windows-alerts). A reading alone cannot identify an award or a level change. To watch a number instead, follow [continuous numeric OCR](OCR.md#continuous-numeric-watch).
 
 ### Pause and stop (P08.09)
 

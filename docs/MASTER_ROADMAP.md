@@ -10,7 +10,16 @@ The complete feature scope is unchanged: all P00–P40 phases (P10 final release
 
 ## Immediate queue — live-first
 
-Execute one small usable slice at a time. **Start at A1**; consult [Source Audit](SOURCE_AUDIT.md) sections SA01–SA07 for the concrete existing code seams before implementing A1/A2 and [GUI Review](GUI_REVIEW.md) for the integrated maximized dashboard requirements. A1 and A2 can overlap where a single authorized observation already exists. Select the next unblocked slice if game access or a specific dependency is unavailable. Do not expand sample-only UI or generic infrastructure as a substitute for live progress.
+Start with the first unmet, eligible requirement. A1–A3 have partial implementations. Check [current evidence](DEVELOPMENT_STATUS.md#current-checkpoint) and the [December 21 review](SOURCE_AUDIT.md#review-findings) before starting work. Preserve the acceptance gates below. If a live check is blocked, work on the next independent item. The [GUI review](GUI_REVIEW.md) describes the integrated dashboard.
+
+| Slice | Reuse now | Next evidence or change |
+| --- | --- | --- |
+| A1 | Existing XP calibration, observed rises and health inventory | Confirm normal/rested switching and damage/recovery. Calibrate Mana and a real numeric field when available. Protect unsaved calibration edits. |
+| A2 | Identified WGC crops, reviewed watches, persistent numeric OCR, Overview Activity and XP alert sink | Exercise slow inference and actual gameplay-to-Windows notification delivery. Keep authority to monitor explicit across any navigation changes. |
+| A3 | Session ledger, confirmed bar movements, bar-relative pace and ETA | Guard against isolated drops, avoid repeated full reconciliation and distinguish equal awards from repeated frames. Establish exact XP from evidence before publishing absolute EXP/hour. |
+| A4 | Four offline packs, tested builder and grinding-profile inspector | Strengthen validation and add a managed read-only lookup. Display reference compatibility and distinguish observed from user-entered levels. |
+
+### Delivery requirements
 
 | Order | Delivery slice / task IDs | Smallest useful result | Evidence required before marking slice accepted |
 | --- | --- | --- | --- |
@@ -22,7 +31,7 @@ Execute one small usable slice at a time. **Start at A1**; consult [Source Audit
 | A6 | P13–P40 remaining scope + P02/P03/P04 residual gates | Extend the same shared loop to health, cooldowns, threat, fishing, inventory, effects, quests, professions, combat, history, learning and the remaining UC catalog; finish verification matrix | Applicable phase/UC gates and representative evidence; no separate capture, OCR, ledger, rule or reference engines |
 | Final | P10 | Package and verify release | Complete required phase gates, measured performance, clean-machine smoke and documented limitations; unavailable feature exceptions require explicit owner approval |
 
-**Parallel, bounded work:** P33.07 tests and P33.08 curated reference packs can be checked/expanded without the game; the P33.09 reader and pure identity matching may start early. Start P21 provenance/reuse, P35 evidence contracts and P30 research evidence in the relevant slices; do not turn these into big preconditions. P08.08 representative corpus target remains three separate sessions (progression/loot, ability/health, interruption/layout); more if needed. The first field can be implemented and verified incrementally while the remaining corpus is collected. Do not request different resolution/UI scale or owner label review. Additional DPI/multi-monitor capture checks can use available supported environments; no new game recording setup is required.
+**Parallel, bounded work:** P33.07 negative tests, P33.08 pack checks, P33.09 reader development and pure identity matching can proceed without the game. Start P21 provenance/reuse, P35 evidence contracts and P30 research evidence in the relevant slices; do not turn these into big preconditions. P08.08 representative corpus target remains three separate sessions (progression/loot, ability/health, interruption/layout); more if needed. The first field can be implemented and verified incrementally while the remaining corpus is collected. Do not request different resolution/UI scale or owner label review. Additional DPI/multi-monitor capture checks can use available supported environments; no new game recording setup is required.
 
 **Dependency rule:** a phase dependency is a dependency on the specific interface or evidence needed for the current subtask, not completion of every task in that phase. A slice may use an existing tested capability or a narrow adapter. Do not weaken its acceptance criteria, invent live results or skip required final gates. For the first manually authorized window/profile, do not claim a verified character identity; show session-scoped, unattributed readings. Character-specific persistence, cross-character learning and same-character recovery require positive identity verification under P34. P12/P34/P22 may share incremental identity/session contracts rather than block one another on complete phases.
 

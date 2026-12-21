@@ -1,6 +1,6 @@
 # Game Database — offline reference knowledge and live enrichment
 
-Status: P33.07 first seed/schema and offline builder implemented; P33.08 partial Hunter and starting-region packs; database runtime tests, P33.09 integration, full class coverage and current-build validation pending.
+P33.07/P33.08 · 2026-12-21. The [offline tools](../game-data/README.md) build four packs covering Hunter abilities, the starting region, a supplemental combat NPC and level progression. Five tests pass. [Malformed-pack probes](SOURCE_AUDIT.md#database-validation) exposed validation gaps. Current-build compatibility, complete coverage and P33.09 managed integration remain open.
 
 ## Purpose
 
@@ -37,6 +37,10 @@ P33.09: integrate the offline reference reader into existing managed P33/P37/P35
 ## Starter-region reference pack (2026-12-14)
 
 [High Order Skyborne Hunter starter data](SKYBORNE_STARTER_DATA.md): 220 definitions (93 quests, 85 NPCs/quest targets, 20 areas, 4 zones, 4 racial abilities, 3 travel nodes, 9 items, one race and one faction), 269 relations and 36 source records; 21 quests have confirmed Wowhead IDs. Uses existing entity_definition/entity_relation schema; no migration or duplicate reference system. Versioned independently of the Hunter rank pack, loaded together into a fresh SQLite projection. Query by pack, kind, name and optional quest level. Live eligibility, learned skills and current locations remain separate. P33.08 partial, P33.09 runtime integration pending.
+
+## Progression reference
+
+The progression pack contains XP requirements from level 1 through 59, with per-level source records. Supply `--pack-id forever-progression-2026-12-21-v1` with `--xp-level`. Omitting the pack selects Hunter and can return null. An absent row cannot establish the player's level or cap. Verify compatibility against the running build and identify the level source before displaying any absolute estimate. The current [bar pace](EARNINGS_DASHBOARD.md) uses no level table.
 
 ## Incremental integration priority
 

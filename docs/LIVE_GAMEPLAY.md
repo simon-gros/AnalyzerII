@@ -1,6 +1,12 @@
 # Live gameplay development and acceptance
 
-Status: owner-directed product requirement, 2026-12-14. Implementation pending beyond the existing P08.06 explicit window monitor and manual numeric preview. This document governs P08.08/P08.09 and cross-cutting live acceptance.
+P08.08/P08.09 remain partially accepted as of 2026-12-21. The [evidence matrix](DEVELOPMENT_STATUS.md#current-checkpoint) distinguishes actual gameplay, synthetic tests and the independent Windows delivery check. The requirements below apply to the complete live workflow.
+
+## What has been demonstrated
+
+A prepared bar watch confirmed a normal XP rise from 79.87% to 81.70% once. A separate seven-minute watch produced bar-relative pace and Time to Level after warm-up. These observations preceded the latest ledger integration. They establish neither absolute awards nor character identity.
+
+The continuous numeric worker has synthetic evidence. The silent Windows test reached notification history separately. For a live alert check, record the same confirmed rise in Activity and Windows history, then verify duplicate suppression, mute, pause, stop and Do Not Disturb. Record delayed or suppressed banners separately from submission. Keep private captures local. See [Capture](CAPTURE.md#optional-windows-alerts) and [OCR](OCR.md#continuous-numeric-watch).
 
 ## 1. Product and operating model
 

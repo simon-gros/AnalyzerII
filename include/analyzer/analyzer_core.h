@@ -96,6 +96,13 @@ analyzer_status analyzer_bar_measure(uint32_t abi_version, const uint8_t* reques
 analyzer_status analyzer_bar_sample(uint32_t abi_version, const uint8_t* request, size_t request_len,
     uint64_t frame_id, uint64_t monotonic_ns, const uint8_t* pixels, size_t pixels_len, uint16_t* out_bp, uint8_t* out_mode);
 
+typedef struct analyzer_xp_position {
+    uint64_t frame, capture_ns;
+    uint32_t bp, mode;
+} analyzer_xp_position;
+/* Four ordered samples from one uninterrupted watch. OK only on a confirmed geometric rise. */
+analyzer_status analyzer_xp_bar_rise(uint32_t abi_version, const analyzer_xp_position points[4], uint64_t lifetime_ns);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

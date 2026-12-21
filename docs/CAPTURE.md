@@ -151,3 +151,7 @@ Pause in a live session clears preview, authorization, OCR and bar state. The pi
 ### Watch coverage in Overview
 
 Watch bar shows live geometric fill, usable readings / distinct analyzed frames and capture age at publication (QPC elapsed milliseconds, not a running clock). Counts are per watch. Unknown results count toward the denominator, duplicate frames and dropped work do not. Before the first result there is no denominator. Silent expiry clears fill and age without adding a frame. Canceling the watch clears all three cards. This measures availability, not recognition accuracy, character progression or XP gained.
+
+### XP bar activity
+
+For dual-color XP watches, Overview Activity shows the eight latest confirmed bar rises, newest first. Minutes run from the first analyzed frame. A rise requires two matching fresh positions, then two matching higher positions in the same mode. Unknown evidence, expired intervals and dropped analysis interrupt confirmation; repeated surfaces cannot confirm it. A drop, a mode change or one isolated high reading never establishes a rise. Rapid changes without stable pairs may be missed intentionally. Activity is historical even if current fill expires; stopping or pausing clears it. Positions are not XP awards, character totals or level changes.

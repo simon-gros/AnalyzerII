@@ -12,9 +12,10 @@ internal static class ShellTests
         public void Open(Tool tool) => Opened.Add(tool);
     }
 
-    private sealed class Dispatcher : IUiDispatcher
+    private sealed class Dispatcher : SynchronizationContext, IUiDispatcher
     {
         private readonly BlockingCollection<Action> pending = new();
+        public override void Post(SendOrPostCallback d, object? state) => Post(() => d(state));
         public void Post(Action publish) => pending.Add(publish);
         public Action Take() => pending.TryTake(out var action, 5000) ? action : throw new TimeoutException("No UI callback");
     }
@@ -313,6 +314,46 @@ internal static class ShellTests
         Check(live.CurrentBar == null && live.Preview == null && monitor.Crop() == null && !live.CanApproveBar,
             "profile switch revokes analysis-only access even with queued packet");
         live.SelectedProfile = "starter";
+        // Pump each worker completion as WPF would; no sleeps or racing the busy flag.
+        Review(privateDoc); live.ApproveBar();
+        var watch = monitor.Crop()!;
+        ulong nextId = 100;
+        var priorContext = SynchronizationContext.Current;
+        var pump = new Dispatcher();
+        SynchronizationContext.SetSynchronizationContext(pump);
+        try
+        {
+            void Feed(int columns)
+            {
+                var pixels = new byte[65 * 5 * 4];
+                Array.Fill(pixels, (byte)120, 65 * 4 * 4, (1 + columns) * 4);
+                var packet = hiddenPacket with { Crop = watch, Pixels = pixels, CaptureNs = NumericPreview.NowNs,
+                    Identity = new CaptureIdentity(hiddenPacket.Identity!.Value.Generation, ++nextId) };
+                var before = live.Overview;
+                monitor.Report(packet); ui.Take()();
+                while (ReferenceEquals(before, live.Overview)) pump.Take()();
+            }
+            Feed(16); Feed(16); Feed(0); Feed(32); Feed(32);
+            Check(live.Overview.Timeline.Length == 0 && live.CurrentBar?.BasisPoints == 5000,
+                "unknown breaks the XP baseline even when both plateaus are stable");
+            Feed(48);
+            Check(live.Overview.Timeline.Length == 0, "one high reading cannot confirm a rise");
+            Feed(48); Feed(48);
+            Check(live.Overview.Timeline is [{ Text: "XP bar rose: 50.00% to 75.00%",
+                Rise: { Baseline.Source.FrameId: 104, Before.Source.FrameId: 105, After.Source.FrameId: 106, Confirmed.Source.FrameId: 107 } }]
+                && live.Preview == null, "one typed bar rise retains all four frames without preview or repeats");
+            Feed(16); Feed(16);
+            Check(live.Overview.Timeline.Length == 1, "drop does not claim rollover or a second rise");
+            for (int n = 17; n <= 25; n++) { Feed(n); Feed(n); }
+            Feed(0);
+            Check(live.CurrentBar == null && live.Overview.Timeline.Length == 8
+                && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 128
+                && live.Overview.Timeline[^1].Rise?.Confirmed.Source.FrameId == 114,
+                "unknown clears current fill but retains only eight newest confirmed rises");
+        }
+        finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
+        live.HidePreview();
+        Check(live.Overview.Timeline.Length == 0, "watch cancellation clears private activity");
         Review(privateDoc);
         monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
         Check(monitor.Crop() == null, "resize revokes strip");

@@ -9,6 +9,9 @@ namespace AnalyzerII.Core.Shell;
 /// Measured geometric fill, never an absolute value or a confirmed gameplay event.
 public sealed record BarObservation(string Detector, CaptureIdentity Source, ulong CaptureNs, ushort BasisPoints, bool? Rested = null);
 
+/// Evidence for a geometric rise, not an XP award. Keep the four source identities and times, not pixels.
+public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, BarObservation After, BarObservation Confirmed);
+
 /// One field, authorization and helper generation. No pixel history or queued frames.
 public sealed class BarReader
 {
@@ -23,6 +26,30 @@ public sealed class BarReader
     [DllImport("analyzer_ffi", EntryPoint = "analyzer_bar_sample", ExactSpelling = true)]
     private static extern int Measure(uint version, byte[] request, nuint length, ulong frameId, ulong stamp,
         byte[] pixels, nuint size, out ushort bp, out byte mode);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly struct Position(BarObservation sample)
+    {
+        public readonly ulong Frame = sample.Source.FrameId, Stamp = sample.CaptureNs;
+        public readonly uint BasisPoints = sample.BasisPoints, Mode = sample.Rested switch { true => 1u, false => 2u, _ => 0u };
+    }
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_xp_bar_rise", ExactSpelling = true)]
+    private static extern int Qualify(uint version, [In] Position[] points, ulong lifetime);
+
+    // Dispatcher only: don't qualify speculative, superseded or duplicate worker results.
+    private readonly Queue<BarObservation> recent = new(4);
+    internal void BreakContinuity() => recent.Clear();
+    internal XpBarRise? Publish(BarObservation sample)
+    {
+        if (sample.Rested == null) return null;
+        if (recent.Count == 4) recent.Dequeue();
+        recent.Enqueue(sample);
+        if (recent.Count < 4) return null;
+        var points = recent.ToArray();
+        return Qualify(ProfileResolver.AbiVersion, Array.ConvertAll(points, p => new Position(p)), lifetimeNs) == 0
+            ? new(points[0], points[1], points[2], points[3]) : null;
+    }
 
     private BarReader(string detector, LiveCrop crop, Guid? generation, byte[] request, uint staleMs)
     {
@@ -135,11 +162,14 @@ public sealed partial class ShellViewModel
     {
         bar = reader;
         barAccepted = barAnalyzed = 0;
+        firstBarNs = null;
         Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null);
         ReadingNote = "Bar: unknown - waiting for a fresh strip.";
     }
+    private ulong? firstBarNs;
     private long barAccepted, barAnalyzed;
     private bool barBusy;
+    private CaptureIdentity? inFlight;
     private CancellationTokenSource? expiry;
 
     // Bind once. Subsequent identified strips drive analysis, not a second capture loop.
@@ -195,7 +225,13 @@ public sealed partial class ShellViewModel
 
     private async Task ObserveBarAsync(WindowStatus image)
     {
-        if (bar is not { } reader || barBusy) return;
+        if (bar is not { } reader) return;
+        if (barBusy)
+        {
+            if (inFlight != image.Identity) reader.BreakContinuity();
+            return;
+        }
+        inFlight = image.Identity;
         barBusy = true;
         try
         {
@@ -205,17 +241,28 @@ public sealed partial class ShellViewModel
             expiry?.Cancel();
             var now = NumericPreview.NowNs;
             ulong? ageMs = image.CaptureNs > 0 && image.CaptureNs <= now ? (now - image.CaptureNs) / 1_000_000 : null;
+            firstBarNs ??= image.CaptureNs;
             barAnalyzed++;
             if (result.Value is not ushort value || !reader.Fresh(image.CaptureNs, now))
             {
+                reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs);
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs)
+                    with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
             }
             CurrentBar = new(reader.Detector, image.Identity!.Value, image.CaptureNs, value, result.Rested);
             barAccepted++;
-            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested);
+            var timeline = Overview.Timeline;
+            if (reader.Publish(CurrentBar) is { } rise)
+            {
+                var minute = (int)((image.CaptureNs - firstBarNs.Value) / 60_000_000_000UL);
+                var text = FormattableString.Invariant($"XP bar rose: {rise.Before.BasisPoints / 100m:0.00}% to {value / 100m:0.00}%");
+                timeline = [new(minute, text, rise), .. timeline.Take(7)];
+            }
+            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested)
+                with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
             _ = ExpireBarAsync(reader, image.CaptureNs);
@@ -236,8 +283,10 @@ public sealed partial class ShellViewModel
                 await Task.Delay(ms, timer.Token);
             if (bar == reader && expiry == timer)
             {
+                reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true);
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true)
+                    with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }
         }

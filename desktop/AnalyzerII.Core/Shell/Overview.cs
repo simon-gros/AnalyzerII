@@ -57,7 +57,7 @@ public sealed record RateChart(int Span, RateSeries[] Series, double StepSeconds
     }
 }
 
-public sealed record TimelineEntry(int Minute, string Text);
+public sealed record TimelineEntry(int Minute, string Text, XpBarRise? Rise = null);
 
 public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTile[] Tiles, RateChart? Chart, TimelineEntry[] Timeline)
 {

@@ -6,6 +6,7 @@
 
 use analyzer_core::events::{EndReason, SessionMode};
 use analyzer_core::frame::FrameDescriptor;
+use analyzer_core::progression::{XpPosition, confirms_bar_rise};
 use analyzer_core::session::{AnalysisSession, SessionConfig, SessionError};
 use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -567,6 +568,31 @@ pub unsafe extern "C" fn analyzer_debug_panic(session: *mut AnalyzerSession) -> 
     }
     // SAFETY: per the contract.
     unsafe { with_session(session, |_| panic!("analyzer_debug_panic")) }
+}
+
+/// # Safety
+/// points must reference four aligned, initialized, immutable positions for this call.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_xp_bar_rise(
+    version: u32,
+    points: *const XpPosition,
+    lifetime_ns: u64,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if points.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        // SAFETY: the caller supplies the fixed-size window above.
+        let window = unsafe { &*points.cast::<[XpPosition; 4]>() };
+        if confirms_bar_rise(window, lifetime_ns) {
+            ANALYZER_OK
+        } else {
+            ANALYZER_NO_EVENT
+        }
+    })
 }
 
 #[cfg(test)]

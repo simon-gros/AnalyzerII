@@ -23,17 +23,19 @@ else()
   set(ANALYZER_CARGO_PROFILE_DIR "release")
 endif()
 set(ANALYZER_FFI_LIB "${ANALYZER_CARGO_TARGET_DIR}/${ANALYZER_CARGO_PROFILE_DIR}/analyzer_ffi.lib")
+# The managed apps load the cdylib at run time: it is a declared output, so a missing DLL reruns cargo.
+set(ANALYZER_FFI_DLL "${ANALYZER_CARGO_TARGET_DIR}/${ANALYZER_CARGO_PROFILE_DIR}/analyzer_ffi.dll")
 file(GLOB_RECURSE ANALYZER_RUST_SOURCES CONFIGURE_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/rust/*.rs" "${CMAKE_CURRENT_SOURCE_DIR}/rust/*/Cargo.toml")
 add_custom_command(
-  OUTPUT "${ANALYZER_FFI_LIB}"
+  OUTPUT "${ANALYZER_FFI_LIB}" "${ANALYZER_FFI_DLL}"
   COMMAND "${CARGO_EXECUTABLE}" build -p analyzer-ffi --lib --locked ${ANALYZER_CARGO_PROFILE_ARGS}
           --target-dir "${ANALYZER_CARGO_TARGET_DIR}"
   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
   DEPENDS ${ANALYZER_RUST_SOURCES} "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.toml" "${CMAKE_CURRENT_SOURCE_DIR}/Cargo.lock"
   COMMENT "cargo build analyzer-ffi"
   VERBATIM USES_TERMINAL)
-add_custom_target(analyzer_ffi_cargo DEPENDS "${ANALYZER_FFI_LIB}")
+add_custom_target(analyzer_ffi_cargo ALL DEPENDS "${ANALYZER_FFI_LIB}" "${ANALYZER_FFI_DLL}")
 add_library(analyzer_ffi STATIC IMPORTED GLOBAL)
 set_target_properties(analyzer_ffi PROPERTIES IMPORTED_LOCATION "${ANALYZER_FFI_LIB}")
 target_include_directories(analyzer_ffi INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")

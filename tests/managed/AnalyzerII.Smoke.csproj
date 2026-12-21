@@ -19,4 +19,8 @@
     <None Include="../../tests/fixtures/threat/demo.json" Link="threat-demo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../desktop/AnalyzerII.Desktop/**/*.xaml" Exclude="../../desktop/AnalyzerII.Desktop/bin/**;../../desktop/AnalyzerII.Desktop/obj/**" LinkBase="xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- Required native output: fail clearly instead of building an app without its analysis core. -->
+  <Target Name="RequireAnalyzerFfi" BeforeTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Error Condition="!Exists('$(AnalyzerFfiDll)')" Text="Missing $(AnalyzerFfiDll) for $(Configuration). Build the matching native preset first (scripts/check.ps1 -Only native -Configuration $(Configuration))." />
+  </Target>
 </Project>

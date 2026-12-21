@@ -124,6 +124,8 @@ _analyzer_xp_bar_rise_ (ABI v1) borrows four consecutive aligned analyzer_xp_pos
 
 _analyzer_xp_bar_pace_ (ABI v1, additive) is pure arithmetic. Inputs: summed confirmed-rise basis points and the active nanoseconds covered by continuous fresh samples since the caller's last baseline (watch start, gap, mode switch, drop), the current position and the warm-up. Writes basis points of the current level per active hour and seconds to a full bar, NaN for each unavailable value. OK when a rate exists (zero is a rate, without an estimate); NO_EVENT before warm-up or for gains above 10000. Not absolute XP.
 
+_analyzer_ledger_reconcile_ (ABI v1, additive, P17.01) reconciles a caller-owned slice of 40-byte entries (source, sequence, capture_ns, amount, signal, kind) for one signal; source 0 aggregates all sources. Identity is (source, sequence, kind) within the signal: a repeat is a duplicate (first wins), equal amounts at different identities are separate events. Gains need a positive amount; gap and baseline need zero. Zero source/sequence/time, unknown kind or a decreasing sequence within a source are rejected. Gaps never change totals; a baseline restarts since_baseline only. Totals saturate. At most 2^20 entries per call (INVALID_ARGUMENT); entries may be null only with len 0.
+
 ### Prepared bar reader (P08.09, additive v1)
 
 Use analyzer_bar_prepare(version, request, request_len, out_plan) with the same JSON and limits as analyzer_bar_sample. Only OK writes an owned opaque plan. A valid profile without a usable detector, exact layout or complete strip returns NO_EVENT. The plan copies only the calibrated track, fill settings, anchor checks and dimensions. No input pointers, frame data or profile JSON are retained.

@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+using AnalyzerII.Core.Ledger;
 using AnalyzerII.Core.Shell;
 
 internal static class OverviewTests
@@ -58,13 +60,47 @@ internal static class OverviewTests
         tracker.Observe(At(13500, 4000, true));
         Check(tracker.Current(4000).ActiveNs == 10_000_000_000, "mode switch adds no time");
         tracker.Observe(At(14000, 4000, true));
-        tracker.Add(new(At(1, 4000), At(2, 4000), At(3, 4100), At(4, 4100)));
+        tracker.Add(new(At(14000, 4000, true), At(14100, 4000, true), At(14200, 4100, true), At(14300, 4100, true)));
         Check(tracker.Current(4100) is { BasisPointsPerHour: var r, EtaSeconds: var e } && Math.Abs(r!.Value - 34285.714) < 0.01
             && Math.Abs(e!.Value - 5900 / r.Value * 3600) < 0.001 && tracker.Current(null).EtaSeconds == null, "rate from confirmed gain over active time");
         tracker.Observe(At(14500, 100, true));
         Check(tracker.Current(100) is { BasisPointsPerHour: null, ActiveNs: 0 }, "drop starts a new baseline");
         tracker.Break(); tracker.Observe(At(15000, 100, true));
         Check(tracker.Current(100).ActiveNs == 0, "break adds no time");
+        Check(tracker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, tracker.Source) is
+            { Events: 1, Total: 100, SinceBaseline: 0, Baselines: 1, Gaps: 3, Duplicates: 0, Rejected: 0 },
+            "rise, time gap, mode switch, rollover and break all land in the ledger");
+
+        // P17.01 ledger: multiplicity, identity, scope, bounds.
+        Check(Marshal.SizeOf<LedgerEntry>() == 40 && Marshal.SizeOf<LedgerSummary>() == 56, "ledger layout matches the C ABI");
+        var ledger = new ObservedLedger(4);
+        var w1 = ledger.NewSource();
+        var w2 = ledger.NewSource();
+        LedgerEntry Gain(ulong src, ulong frame, long bp) => new(src, frame, frame * 1000, bp, LedgerSignal.XpBarBasisPoints, LedgerKind.Gain);
+        ledger.Append(Gain(w1, 10, 92));
+        ledger.Append(Gain(w1, 20, 92));
+        ledger.Append(Gain(w1, 20, 92));
+        ledger.Append(Gain(w2, 10, 50));
+        Check(ledger.Summary(LedgerSignal.XpBarBasisPoints, w1) is { Events: 2, Duplicates: 1, Total: 184 }, "identical rises at different frames both count, a repeat does not");
+        Check(ledger.Summary(LedgerSignal.XpBarBasisPoints) is { Events: 3, Total: 234 } && w1 != w2, "watches are separate sources; session total aggregates");
+        Check(ledger.Summary(99).Events == 0, "signals never mix");
+        Check(!ledger.Append(Gain(w2, 11, 1)) && ledger.Overflowed && ledger.Count == 4, "full ledger refuses and reports overflow");
+
+        // Rollover during unknown frames restarts the pace; shared ledger, own source.
+        var shared = new ObservedLedger();
+        var rolled = new BarPaceTracker(1_000_000_000, 0, shared);
+        var other = new BarPaceTracker(1_000_000_000, 0, shared);
+        for (ulong t = 1000; t <= 3000; t += 500) rolled.Observe(At(t, 9000));
+        rolled.Observe(At(3500, 9500)); rolled.Observe(At(4000, 9500));
+        rolled.Add(new(At(2500, 9000), At(3000, 9000), At(3500, 9500), At(4000, 9500)));
+        rolled.Break();
+        rolled.Observe(At(5000, 300));
+        Check(rolled.Current(300) is { BasisPointsPerHour: null, ActiveNs: 0 } && other.Source != rolled.Source
+            && shared.Summary(LedgerSignal.XpBarBasisPoints) is { Total: 500, Baselines: 1, Rejected: 0 }, "rollover across a break restarts the baseline, history keeps the gain");
+        var full = new BarPaceTracker(1_000_000_000, 0, new ObservedLedger(1));
+        for (ulong t = 1000; t <= 2000; t += 500) full.Observe(At(t, 4000));
+        full.Break(); full.Observe(At(2500, 4000)); full.Observe(At(3000, 4000)); full.Break();
+        Check(full.Ledger.Overflowed && full.Current(4000).BasisPointsPerHour == null, "incomplete ledger never reports a pace");
         var defaults = new BarPaceTracker(1_000_000_000);
         for (ulong t = 1000; t <= 20000; t += 500) defaults.Observe(At(t, 6611));
         defaults.Add(new(At(1, 6611), At(2, 6611), At(3, 6998), At(4, 6998)));

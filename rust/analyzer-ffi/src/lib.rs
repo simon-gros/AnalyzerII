@@ -758,6 +758,91 @@ pub unsafe extern "C" fn analyzer_xp_bar_pace(
     })
 }
 
+/// Upper bound on entries per reconcile call; the managed ledger is bounded below this.
+pub const ANALYZER_LEDGER_MAX_ENTRIES: usize = 1 << 20;
+
+/// Reconcile a ledger slice for one signal (source 0 = all sources). Writes the summary
+/// on ANALYZER_OK. entries may be null only when len is 0.
+///
+/// # Safety
+/// entries must point to len valid, aligned LedgerEntry values; out must be writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_ledger_reconcile(
+    version: u32,
+    entries: *const analyzer_core::ledger::LedgerEntry,
+    len: usize,
+    signal: u32,
+    source: u64,
+    out: *mut analyzer_core::ledger::LedgerSummary,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if out.is_null() || (entries.is_null() && len != 0) {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if len > ANALYZER_LEDGER_MAX_ENTRIES {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        let slice = if len == 0 {
+            &[][..]
+        } else {
+            // SAFETY: non-null and len elements per the contract.
+            unsafe { std::slice::from_raw_parts(entries, len) }
+        };
+        let summary = analyzer_core::ledger::reconcile(slice, signal, source);
+        // SAFETY: out was checked above and is writable per the contract.
+        unsafe { *out = summary };
+        ANALYZER_OK
+    })
+}
+
+#[cfg(test)]
+mod ledger_ffi_tests {
+    use super::*;
+    use analyzer_core::ledger::{LEDGER_GAIN, LedgerEntry, LedgerSummary};
+
+    #[test]
+    fn reconciles_through_the_abi() {
+        assert_eq!(std::mem::size_of::<LedgerEntry>(), 40);
+        assert_eq!(std::mem::size_of::<LedgerSummary>(), 56);
+        let e = [LedgerEntry {
+            source: 1,
+            sequence: 4,
+            capture_ns: 9,
+            amount: 92,
+            signal: 1,
+            kind: LEDGER_GAIN,
+        }; 2];
+        let mut out = LedgerSummary::default();
+        // SAFETY: live array and output for each call.
+        unsafe {
+            assert_eq!(
+                analyzer_ledger_reconcile(2, e.as_ptr(), 2, 1, 0, &mut out),
+                ANALYZER_ERR_VERSION_MISMATCH
+            );
+            assert_eq!(
+                analyzer_ledger_reconcile(1, std::ptr::null(), 1, 1, 0, &mut out),
+                ANALYZER_ERR_NULL_ARGUMENT
+            );
+            assert_eq!(
+                analyzer_ledger_reconcile(1, e.as_ptr(), 2, 1, 0, std::ptr::null_mut()),
+                ANALYZER_ERR_NULL_ARGUMENT
+            );
+            assert_eq!(
+                analyzer_ledger_reconcile(1, std::ptr::null(), 0, 1, 0, &mut out),
+                ANALYZER_OK
+            );
+            assert_eq!(out, LedgerSummary::default());
+            assert_eq!(
+                analyzer_ledger_reconcile(1, e.as_ptr(), 2, 1, 0, &mut out),
+                ANALYZER_OK
+            );
+        }
+        assert_eq!((out.events, out.duplicates, out.total), (1, 1, 92));
+    }
+}
 #[cfg(test)]
 mod bar_tests {
     use super::*;

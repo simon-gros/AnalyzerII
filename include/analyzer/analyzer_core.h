@@ -114,6 +114,22 @@ analyzer_status analyzer_xp_bar_rise(uint32_t abi_version, const analyzer_xp_pos
 analyzer_status analyzer_xp_bar_pace(uint32_t abi_version, uint32_t gained_bp, uint64_t active_ns, uint32_t current_bp,
                                      uint64_t warmup_ns, double *rate_bp_per_hour, double *eta_seconds);
 
+/* P17.01 ledger (additive v1). Pure reconcile; the caller owns the bounded entry list. */
+#define ANALYZER_LEDGER_GAIN 1u
+#define ANALYZER_LEDGER_GAP 2u
+#define ANALYZER_LEDGER_BASELINE 3u
+typedef struct analyzer_ledger_entry {
+    uint64_t source, sequence, capture_ns;
+    int64_t amount;
+    uint32_t signal, kind;
+} analyzer_ledger_entry;
+typedef struct analyzer_ledger_summary {
+    uint64_t events, duplicates, rejected, gaps, baselines;
+    int64_t total, since_baseline;
+} analyzer_ledger_summary;
+analyzer_status analyzer_ledger_reconcile(uint32_t abi_version, const analyzer_ledger_entry* entries, size_t len,
+    uint32_t signal, uint64_t source, analyzer_ledger_summary* out_summary);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

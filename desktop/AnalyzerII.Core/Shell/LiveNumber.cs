@@ -53,6 +53,9 @@ public sealed partial class ShellViewModel
         public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(new BoundedChannelOptions(1)
             { SingleReader = true, SingleWriter = true, FullMode = BoundedChannelFullMode.DropOldest });
         public CaptureIdentity? Latest;
+        /// Highest frame published. Answers publish in frame order even if a newer frame is already
+        /// queued: superseding every answer would starve the watch when OCR is slower than the poll interval.
+        public ulong Published;
         private ulong lastStamp;
         public long Accepted, Analyzed;
 
@@ -136,7 +139,9 @@ public sealed partial class ShellViewModel
                 }, stop);
                 stop.ThrowIfCancellationRequested();
                 if (numbers != watch || closed || requestedCrop != plan.Crop) return;
-                if (image.Identity != watch.Latest) continue;
+                if (image.Identity is not { } shown || watch.Latest is not { } latest
+                    || shown.Generation != latest.Generation || shown.FrameId <= watch.Published) continue;
+                watch.Published = shown.FrameId;
                 expiry?.Cancel();
                 var now = NumericPreview.NowNs;
                 watch.Analyzed++;

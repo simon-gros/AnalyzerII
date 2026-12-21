@@ -6,6 +6,7 @@ using AnalyzerII.Core.Replay;
 /// <summary>
 /// Fake OCR service speaking protocol v1, run as `AnalyzerII.Smoke.exe --fake-ocr MODE`.
 /// echo: answers every request at once; slow: waits 2 s before answering;
+/// numeric-slow: numeric answers after 750 ms (inference slower than a 500 ms poll);
 /// wrongid: answers with a different id; garbage: answers with a non-JSON line.
 /// </summary>
 internal static class FakeOcrService
@@ -21,8 +22,9 @@ internal static class FakeOcrService
             using var request = JsonDocument.Parse(line);
             var id = request.RootElement.GetProperty("id").GetUInt64();
             if (mode == "slow") Thread.Sleep(2000);
+            if (mode == "numeric-slow") Thread.Sleep(750);
             if (mode == "garbage") { output.WriteLine("not json"); output.Flush(); continue; }
-            var provider = mode == "numeric" && request.RootElement.GetProperty("width").GetInt32() == 64
+            var provider = mode is "numeric" or "numeric-slow" && request.RootElement.GetProperty("width").GetInt32() == 64
                 && request.RootElement.GetProperty("height").GetInt32() == 24 ? "pp-ocrv6-medium-cpu" : "fake";
             var answer = mode == "wrongid" ? id + 1000 : id;
             output.WriteLine($"{{\"id\":{answer},\"ok\":true,\"provider\":\"{provider}\",\"text\":\"{id}\",\"number\":{{\"coefficient\":{id},\"scale\":0}},\"minConfidence\":0.99,\"micros\":10}}");

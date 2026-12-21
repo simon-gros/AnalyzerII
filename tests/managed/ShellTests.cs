@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Collections.Concurrent;
 using AnalyzerII.Core.Shell;
 using AnalyzerII.Core.Health;
@@ -18,6 +19,7 @@ internal static class ShellTests
         public override void Post(SendOrPostCallback d, object? state) => Post(() => d(state));
         public void Post(Action publish) => pending.Add(publish);
         public Action Take() => pending.TryTake(out var action, 5000) ? action : throw new TimeoutException("No UI callback");
+        public void TryRun(int ms) { if (pending.TryTake(out var action, ms)) action(); }
     }
 
     private sealed class Source : IDemoSource
@@ -453,6 +455,40 @@ internal static class ShellTests
             live.HidePreview();
             Until(() => live.OcrRetirement.IsCompleted);
             Check(live.CurrentNumber == null && live.Overview.Watch == null && monitor.Crop() == null, "hide retires numeric watch");
+
+            // Review finding 2: 750 ms inference, 500 ms frames, 2 s lifetime must still make progress.
+            var slowDoc = new ProfileDocument("test/number-slow.json", """
+                {"schemaVersion":2,"id":"test-number-slow","extends":"starter",
+                 "reference":{"width":3840,"height":2036,"uiScalePercent":100},
+                 "detectors":[{"id":"value.number","enabled":true,"staleAfterMs":2000}]}
+                """);
+            Task<OcrPreviewClient> OpenSlow(CancellationToken stop) => OcrPreviewClient.StartAsync(
+                Path.Combine(AppContext.BaseDirectory, "AnalyzerII.Smoke.exe"), Path.GetTempPath(), stop, ["--fake-ocr", "numeric-slow"]);
+            var slowReview = live.ReviewNumberAsync("value.number", "100", (target, _) =>
+                ProfileResolver.Resolve([.. catalog, slowDoc], "test-number-slow", target: target), OpenSlow);
+            Until(() => slowReview.IsCompleted);
+            Check(live.CanApproveBar, "slow numeric review");
+            live.ApproveBar();
+            Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            field = monitor.Crop()!;
+            sourceId = Guid.NewGuid();
+            var slowSeen = new List<(ulong Frame, ulong AgeMs)>();
+            var slowClock = Stopwatch.StartNew();
+            ulong slowId = 1;
+            long slowAt = 0;
+            while (slowClock.ElapsedMilliseconds < 4500)
+            {
+                if (slowClock.ElapsedMilliseconds >= slowAt) { NumberFrame(slowId++); slowAt += 500; }
+                numericPump.TryRun(20);
+                if (live.CurrentNumber is { } n && (slowSeen.Count == 0 || slowSeen[^1].Frame != n.Source.FrameId))
+                    slowSeen.Add((n.Source.FrameId, (NumericPreview.NowNs - n.CaptureNs) / 1_000_000));
+            }
+            Check(slowSeen.Count >= 3 && slowSeen.Zip(slowSeen.Skip(1)).All(p => p.First.Frame < p.Second.Frame)
+                && slowSeen.All(p => p.AgeMs < 2000) && live.Overview.Watch?.Analyzed >= 3,
+                $"slow OCR still publishes ordered fresh readings ({string.Join(", ", slowSeen.Select(p => $"#{p.Frame}@{p.AgeMs}ms"))})");
+            live.HidePreview();
+            Until(() => live.OcrRetirement.IsCompleted);
+            Check(live.CurrentNumber == null && monitor.Crop() == null, "hide retires slow numeric watch");
         }
         finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
         Review(privateDoc);

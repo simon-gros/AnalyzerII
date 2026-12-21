@@ -75,9 +75,11 @@ P21 defines reusable C++ capture/replay, Rust analysis and .NET session/infrastr
 
 ## Alert preferences (P08.05)
 
-The managed shell owns optional ui.json v1 field alerts, keyed by AlertSettings category ID. Each entry requires enabled, sound and highPriority booleans and cooldownSeconds (integer 0-3600). Missing categories use defaults: 15 seconds, sound only for connection loss, high priority for connection loss and sign-in required, fishing milestones off. Invalid documents use the existing diagnostic/default path.
+The managed shell owns optional ui.json v1 field alerts, keyed by AlertSettings category ID. Each entry requires enabled, sound and highPriority booleans and cooldownSeconds (integer 0-3600). Missing categories use defaults: 15 seconds, sound only for connection loss, high priority for connection loss and sign-in required, fishing milestones and XP bar rises off. Invalid documents use the existing diagnostic/default path.
 
-WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. No session routing, OS delivery, replay sounds or changes to Rust thresholds. Real throttling, deduplication and delivery belong to P11.
+WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. Only a newly confirmed live XP bar rise routes to Windows (P11); other categories remain preview-only. Activity records the event first. Per-watch deduplication and cooldown use the confirming frame identity and capture time, including failed attempts. One outstanding request, no retries or backlog. Mute or watch cancellation cancels pending submission; an already submitted toast cannot be recalled. No replay or sample delivery.
+
+The unpackaged WPF sink uses Windows.UI.Notifications. Explicit registration adds DisplayName under HKCU\Software\Classes\AppUserModelId\AnalyzerII.Desktop. Startup, preview, test and rule evaluation never create this key. XP notifications contain only fixed copy and two percentages; no selectors or profile text. Submission is not proof of display or sound. The OS controls notification settings and Do Not Disturb. This slice does not implement click activation, custom icon or packaged registration.
 
 ## Shell demo session (P08.06)
 

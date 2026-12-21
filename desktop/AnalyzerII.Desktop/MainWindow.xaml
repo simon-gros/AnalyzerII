@@ -160,6 +160,8 @@
                                 <Button Content="Watch bar" Click="WatchBar" VerticalAlignment="Bottom" Margin="0,0,8,0"/>
                                 <Button Content="Read number" Click="ReadNumber" VerticalAlignment="Bottom"/>
                             </WrapPanel>
+                            <CheckBox Content="Mute Windows alerts (keep Activity)" IsChecked="{Binding MuteAlerts}" Margin="0,6"/>
+                            <TextBlock Text="{Binding AlertStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock Text="{Binding ReadingNote}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,5"/>
                             <WrapPanel IsEnabled="{Binding CanPreview}" Margin="0,0,0,6">
                                 <Button Content="Review strip" Click="ReviewStrip" Margin="0,0,8,0"/>
@@ -327,9 +329,11 @@
                     <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0">
                         <StackPanel>
                             <TextBlock Text="Alert preferences" FontWeight="SemiBold" FontSize="16"/>
-                            <TextBlock Text="Preview only. Windows delivery is not connected. Replays never send notifications or play sounds." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <TextBlock Text="Only XP bar rise supports Windows delivery. Register AnalyzerII for this Windows user, enable the rule and save. Other rules are preview only. Replays never send alerts." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,4"/>
                             <TextBlock Text="Cooldown applies to repeats of the same event. Use 0 to allow immediate repeats. Opposite transitions are independent." TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <WrapPanel>
+                                <Button Content="Register Windows alerts" Click="RegisterAlerts" Margin="0,0,8,6"/>
+                                <Button Content="Send silent test toast" Click="TestAlert" Margin="0,0,8,6"/>
                                 <Button Content="Save alerts" Click="SaveAlerts" Margin="0,0,8,6"/>
                                 <Button Content="Reset draft to defaults" Click="ResetAlerts" Margin="0,0,0,6"/>
                             </WrapPanel>

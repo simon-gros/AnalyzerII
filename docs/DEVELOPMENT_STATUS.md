@@ -204,3 +204,9 @@ Append a short entry with date, task ID, commit/branch, implementation status an
 - Rust checks four ordered same-mode positions across fresh intervals. Overview Activity retains eight typed rises with source evidence per watch. Unknown/expiry/drop breaks continuity; no absolute gain, rollover or character inference.
 - Focused managed and final scripts/check.ps1 Release exited 0 (8/8, 140 shell checks) after separating test dispatcher queues and moving the ABI export above tests. Synthetic no-preview path confirmed 50% to 75% once, unknown gap rejection, bounded history and cancellation. Local build/private-probe/run.ps1: 20/22 usable at 7.38% Normal XP, two unknown, 464-489 ms publication ages, zero rises, masked resume and retirement. Separate sessions are not comparable.
 - Positive live transition with this qualifier still pending. Next: connect qualified evidence to shared event/session policy and configurable notification; no OS notification or UI interaction tested here.
+
+## P11.01/.02/.04 / A2 - opt-in XP rise notifications (2026-12-21)
+
+- Confirmed live rises route after Activity publication to a bounded Windows sink. Saved xpRise policy defaults off/silent; sound, priority, cooldown and temporary mute independent of recording. Explicit per-user registration and silent test controls. Desktop targets net11.0-windows10.0.19041.0 for Windows SDK APIs.
+- scripts/check.ps1 -Only managed,desktop and full Release exited 0 (8/8, 149 shell and 65 preference checks). Fake delivery covered mute, throttling, failure, cancellation, no backlog and non-live exclusion. Local dotnet run --project build/toast-dry -c Release exited 0: native WinRT objects, escaped text, expiration and four priority/audio combinations. No registration or Show call.
+- Pending explicit permission for actual registration and test toast, Win+N/DND verification, packaged identity/icon/activation, and positive live rise. No claim of OS delivery or complete P11 acceptance.

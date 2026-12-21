@@ -255,7 +255,8 @@ public sealed partial class ShellViewModel
             CurrentBar = new(reader.Detector, image.Identity!.Value, image.CaptureNs, value, result.Rested);
             barAccepted++;
             var timeline = Overview.Timeline;
-            if (reader.Publish(CurrentBar) is { } rise)
+            var rise = reader.Publish(CurrentBar);
+            if (rise != null)
             {
                 var minute = (int)((image.CaptureNs - firstBarNs.Value) / 60_000_000_000UL);
                 var text = FormattableString.Invariant($"XP bar rose: {rise.Before.BasisPoints / 100m:0.00}% to {value / 100m:0.00}%");
@@ -266,6 +267,7 @@ public sealed partial class ShellViewModel
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
             _ = ExpireBarAsync(reader, image.CaptureNs);
+            if (rise != null) _ = NotifyRiseAsync(reader, rise);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

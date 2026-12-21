@@ -15,6 +15,7 @@ public static class AlertSettings
         => new(id, label, new(enabled, sound, high, 15));
 
     public static ImmutableArray<AlertCategory> Categories { get; } = [
+        Category("xpRise", "XP bar rise", enabled: false),
         Category("connectionLost", "Connection lost", sound: true, high: true),
         Category("connectionRestored", "Connection restored"),
         Category("windowLost", "Capture unavailable"), Category("windowReady", "Capture ready"),

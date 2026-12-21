@@ -28,7 +28,8 @@ internal static class PreferencesTests
             }
 
             var drafts = AlertDraft.From(UiPreferences.Default);
-            Check(drafts.Length == 11 && drafts.All(d => d.Seconds == "15"), "routine cooldown defaults");
+            Check(drafts.Length == 12 && drafts.All(d => d.Seconds == "15"), "routine cooldown defaults");
+            Check(drafts.Single(d => d.Id == "xpRise").Read() == new AlertPolicy(false, false, false, 15), "XP alerts opt in and silent");
             var lost = drafts.Single(d => d.Id == "connectionLost");
             var restored = drafts.Single(d => d.Id == "connectionRestored");
             Check(lost.Enabled && lost.Sound && !restored.Sound && restored.Enabled, "distinct lifecycle sound defaults");
@@ -52,7 +53,7 @@ internal static class PreferencesTests
             var (reload, issue) = UiPreferences.Load(path);
             Check(issue == null && reload.ToJson() == edited.ToJson() && reload.Alerts["connectionLost"].CooldownSeconds == 3600
                 && reload.Alerts["connectionRestored"].CooldownSeconds == 0, "round trip independent policies");
-            Check((reload with { Section = "overview" }).Alerts.Count == 11, "navigation preserves policies");
+            Check((reload with { Section = "overview" }).Alerts.Count == 12, "navigation preserves policies");
             foreach (var invalidValue in new[] { "null", "[]", "{\"unknown\":{}}", "{\"health\":null}", "{\"health\":{}}" })
                 Check(UiPreferences.Parse(Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"alerts\":" + invalidValue + "}")).Problem != null, "reject invalid alert document");
             foreach (var invalidValue in new[] { "-1", "3601", "1.5", "0,\"cooldownSeconds\":1", "\"15\"" })

@@ -35,7 +35,7 @@ public partial class App : Application
         MainWindow = windowShell;
         var shell = new AnalyzerII.Core.Shell.ShellViewModel(
             new ToolWindows(windowShell), new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
-            new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor());
+            new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor(), new WindowsAlerts());
         windowShell.DataContext = shell;
         var playback = new System.Windows.Threading.DispatcherTimer
         {

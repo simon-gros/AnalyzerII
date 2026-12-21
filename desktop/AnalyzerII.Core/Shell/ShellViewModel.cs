@@ -123,12 +123,14 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
     public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui)
         : this(windows, source, ui, new NoShellMemory(), null) { }
 
-    public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui, IShellMemory memory, IProfileSource? profiles, IWindowMonitor? monitor = null)
+    public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui, IShellMemory memory, IProfileSource? profiles, IWindowMonitor? monitor = null,
+        IAlertSink? alerts = null)
     {
         this.source = source;
         this.ui = ui;
         this.memory = memory;
         this.monitor = monitor;
+        this.alerts = alerts;
         StartMonitor = new(StartWindow, () => CanChooseWindow && monitor != null && ProcessId > 0);
         StartSession = new(() => _ = StartDemoAsync(), () => !closed && source is IHealthDemoSource
             && Phase is ReplayPhase.Idle or ReplayPhase.Complete or ReplayPhase.Failed or ReplayPhase.Disconnected);

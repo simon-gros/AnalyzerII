@@ -10,6 +10,7 @@ public sealed partial class ShellViewModel
 
     public void CancelReading()
     {
+        CancelAlerts();
         proposal = null;
         Raise(nameof(CanApproveBar));
         latestBarIdentity = null;

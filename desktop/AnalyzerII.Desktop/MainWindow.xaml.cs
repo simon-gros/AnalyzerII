@@ -37,6 +37,16 @@ public partial class MainWindow : Window
         };
     }
 
+    private void RegisterAlerts(object sender, RoutedEventArgs e) => AlertNotice.Text = WindowsAlerts.Register();
+
+    private async void TestAlert(object sender, RoutedEventArgs e)
+    {
+        var button = (FrameworkElement)sender;
+        button.IsEnabled = false;
+        try { AlertNotice.Text = await WindowsAlerts.TestAsync(); }
+        finally { button.IsEnabled = true; }
+    }
+
     private void ResetAlerts(object sender, RoutedEventArgs e)
     {
         AlertRows.ItemsSource = AlertDraft.From(UiPreferences.Default);

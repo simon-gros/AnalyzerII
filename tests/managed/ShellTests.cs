@@ -52,6 +52,20 @@ internal static class ShellTests
         public IReadOnlyList<string> ListIds() => ["starter", "second"];
     }
 
+    private sealed class Alerts : IAlertSink
+    {
+        public AlertPolicy XpPolicy { get; set; } = new(false, false, false, 15);
+        public List<(ushort From, ushort To, AlertPolicy Rule)> Calls { get; } = [];
+        public CancellationToken Stop;
+        public TaskCompletionSource<AlertResult>? Pending;
+        public Task<AlertResult> SendXpAsync(ushort from, ushort to, AlertPolicy policy, CancellationToken stop)
+        {
+            Calls.Add((from, to, policy));
+            Stop = stop;
+            return Pending?.Task ?? Task.FromException<AlertResult>(new IOException());
+        }
+    }
+
     private sealed class Monitor : IWindowMonitor
     {
         public Func<LiveCrop?> Crop = null!;
@@ -213,7 +227,8 @@ internal static class ShellTests
         Start(); player.Dispose(); provider.Request.SetResult(replay); ui.Take()();
         Check(provider.Token.IsCancellationRequested && player.Phase == ReplayPhase.Idle && !player.StartSession.CanExecute(null), "shutdown ignores late frame");
         var monitor = new Monitor();
-        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), new Profiles(), monitor);
+        var alerts = new Alerts();
+        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), new Profiles(), monitor, alerts);
         foreach (var bad in new[] { "0", "-1", "4294967296", " 23", "2x" })
         {
             live.TargetPid = bad;
@@ -342,6 +357,17 @@ internal static class ShellTests
             Check(live.Overview.Timeline is [{ Text: "XP bar rose: 50.00% to 75.00%",
                 Rise: { Baseline.Source.FrameId: 104, Before.Source.FrameId: 105, After.Source.FrameId: 106, Confirmed.Source.FrameId: 107 } }]
                 && live.Preview == null, "one typed bar rise retains all four frames without preview or repeats");
+            Check(alerts.Calls.Count == 0, "disabled XP policy retains activity without sending");
+            var confirmed = live.Overview.Timeline[0].Rise!.Confirmed;
+            alerts.XpPolicy = new(true, true, true, 15);
+            AlertDecision At(Provenance source, ulong elapsed) => XpAlertRule.Decide(source, alerts.XpPolicy,
+                confirmed with { Source = confirmed.Source with { FrameId = 200 }, CaptureNs = confirmed.CaptureNs + elapsed }, confirmed);
+            Check(At(Provenance.Replay, 16_000_000_000) == AlertDecision.Off && At(Provenance.Sample, 16_000_000_000) == AlertDecision.Off,
+                "non-live sources never notify");
+            Check(At(Provenance.Live, 14_999_999_999) == AlertDecision.Cooldown && At(Provenance.Live, 15_000_000_000) == AlertDecision.Send,
+                "cooldown uses original capture time with exact boundary");
+            Check(XpAlertRule.Decide(Provenance.Live, alerts.XpPolicy with { CooldownSeconds = 0 }, confirmed, confirmed) == AlertDecision.Duplicate,
+                "zero cooldown cannot replay a confirmation");
             Feed(16); Feed(16);
             Check(live.Overview.Timeline.Length == 1, "drop does not claim rollover or a second rise");
             for (int n = 17; n <= 25; n++) { Feed(n); Feed(n); }
@@ -350,6 +376,22 @@ internal static class ShellTests
                 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 128
                 && live.Overview.Timeline[^1].Rise?.Confirmed.Source.FrameId == 114,
                 "unknown clears current fill but retains only eight newest confirmed rises");
+            Check(alerts.Calls.Count == 1 && alerts.Calls[0] == (2500, 2656, alerts.XpPolicy)
+                && live.AlertStatus.Contains("Activity"), "failed delivery preserves activity, forwards sound/priority and throttles attempts");
+            alerts.XpPolicy = new(true, false, false, 0);
+            live.MuteAlerts = true;
+            Feed(26); Feed(26); Feed(27); Feed(27);
+            Check(alerts.Calls.Count == 1 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 133,
+                "muting keeps new events in Activity");
+            live.MuteAlerts = false;
+            alerts.Pending = new();
+            Feed(28); Feed(28); Feed(29); Feed(29);
+            Check(alerts.Calls.Count == 2 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 137,
+                "busy sink never queues or delays subsequent events");
+            live.HidePreview();
+            Check(alerts.Stop.IsCancellationRequested, "revoking the watch cancels pending delivery");
+            alerts.Pending.SetResult(AlertResult.Submitted);
+            Check(live.AlertStatus == "", "late completion cannot republish alert state");
         }
         finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
         live.HidePreview();

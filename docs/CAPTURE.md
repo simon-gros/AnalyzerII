@@ -155,3 +155,7 @@ Watch bar shows live geometric fill, usable readings / distinct analyzed frames 
 ### XP bar activity
 
 For dual-color XP watches, Overview Activity shows the eight latest confirmed bar rises, newest first. Minutes run from the first analyzed frame. A rise requires two matching fresh positions, then two matching higher positions in the same mode. Unknown evidence, expired intervals and dropped analysis interrupt confirmation; repeated surfaces cannot confirm it. A drop, a mode change or one isolated high reading never establishes a rise. Rapid changes without stable pairs may be missed intentionally. Activity is historical even if current fill expires; stopping or pausing clears it. Positions are not XP awards, character totals or level changes.
+
+### Optional Windows alerts
+
+In Settings > Alert preferences, choose **Register Windows alerts** for the current Windows user. **Send silent test toast** sends a real test, independently of saved rules. Check Win+N. Preview is text only. Enable **XP bar rise**, select sound, priority and cooldown (15 seconds by default), then choose **Save alerts** before starting your watch. Only new confirmed rises qualify. Overview's **Mute Windows alerts** lasts until unchecked or app exit and keeps Activity running. Windows may suppress banners; check Activity for recorded rises. No game controls are invoked.

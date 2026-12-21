@@ -47,6 +47,19 @@ public partial class App : Application
             if (change.PropertyName == nameof(shell.Phase))
                 playback.IsEnabled = shell.Phase == AnalyzerII.Core.Shell.ReplayPhase.Playing;
         };
+        // Keep the dispatcher alive while an owned helper closes its pipe and exits.
+        var closingCapture = false;
+        windowShell.Closing += async (_, args) =>
+        {
+            if (shell.CaptureRetirement.IsCompleted) return;
+            args.Cancel = true;
+            if (closingCapture) return;
+            closingCapture = true;
+            shell.Dispose();
+            await Task.Yield(); // Never call Close reentrantly from Closing.
+            await shell.CaptureRetirement;
+            windowShell.Close();
+        };
         windowShell.Closed += (_, _) => { playback.Stop(); shell.Dispose(); };
         windowShell.Show();
     }

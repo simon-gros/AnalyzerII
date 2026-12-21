@@ -133,6 +133,7 @@ public sealed partial class ShellViewModel
         clientWidth = status.Width;
         clientHeight = status.Height;
         if (status.Crop is not LiveCrop crop || crop != requestedCrop || status.Pixels?.Length != crop.Region.Width * crop.Region.Height * 4) return;
+        if (resumeAfterNs != 0 && status.CaptureNs <= resumeAfterNs) return;
         if (crop.IsBarStrip && status.Identity == null) return;
         Preview = status;
         if (crop.IsBarStrip) _ = ObserveBarAsync(status);

@@ -7,7 +7,7 @@ public interface IHealthDemoSource
     Task<HealthCard[][]> ReadHealthAsync(CancellationToken cancellation);
 }
 
-public enum ReplayPhase { Idle, Loading, Playing, Paused, Complete, Failed, Connecting, Monitoring, Disconnected }
+public enum ReplayPhase { Idle, Loading, Playing, Paused, Complete, Failed, Connecting, Monitoring, Disconnected, LivePaused, Stopping }
 
 /// The dispatcher owns playback. One pulse consumes one frame, never skipped wall-clock time.
 public sealed partial class ShellViewModel
@@ -19,11 +19,13 @@ public sealed partial class ShellViewModel
     public bool CanSample => !closed && Phase is ReplayPhase.Idle or ReplayPhase.Failed;
     public bool CanExport => !closed && Phase is ReplayPhase.Paused or ReplayPhase.Complete;
     public ReplayExport? Snapshot() => CanExport ? new ReplayExport(frames, position) : null;
-    public string PauseLabel => Phase == ReplayPhase.Paused ? "Resume" : "Pause";
+    public string PauseLabel => Phase is ReplayPhase.Paused or ReplayPhase.LivePaused ? "Resume" : "Pause";
     public string SessionState => Phase switch
     {
         ReplayPhase.Connecting => "Opening window",
         ReplayPhase.Monitoring => "WGC active",
+        ReplayPhase.LivePaused => "Analysis paused",
+        ReplayPhase.Stopping => "Stopping capture",
         ReplayPhase.Disconnected => "Capture stopped",
         ReplayPhase.Loading => "Loading demo",
         ReplayPhase.Playing => "Demo playing",
@@ -35,6 +37,8 @@ public sealed partial class ShellViewModel
     public string SessionDetail => Phase switch
     {
         ReplayPhase.Connecting or ReplayPhase.Monitoring or ReplayPhase.Disconnected => windowDetail,
+        ReplayPhase.LivePaused => "Window status only - no preview or readings",
+        ReplayPhase.Stopping => "Waiting for the capture helper to exit",
         ReplayPhase.Failed => "Check demo files and native library.",
         ReplayPhase.Idle => "Offline - no capture",
         ReplayPhase.Loading => "Synthetic health replay",
@@ -43,6 +47,25 @@ public sealed partial class ShellViewModel
     public ShellCommand StartSession { get; }
     public ShellCommand PauseSession { get; }
     public ShellCommand StopSession { get; }
+
+    private void TogglePause()
+    {
+        switch (Phase)
+        {
+            case ReplayPhase.Playing: Transition(ReplayPhase.Paused); break;
+            case ReplayPhase.Paused: Transition(ReplayPhase.Playing); break;
+            case ReplayPhase.Monitoring:
+                Transition(ReplayPhase.LivePaused);
+                Overview = Shell.Overview.Empty with { Banner = "Analysis paused. WGC still checks the pinned window. Stop disconnects it." };
+                break;
+            case ReplayPhase.LivePaused:
+                // A cached surface may predate resume even after a new rectangle is authorized.
+                resumeAfterNs = Ocr.NumericPreview.NowNs;
+                Overview = Shell.Overview.Empty with { Banner = "Resumed. Select a region or bar strip again to authorize fresh readings." };
+                Transition(ReplayPhase.Monitoring);
+                break;
+        }
+    }
 
     private void Transition(ReplayPhase next)
     {
@@ -124,9 +147,7 @@ public sealed partial class ShellViewModel
     private void EndDemo()
     {
         var watch = monitoring;
-        monitoring = null;
         watch?.Cancel();
-        watch?.Dispose();
         var job = loading;
         loading = null;
         job?.Cancel();
@@ -135,6 +156,6 @@ public sealed partial class ShellViewModel
         position = crossings = 0;
         Overview = Shell.Overview.Empty;
         Raise(nameof(ShowSample));
-        Transition(ReplayPhase.Idle);
+        Transition(watch == null ? ReplayPhase.Idle : ReplayPhase.Stopping);
     }
 }

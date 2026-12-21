@@ -132,9 +132,9 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         StartMonitor = new(StartWindow, () => CanChooseWindow && monitor != null && ProcessId > 0);
         StartSession = new(() => _ = StartDemoAsync(), () => !closed && source is IHealthDemoSource
             && Phase is ReplayPhase.Idle or ReplayPhase.Complete or ReplayPhase.Failed or ReplayPhase.Disconnected);
-        PauseSession = new(() => Transition(Phase == ReplayPhase.Playing ? ReplayPhase.Paused : ReplayPhase.Playing),
-            () => !closed && Phase is ReplayPhase.Playing or ReplayPhase.Paused);
-        StopSession = new(EndDemo, () => !closed && Phase is not ReplayPhase.Idle);
+        PauseSession = new(TogglePause, () => !closed && Phase is ReplayPhase.Playing or ReplayPhase.Paused
+            or ReplayPhase.Monitoring or ReplayPhase.LivePaused);
+        StopSession = new(EndDemo, () => !closed && Phase is not (ReplayPhase.Idle or ReplayPhase.Stopping));
         selectedSection = Navigation.Find(memory.Section);
         Profiles = ReadProfiles(profiles, out var note);
         if (memory.Profile is string remembered)

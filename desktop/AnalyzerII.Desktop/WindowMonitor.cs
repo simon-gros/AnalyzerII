@@ -39,8 +39,23 @@ internal sealed class WindowMonitor : IWindowMonitor
         }
         finally
         {
-            child.StandardInput.Close();
-            if (!child.WaitForExit(2500)) child.Kill();
+            try { child.StandardInput.Close(); }
+            finally
+            {
+                try
+                {
+                    if (!child.WaitForExit(2500))
+                    {
+                        try { child.Kill(); }
+                        catch (InvalidOperationException) when (child.HasExited) { }
+                        if (!child.WaitForExit(2500)) throw new TimeoutException();
+                    }
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    throw new CaptureRetirementException(ex);
+                }
+            }
         }
     }, stop);
 }

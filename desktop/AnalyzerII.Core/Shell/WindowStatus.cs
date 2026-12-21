@@ -2,6 +2,8 @@ using System.Globalization;
 
 namespace AnalyzerII.Core.Shell;
 
+public sealed class CaptureRetirementException(Exception inner) : Exception("Helper exit unconfirmed", inner);
+
 public interface IWindowMonitor
 {
     Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop);
@@ -42,6 +44,9 @@ public sealed partial class ShellViewModel
 {
     private readonly IWindowMonitor? monitor;
     private CancellationTokenSource? monitoring;
+    private bool retirementFailed;
+    private ulong resumeAfterNs;
+    public Task CaptureRetirement { get; private set; } = Task.CompletedTask;
     private string targetPid = "";
     private string windowDetail = "";
     public string TargetPid
@@ -50,23 +55,25 @@ public sealed partial class ShellViewModel
         set { if (CanChooseWindow && Set(ref targetPid, value)) StartMonitor.Refresh(); }
     }
     private uint ProcessId => uint.TryParse(targetPid, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0;
-    public bool CanChooseWindow => !closed && Phase is ReplayPhase.Idle or ReplayPhase.Failed or ReplayPhase.Disconnected;
+    public bool CanChooseWindow => !closed && !retirementFailed && Phase is ReplayPhase.Idle or ReplayPhase.Failed or ReplayPhase.Disconnected;
     public ShellCommand StartMonitor { get; }
 
     private void StartWindow()
     {
         ShowSample = false;
+        resumeAfterNs = 0;
         var pid = ProcessId;
         var job = monitoring = new CancellationTokenSource();
         var token = job.Token;
         windowDetail = "Waiting for WGC";
         Overview = Shell.Overview.Empty with { Banner = "WGC selected. Preview requires a region. Numeric OCR is opt-in. No recording, game connectivity checks or actions." };
         Transition(ReplayPhase.Connecting);
-        _ = ObserveAsync();
+        CaptureRetirement = ObserveAsync();
 
         async Task ObserveAsync()
         {
             WindowStatus? failure = null;
+            var exitUnconfirmed = false;
             try
             {
                 var pending = 0;
@@ -78,11 +85,12 @@ public sealed partial class ShellViewModel
                 await monitor!.RunAsync(pid, NextCrop, status =>
                 {
                     if (!status.Receiving) { failure = status; return; }
-                    if (status.Pixels != null) Interlocked.Exchange(ref pending, 1);
+                    // Keep at most one dispatcher callback, even while the UI is blocked.
+                    if (token.IsCancellationRequested || Interlocked.Exchange(ref pending, 1) != 0) return;
                     ui.Post(() =>
                     {
-                        if (status.Pixels != null) Interlocked.Exchange(ref pending, 0);
-                        if (closed || monitoring != job) return;
+                        Interlocked.Exchange(ref pending, 0);
+                        if (closed || monitoring != job || token.IsCancellationRequested) return;
                         AcceptPreview(status);
                         if (windowDetail == status.Detail) return;
                         windowDetail = status.Detail;
@@ -91,16 +99,31 @@ public sealed partial class ShellViewModel
                     });
                 }, token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (CaptureRetirementException) { exitUnconfirmed = true; }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 System.Diagnostics.Trace.TraceError("Window monitor stopped: {0}", ex.GetType().Name);
             }
             ui.Post(() =>
             {
-                if (closed || monitoring != job) return;
-                monitoring = null;
                 job.Dispose();
+                if (monitoring != job) return;
+                monitoring = null;
+                if (closed) return;
+                if (exitUnconfirmed)
+                {
+                    retirementFailed = true;
+                    windowDetail = "Helper exit unconfirmed - capture disabled";
+                    Overview = Shell.Overview.Empty with { Banner = windowDetail };
+                    Transition(ReplayPhase.Disconnected);
+                    return;
+                }
+                if (token.IsCancellationRequested)
+                {
+                    Transition(ReplayPhase.Idle);
+                    return;
+                }
                 windowDetail = (failure ?? WindowStatus.Parse(null)).Detail;
                 Overview = Shell.Overview.Empty with { Banner = "Capture stopped. Check the target window and start again." };
                 Transition(ReplayPhase.Disconnected);

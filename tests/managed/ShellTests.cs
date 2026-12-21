@@ -338,22 +338,52 @@ internal static class ShellTests
         Check(live.Preview == null && monitor.Crop() == null, "navigation revokes preview");
         live.SelectedSection = Navigation.Find("overview");
         live.RevealRegion("0", "0", "1", "1");
+        var beforePause = monitor.Crop()!;
+        var cachedShot = new WindowStatus(true, "cached") { Width = 800, Height = 600, Crop = beforePause,
+            Pixels = [1, 2, 3, 4], CaptureNs = NumericPreview.NowNs, Identity = new(Guid.NewGuid(), 101) };
+        monitor.Report(cachedShot);
+        live.PauseSession.Execute(null); ui.Take()();
+        Check(live.Phase == ReplayPhase.LivePaused && live.PauseLabel == "Resume" && !live.CanExport
+            && !live.CanPreview && live.Preview == null && monitor.Crop() == null && !live.StartSession.CanExecute(null), "pause revokes live grant and ignores queued crop");
+        live.RevealRegion("0", "0", "1", "1");
+        Check(monitor.Crop() == null && !monitor.Stop.IsCancellationRequested, "pause keeps pin but blocks authorization");
+        live.PauseSession.Execute(null);
+        Check(live.Phase == ReplayPhase.Monitoring && live.CanPreview && monitor.Crop() == null, "resume starts masked");
+        live.RevealRegion("0", "0", "1", "1");
+        var afterPause = monitor.Crop()!;
+        monitor.Report(cachedShot with { Crop = afterPause }); ui.Take()();
+        Check(live.Preview == null, "cached pre-resume timestamp rejected under new grant");
+        monitor.Report(cachedShot with { Crop = afterPause, CaptureNs = NumericPreview.NowNs + 1, Identity = new(cachedShot.Identity!.Value.Generation, 102) }); ui.Take()();
+        Check(live.Preview?.Crop == afterPause, "fresh post-resume crop accepted");
         monitor.Report(WindowStatus.Parse("v1 frame 801 600")); ui.Take()();
         Check(live.Preview == null && monitor.Crop() == null, "resize revokes old coordinates");
+        live.PauseSession.Execute(null);
         monitor.Report(WindowStatus.Parse("v1 lost")); monitor.Done.SetResult(); ui.Take()();
         Check(live.Phase == ReplayPhase.Disconnected && live.SessionDetail.Contains("closed") && live.StartMonitor.CanExecute(null), "explicit restart after loss");
         live.StartMonitor.Execute(null);
         monitor.Report(WindowStatus.Parse("v1 frame 800 600"));
         live.StopSession.Execute(null);
         var previous = monitor.Done;
-        Check(monitor.Stop.IsCancellationRequested && live.Phase == ReplayPhase.Idle, "stop cancels monitor");
-        live.StartMonitor.Execute(null); previous.SetResult(); ui.Take()(); ui.Take()();
+        Check(monitor.Stop.IsCancellationRequested && live.Phase == ReplayPhase.Stopping && !live.StopSession.CanExecute(null), "stop drains monitor");
+        live.StartMonitor.Execute(null);
+        Check(previous == monitor.Done && !live.StartMonitor.CanExecute(null) && !live.CaptureRetirement.IsCompleted, "cannot overlap workers");
+        previous.SetResult(); ui.Take()(); ui.Take()();
+        Check(live.Phase == ReplayPhase.Idle && live.StartMonitor.CanExecute(null), "restart enabled after retirement");
+        live.StartMonitor.Execute(null);
         Check(live.Phase == ReplayPhase.Connecting, "late frame and exit ignored");
         monitor.Report(WindowStatus.Parse("v1 ambiguous")); monitor.Done.SetResult(); ui.Take()();
         Check(live.SessionDetail.Contains("Multiple"), "ambiguous selection rejected");
         live.StartMonitor.Execute(null); live.Dispose();
         Check(monitor.Stop.IsCancellationRequested && !live.StartMonitor.CanExecute(null), "shutdown cancels monitor");
         monitor.Done.SetCanceled(monitor.Stop);
+        Check(live.CaptureRetirement.Wait(4000), "shutdown awaits canceled worker"); ui.Take()();
+        using var blocked = new ShellViewModel(windows, provider, ui, new NoShellMemory(), new Profiles(), monitor);
+        blocked.TargetPid = "4321";
+        blocked.StartMonitor.Execute(null); blocked.StopSession.Execute(null);
+        monitor.Done.SetException(new CaptureRetirementException(new TimeoutException())); ui.Take()();
+        Check(blocked.Phase == ReplayPhase.Disconnected && !blocked.StartMonitor.CanExecute(null), "unconfirmed helper exit blocks replacement");
+        blocked.StopSession.Execute(null);
+        Check(!blocked.StartMonitor.CanExecute(null), "idle cannot bypass unconfirmed exit");
         return count;
     }
 }

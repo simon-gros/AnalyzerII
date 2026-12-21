@@ -65,7 +65,15 @@ internal sealed class WindowsAlerts : IAlertSink
             using var key = Registry.CurrentUser.OpenSubKey(Key);
             if (key?.GetValue("DisplayName") as string != Name) return AlertResult.NotRegistered;
             var notifier = ToastNotificationManager.CreateToastNotifier(AppId);
-            if (notifier.Setting != NotificationSetting.Enabled) return AlertResult.Disabled;
+            try
+            {
+                if (notifier.Setting != NotificationSetting.Enabled) return AlertResult.Disabled;
+            }
+            catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490))
+            {
+                // A newly registered unpackaged sender may not have a settings row until
+                // its first Show. Windows still enforces notification policy at submission.
+            }
             var toast = Build(text, sound, high);
             stop.ThrowIfCancellationRequested();
             notifier.Show(toast);

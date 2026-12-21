@@ -210,3 +210,8 @@ Append a short entry with date, task ID, commit/branch, implementation status an
 - Confirmed live rises route after Activity publication to a bounded Windows sink. Saved xpRise policy defaults off/silent; sound, priority, cooldown and temporary mute independent of recording. Explicit per-user registration and silent test controls. Desktop targets net11.0-windows10.0.19041.0 for Windows SDK APIs.
 - scripts/check.ps1 -Only managed,desktop and full Release exited 0 (8/8, 149 shell and 65 preference checks). Fake delivery covered mute, throttling, failure, cancellation, no backlog and non-live exclusion. Local dotnet run --project build/toast-dry -c Release exited 0: native WinRT objects, escaped text, expiration and four priority/audio combinations. No registration or Show call.
 - Pending explicit permission for actual registration and test toast, Win+N/DND verification, packaged identity/icon/activation, and positive live rise. No claim of OS delivery or complete P11 acceptance.
+
+## P11.01 - first Windows delivery (2026-12-21)
+
+- Authorized per-user registration succeeded. Before first Show, ToastNotifier.Setting returned HRESULT 0x80070490. Handle only that missing settings row; explicit disabled settings still stop delivery. Windows retains final policy control.
+- Local build/toast-once Release probe called the desktop test action. Windows history for AnalyzerII.Desktop went from zero to one matching silent test (text and silent audio attribute verified). No additional submissions. Full scripts/check.ps1 Release exited 0 (8/8). Banner visibility, DND behavior, packaged activation and a live XP transition remain unverified.

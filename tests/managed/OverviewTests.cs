@@ -36,6 +36,19 @@ internal static class OverviewTests
             && unknown.Tiles[0].AutomationName.Contains("no data"), "unknown fill distinct from zero usable frames");
         Check(Overview.LiveBar("test", 1, 1, 1, 0).Tiles[0].Value == "0.01%", "one basis point preserved");
 
+        Check(empty.Watch == null && waiting.Watch is { Fill: null, Rises: null } && partial.Watch is { Fill: 3914, Unknown: 1 },
+            "watch distinguishes generic fill, missing readings and no watch");
+        var expired = Overview.LiveBar("xp.fill", null, 2, 3, null, expired: true, rises: 1);
+        Check(expired.Watch is { Fill: null, State: "Frame expired", Rises: 1, Analyzed: 3, Unknown: 1 },
+            "expiry hides gauge without inventing unknown frames or discarding history");
+        var generation = Guid.NewGuid();
+        BarObservation Point(ulong id, ushort bp) => new("xp.fill", new(generation, id), id * 500_000_000, bp, false);
+        var entry = new TimelineEntry(1, "Rise", new(Point(2, 916), Point(3, 916), Point(4, 1008), Point(5, 1008)), 65_000_000_000);
+        Check(entry.TimeLabel == "1:05" && entry.HasEvidence && entry.EvidenceTitle == "Normal XP evidence"
+            && entry.Evidence!.Split(Environment.NewLine).Length == 4 && entry.Evidence.StartsWith("+0 ms  |  9.16%  |  #2")
+            && entry.Evidence.EndsWith("+1500 ms  |  10.08%  |  #5"), "relative time and all four measured positions");
+        Check(new TimelineEntry(5, "Sample") is { HasEvidence: false, TimeLabel: "5 min", Evidence: null }, "no synthetic rise evidence");
+
         // Sample: every value labelled, deterministic, same cards as empty.
         var sample = Overview.Sample();
         Check(sample.IsSample && sample.Banner.StartsWith("SAMPLE DATA") && sample.Banner.Contains("Nothing here was observed"), "sample banner");

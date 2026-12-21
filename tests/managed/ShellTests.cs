@@ -376,6 +376,8 @@ internal static class ShellTests
                 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 128
                 && live.Overview.Timeline[^1].Rise?.Confirmed.Source.FrameId == 114,
                 "unknown clears current fill but retains only eight newest confirmed rises");
+            Check(live.Overview.Watch is { Fill: null, Rises: 10, Analyzed: 29, Unknown: 2 }
+                && live.Overview.Timeline[0].EvidenceTitle == "Rested XP evidence", "total survives eight-row limit and unknown frames");
             Check(alerts.Calls.Count == 1 && alerts.Calls[0] == (2500, 2656, alerts.XpPolicy)
                 && live.AlertStatus.Contains("Activity"), "failed delivery preserves activity, forwards sound/priority and throttles attempts");
             alerts.XpPolicy = new(true, false, false, 0);
@@ -395,7 +397,7 @@ internal static class ShellTests
         }
         finally { SynchronizationContext.SetSynchronizationContext(priorContext); }
         live.HidePreview();
-        Check(live.Overview.Timeline.Length == 0, "watch cancellation clears private activity");
+        Check(live.Overview.Timeline.Length == 0 && live.Overview.Watch == null, "watch cancellation clears private activity and summary");
         Review(privateDoc);
         monitor.Report(WindowStatus.Parse("v1 frame 800 600")); ui.Take()();
         Check(monitor.Crop() == null, "resize revokes strip");

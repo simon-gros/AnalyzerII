@@ -215,3 +215,8 @@ Append a short entry with date, task ID, commit/branch, implementation status an
 
 - Authorized per-user registration succeeded. Before first Show, ToastNotifier.Setting returned HRESULT 0x80070490. Handle only that missing settings row; explicit disabled settings still stop delivery. Windows retains final policy control.
 - Local build/toast-once Release probe called the desktop test action. Windows history for AnalyzerII.Desktop went from zero to one matching silent test (text and silent audio attribute verified). No additional submissions. Full scripts/check.ps1 Release exited 0 (8/8). Banner visibility, DND behavior, packaged activation and a live XP transition remain unverified.
+
+## P08.09 / A2 - embedded live watch and evidence (2026-12-21)
+
+- Overview swaps the empty rates chart for live fill, analyzed/unknown counts and a watch-wide XP rise count. Each of the latest eight rises expands to mode, relative times, positions and frame IDs. No additional capture, timer, recording or notification.
+- scripts/check.ps1 -Only managed,desktop and full Release exited 0 (8/8, 150 shell, 48 Overview). Local dotnet run --project build/watch-probe -c Release exited 0: offscreen WPF sample, valid, unknown and cleared bindings plus expanded four-reading layout. Synthetic evidence only; no matching game process or window. Positive live confirmation and real gameplay UI verification remain pending.

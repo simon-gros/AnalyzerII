@@ -57,10 +57,31 @@ public sealed record RateChart(int Span, RateSeries[] Series, double StepSeconds
     }
 }
 
-public sealed record TimelineEntry(int Minute, string Text, XpBarRise? Rise = null);
+public sealed record TimelineEntry(int Minute, string Text, XpBarRise? Rise = null, ulong? ElapsedNs = null)
+{
+    public string TimeLabel => ElapsedNs is ulong ns
+        ? FormattableString.Invariant($"{ns / 60_000_000_000UL}:{ns / 1_000_000_000UL % 60:00}")
+        : $"{Minute} min";
+
+    public bool HasEvidence => Rise != null;
+    public string? Evidence => Rise is not { } rise ? null : string.Join(Environment.NewLine,
+        new[] { rise.Baseline, rise.Before, rise.After, rise.Confirmed }.Select(p =>
+            FormattableString.Invariant($"+{(p.CaptureNs - rise.Baseline.CaptureNs) / 1_000_000UL} ms  |  {p.BasisPoints / 100m:0.00}%  |  #{p.Source.FrameId}")));
+    public string EvidenceTitle => Rise?.Confirmed.Rested == true ? "Rested XP evidence" : "Normal XP evidence";
+}
+
+public sealed record WatchSummary(ushort? Fill, string State, long Analyzed, long Unknown, long? Rises)
+{
+    public string Quality => Analyzed == 0 ? "Waiting for the first observation."
+        : FormattableString.Invariant($"{Analyzed - Unknown} usable   /   {Unknown} unknown   /   {Analyzed} analyzed");
+    public string Activity => Rises is long n ? $"Confirmed bar rises this watch: {n}" : "Position only";
+    public string Explanation => Rises == null ? "This bar does not report XP or health amounts."
+        : "Two matching readings at each position, in one XP mode. A rise measures bar movement, not XP earned. Activity shows the latest eight.";
+}
 
 public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTile[] Tiles, RateChart? Chart, TimelineEntry[] Timeline)
 {
+    public WatchSummary? Watch { get; init; }
     public bool IsSample => Mode == Provenance.Sample;
 }
 
@@ -68,7 +89,7 @@ public static class Overview
 {
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
-        ulong? ageAtPublishMs, bool expired = false, bool? rested = null)
+        ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
@@ -81,7 +102,10 @@ public static class Overview
                 new("bar-fill", "Bar fill", fill, fill == null ? state : mode, Provenance.Live, "P08.09"),
                 new("quality", "Reading coverage", coverage, "Usable / analyzed", Provenance.Live, "P08.09"),
                 new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09")
-            ], null, []);
+            ], null, [])
+        {
+            Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises)
+        };
     }
 
     // Id, title, delivering phase, detail shown when there is no data.

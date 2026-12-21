@@ -14,6 +14,7 @@
         <KeyBinding Gesture="Escape" Command="{Binding Cancel}"/>
     </Window.InputBindings>
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="ShowWhenTrue"/>
         <local:LiveBitmap x:Key="LiveBitmap"/>
         <local:CardColumns x:Key="Columns"/>
         <local:SectionIs x:Key="Page"/>
@@ -230,12 +231,46 @@
                     <Grid Margin="0,6,0,0">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*" MinWidth="230"/></Grid.ColumnDefinitions>
                         <Border Style="{StaticResource Ui.Card}" Margin="0,0,6,0">
-                            <StackPanel>
-                                <TextBlock Text="Earnings and drops per hour" FontWeight="SemiBold" FontSize="16"/>
-                                <TextBlock Text="Each series has its own scale; lines are not comparable in height. Gaps are periods without valid observations."
-                                           Style="{StaticResource Ui.Caption}" FontSize="12.5" Margin="0,2,0,10"/>
-                                <local:RateChartView x:Name="RateChart" Chart="{Binding Overview.Chart}" Height="300"/>
-                            </StackPanel>
+                            <Grid>
+                                <StackPanel x:Name="WatchPanel" DataContext="{Binding Overview.Watch}">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Live watch" FontSize="16" FontWeight="SemiBold"/>
+                                    <TextBlock Text="{Binding State}" TextWrapping="Wrap" FontSize="20" Margin="0,10,0,6"/>
+                                    <ProgressBar x:Name="WatchFill" Maximum="10000" Value="{Binding Fill, Mode=OneWay, TargetNullValue=0}" Height="12"
+                                                 Foreground="{DynamicResource Ui.Accent}" AutomationProperties.Name="{Binding State}">
+                                        <ProgressBar.Style>
+                                            <Style TargetType="ProgressBar">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Fill}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ProgressBar.Style>
+                                    </ProgressBar>
+                                    <TextBlock Text="{Binding Quality}" TextWrapping="Wrap" Margin="0,12,0,6"/>
+                                    <TextBlock Text="{Binding Activity}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Style="{StaticResource Ui.Caption}" Margin="0,6,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Overview.Watch}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Earnings and drops per hour" FontWeight="SemiBold" FontSize="16"/>
+                                    <TextBlock Text="Each series has its own scale; lines are not comparable in height. Gaps are periods without valid observations."
+                                               Style="{StaticResource Ui.Caption}" FontSize="12.5" Margin="0,2,0,10"/>
+                                    <local:RateChartView x:Name="RateChart" Chart="{Binding Overview.Chart}" Height="300"/>
+                                </StackPanel>
+                            </Grid>
                         </Border>
                         <Border Grid.Column="1" Style="{StaticResource Ui.Card}" Margin="6,0,0,0">
                             <DockPanel>
@@ -254,8 +289,14 @@
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <DockPanel Margin="0,0,0,9">
-                                                <TextBlock DockPanel.Dock="Left" Width="46" Text="{Binding Minute, StringFormat={}{0} min}" Foreground="{DynamicResource Ui.Muted}"/>
-                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                                <TextBlock DockPanel.Dock="Left" MinWidth="46" Margin="0,0,4,0" Text="{Binding TimeLabel}" Foreground="{DynamicResource Ui.Muted}"/>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap"/>
+                                                    <Expander Header="{Binding EvidenceTitle}" Foreground="{DynamicResource Ui.Ink}"
+                                                              Visibility="{Binding HasEvidence, Converter={StaticResource ShowWhenTrue}}">
+                                                        <TextBlock Text="{Binding Evidence}" TextWrapping="Wrap" Style="{StaticResource Ui.Caption}"/>
+                                                    </Expander>
+                                                </StackPanel>
                                             </DockPanel>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>

@@ -16,6 +16,7 @@ public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, B
 public sealed class BarReader
 {
     public string Detector { get; }
+    internal bool TracksXp { get; }
     private readonly byte[] request;
     private readonly LiveCrop crop;
     internal LiveCrop Strip => crop;
@@ -51,9 +52,10 @@ public sealed class BarReader
             ? new(points[0], points[1], points[2], points[3]) : null;
     }
 
-    private BarReader(string detector, LiveCrop crop, Guid? generation, byte[] request, uint staleMs)
+    private BarReader(string detector, LiveCrop crop, Guid? generation, byte[] request, uint staleMs, bool tracksXp)
     {
         Detector = detector;
+        TracksXp = tracksXp;
         this.crop = crop;
         this.generation = generation;
         this.request = request;
@@ -82,7 +84,8 @@ public sealed class BarReader
             {
                 profile = profile.GetRawText(), detector, target = layout.Target, r.X, r.Y, r.Width, r.Height
             }, JsonSerializerOptions.Web);
-            return new(detector, strip, source, request, d.GetProperty("staleAfterMs").GetUInt32());
+            return new(detector, strip, source, request, d.GetProperty("staleAfterMs").GetUInt32(),
+                d.GetProperty("fill").TryGetProperty("normalXp", out _));
         }
         return null;
     }
@@ -163,9 +166,11 @@ public sealed partial class ShellViewModel
         bar = reader;
         barAccepted = barAnalyzed = 0;
         firstBarNs = null;
-        Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null);
+        confirmedRises = reader.TracksXp ? 0 : null;
+        Overview = Shell.Overview.LiveBar(reader.Detector, null, 0, 0, null, rises: confirmedRises);
         ReadingNote = "Bar: unknown - waiting for a fresh strip.";
     }
+    private long? confirmedRises;
     private ulong? firstBarNs;
     private long barAccepted, barAnalyzed;
     private bool barBusy;
@@ -247,7 +252,7 @@ public sealed partial class ShellViewModel
             {
                 reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs)
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises)
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
@@ -258,11 +263,13 @@ public sealed partial class ShellViewModel
             var rise = reader.Publish(CurrentBar);
             if (rise != null)
             {
-                var minute = (int)((image.CaptureNs - firstBarNs.Value) / 60_000_000_000UL);
+                confirmedRises++;
+                var elapsed = image.CaptureNs - firstBarNs.Value;
+                var minute = (int)(elapsed / 60_000_000_000UL);
                 var text = FormattableString.Invariant($"XP bar rose: {rise.Before.BasisPoints / 100m:0.00}% to {value / 100m:0.00}%");
-                timeline = [new(minute, text, rise), .. timeline.Take(7)];
+                timeline = [new(minute, text, rise, elapsed), .. timeline.Take(7)];
             }
-            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested)
+            Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises)
                 with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
@@ -287,7 +294,7 @@ public sealed partial class ShellViewModel
             {
                 reader.BreakContinuity();
                 CurrentBar = null;
-                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true)
+                Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises)
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }

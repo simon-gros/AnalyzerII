@@ -154,7 +154,9 @@ Watch bar shows live geometric fill, usable readings / distinct analyzed frames 
 
 ### XP bar activity
 
-For dual-color XP watches, Overview Activity shows the eight latest confirmed bar rises, newest first. Minutes run from the first analyzed frame. A rise requires two matching fresh positions, then two matching higher positions in the same mode. Unknown evidence, expired intervals and dropped analysis interrupt confirmation; repeated surfaces cannot confirm it. A drop, a mode change or one isolated high reading never establishes a rise. Rapid changes without stable pairs may be missed intentionally. Activity is historical even if current fill expires; stopping or pausing clears it. Positions are not XP awards, character totals or level changes.
+During a watch the Live watch panel replaces the earnings chart. Missing or expired evidence hides the gauge rather than displaying zero. The usable and unknown counts refer to distinct analyzed frames. The confirmed rise count covers the whole current XP watch, not just the visible rows; it is not shown for generic tracks.
+
+For dual-color XP watches, Overview Activity shows the eight latest confirmed bar rises, newest first. Live timestamps are minutes:seconds from the first analyzed frame. Expand an entry to inspect the XP mode and four positions with capture offsets from the first supporting observation and source frame numbers. No pixel history is needed. A rise requires two matching fresh positions, then two matching higher positions in the same mode. Unknown evidence, expired intervals and dropped analysis interrupt confirmation; repeated surfaces cannot confirm it. A drop, a mode change or one isolated high reading never establishes a rise. Rapid changes without stable pairs may be missed intentionally. Activity is historical even if current fill expires; stopping or pausing clears it. Positions are not XP awards, character totals or level changes.
 
 ### Optional Windows alerts
 

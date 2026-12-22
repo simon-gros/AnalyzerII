@@ -419,10 +419,16 @@ internal static class ShellTests
             Feed(26); Feed(26); Feed(27); Feed(27);
             Check(alerts.Calls.Count == 1 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 133,
                 "muting keeps new events in Activity");
+            // Audit #4: 42.2%, 40.6%, 40.6%, 42.2%, 42.2% is a rebound to the credited high, not XP.
+            var risesBefore = live.Overview.Watch?.Rises;
+            Feed(26); Feed(26); Feed(27); Feed(27);
+            Check(live.Overview.Watch?.Rises == risesBefore && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 133
+                && live.SessionLedger.Summary(AnalyzerII.Core.Ledger.LedgerSignal.XpBarBasisPoints).Rejected == 0,
+                "a rebound adds no rise row, count or alert decision");
             live.MuteAlerts = false;
             alerts.Pending = new();
             Feed(28); Feed(28); Feed(29); Feed(29);
-            Check(alerts.Calls.Count == 2 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 137,
+            Check(alerts.Calls.Count == 2 && live.Overview.Timeline[0].Rise?.Confirmed.Source.FrameId == 141,
                 "busy sink never queues or delays subsequent events");
             live.HidePreview();
             Check(alerts.Stop.IsCancellationRequested, "revoking the watch cancels pending delivery");

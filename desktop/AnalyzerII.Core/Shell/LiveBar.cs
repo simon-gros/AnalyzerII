@@ -121,29 +121,34 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         Release();
     }
 
-    public void Add(XpBarRise rise)
+    /// <summary>The single decision whether a qualified rise adds new progress. False: held during an
+    /// unconfirmed drop (credited later, never announced) or no gain above the credited high.</summary>
+    public bool Add(XpBarRise rise)
     {
-        if (drop != null) { held.Add(rise); return; }
-        Credit(rise);
+        if (drop != null) { held.Add(rise); return false; }
+        return Credit(rise);
     }
 
     private void Release()
     {
-        foreach (var rise in held) Credit(rise);
+        foreach (var rise in held) _ = Credit(rise);
         held.Clear();
     }
 
-    private void Credit(XpBarRise rise)
+    private bool Credit(XpBarRise rise)
     {
         var from = Math.Max(rise.Before.BasisPoints, high);
+        var credited = false;
         if (rise.Confirmed.BasisPoints > from && Record(rise.Confirmed, LedgerKind.Gain, rise.Confirmed.BasisPoints - from))
         {
+            credited = true;
             var gain = new TimedGain(rise.Confirmed.CaptureNs, (ulong)(rise.Confirmed.BasisPoints - from));
             var at = gains.Count;
             while (at > 0 && gains[at - 1].AtNs > gain.AtNs) at--;
             gains.Insert(at, gain);
         }
         high = Math.Max(high, rise.Confirmed.BasisPoints);
+        return credited;
     }
 
     private void Cover(ulong start, ulong end)
@@ -235,6 +240,8 @@ public sealed class BarReader : IDisposable
     // Dispatcher only: don't qualify speculative, superseded or duplicate worker results.
     private readonly Queue<BarObservation> recent = new(4);
     internal BarPaceTracker? Pace { get; private set; }
+    /// Qualified geometric rises that added no new progress (rebounds, held during a pending drop).
+    internal int UncreditedRises { get; private set; }
     /// Record this watch in the session ledger under a new source. Call before the first sample.
     internal void UseLedger(ObservedLedger ledger)
     {
@@ -251,7 +258,9 @@ public sealed class BarReader : IDisposable
         var points = recent.ToArray();
         if (Qualify(ProfileResolver.AbiVersion, Array.ConvertAll(points, p => new Position(p)), lifetimeNs) != 0) return null;
         var rise = new XpBarRise(points[0], points[1], points[2], points[3]);
-        Pace?.Add(rise);
+        // Ledger, Activity, counter and alerts share one decision (audit 2026-12-22 #4): a rebound to
+        // an already credited position is kept as a raw diagnostic only.
+        if (Pace != null && !Pace.Add(rise)) { UncreditedRises++; return null; }
         return rise;
     }
 

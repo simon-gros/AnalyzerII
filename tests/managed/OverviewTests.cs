@@ -145,14 +145,14 @@ internal static class OverviewTests
         flicker.Observe(At(5500, 3900)); flicker.Observe(At(6000, 3900));
         Check(flicker.Current(3900).Checking, "two low frames are still pending");
         flicker.Observe(At(6500, 4000)); flicker.Observe(At(7000, 4000));
-        flicker.Add(new(At(5500, 3900), At(6000, 3900), At(6500, 4000), At(7000, 4000)));
+        Check(!flicker.Add(new(At(5500, 3900), At(6000, 3900), At(6500, 4000), At(7000, 4000))), "a rebound rise adds no progress");
         Check(flicker.Current(4000) is { Checking: false, ActiveNs: 6_000_000_000, BasisPointsPerHour: var fr } && fr == 100 * 3600.0 / 6
             && before.ActiveNs == 4_000_000_000
             && flicker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, flicker.Source) is { Events: 1, Total: 100, Baselines: 0 },
             "isolated drop cancelled: baseline and time kept, rebound credits nothing");
         // A rise that only re-covers already credited ground adds only the new part.
         flicker.Observe(At(7500, 3950)); flicker.Observe(At(8000, 3950)); flicker.Observe(At(8500, 4050)); flicker.Observe(At(9000, 4050));
-        flicker.Add(new(At(7500, 3950), At(8000, 3950), At(8500, 4050), At(9000, 4050)));
+        Check(flicker.Add(new(At(7500, 3950), At(8000, 3950), At(8500, 4050), At(9000, 4050))), "a rise past the high adds progress");
         Check(flicker.Ledger.Summary(LedgerSignal.XpBarBasisPoints, flicker.Source).Total == 150, "partial rebound credits only above the high mark");
         // A further fall restarts the evidence; the confirmed level is the last fall.
         var falls = new BarPaceTracker(1_000_000_000, 0);

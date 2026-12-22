@@ -43,7 +43,8 @@ internal static class OverviewTests
         var expired = Overview.LiveBar("xp.fill", null, 2, 3, null, expired: true, rises: 1);
         Check(expired.Watch is { Fill: null, State: "Frame expired", Rises: 1, Analyzed: 3, Unknown: 1 },
             "expiry hides gauge without inventing unknown frames or discarding history");
-        Check(waiting.Tiles.Length == 3 && expired.Tiles.Length == 5 && expired.Tiles[3] is { Id: "level-pace", Value: null }
+        Check(waiting.Tiles.Length == 3 && expired.Tiles.Length == 6 && expired.Tiles[3] is { Id: "level-pace", Value: null }
+            && expired.Tiles[5] is { Id: "recent-pace", Title: "Recent pace (60 s)", Value: null, Detail: "Needs 10 s of readings in the last 60 s" }
             && expired.Tiles[4] is { Id: "time-to-level", Value: null, Detail: "Needs a pace" }, "pace tiles only for XP watches, unknown until warm-up");
         var paced = Overview.LiveBar("xp.fill", 6000, 3, 3, 400, rested: false, rises: 1, pace: new(1000, 14400, 1_830_000_000_000));
         Check(paced.Tiles[3] is { Value: "10.00% / h", Detail: "Confirmed bar rises per active hour | 30:30 active" }
@@ -169,6 +170,41 @@ internal static class OverviewTests
         defaults.Add(new(At(1, 6611), At(2, 6611), At(3, 6998), At(4, 6998)));
         Check(defaults.Current(6998) is { BasisPointsPerHour: null, EtaSeconds: null } && BarPaceTracker.DefaultWarmupNs == 300_000_000_000,
             "one live-sized step in 19 s does not become a pace");
+        // P16.03 rolling pace: 60 s window, 10 s covered warm-up, active vs elapsed denominators, level scope.
+        const ulong Sec = 1_000_000_000;
+        var recent = new BarPaceTracker(1_000_000_000, 0);
+        for (ulong t = 1000; t <= 10500; t += 500) recent.Observe(At(t, 4000));
+        Check(recent.Recent(10_500 * 1_000_000UL) is { ActivePerHour: null, CoveredNs: 0, Checking: false }, "under 10 s covered: no recent pace");
+        for (ulong t = 11000; t <= 30000; t += 500) recent.Observe(At(t, 4000));
+        recent.Observe(At(30500, 4100)); recent.Observe(At(31000, 4100));
+        recent.Add(new(At(29500, 4000), At(30000, 4000), At(30500, 4100), At(31000, 4100)));
+        Check(recent.Recent(31 * Sec) is { ActivePerHour: 12000, ElapsedPerHour: 12000, CoveredNs: 30 * Sec },
+            "window clamped to the watch start: 1% in 30 s");
+        recent.Break();
+        for (ulong t = 41000; t <= 71000; t += 500) recent.Observe(At(t, 4100));
+        Check(recent.Recent(71 * Sec) is { ActivePerHour: 7200, ElapsedPerHour: 6000, CoveredNs: 50 * Sec },
+            "a 10 s gap lowers covered time, not the gain; elapsed rate counts the gap");
+        Check(recent.Recent(92 * Sec) is { ActivePerHour: 0, CoveredNs: 30 * Sec } && recent.Recent(200 * Sec).ActivePerHour == null,
+            "the gain leaves the window; coverage older than the window is unavailable, never an old rate");
+        Check(recent.Recent(71 * Sec, 15 * 60 * Sec) is { ActivePerHour: 6000, WindowNs: 900 * Sec }
+            && recent.Recent(71 * Sec, ulong.MaxValue).WindowNs == BarPaceTracker.MaxRollingWindowNs, "window is selectable up to 15 min");
+        recent.Observe(At(71500, 200));
+        Check(recent.Recent(72 * Sec) is { Checking: true, ActivePerHour: null }, "a pending lower reading pauses the recent pace");
+        recent.Observe(At(72000, 200)); recent.Observe(At(72500, 200));
+        Check(recent.LastRollover is ({ BasisPoints: 4100 }, { BasisPoints: 200, CaptureNs: 71_500_000_000 })
+            && recent.Recent(72_500_000_000).ActivePerHour == null, "confirmed restart scopes the window to the new level");
+        for (ulong t = 73000; t <= 82000; t += 500) recent.Observe(At(t, 200));
+        Check(recent.Recent(82 * Sec) is { ActivePerHour: 0, CoveredNs: 10_500_000_000 }, "the old level's gain is never in the new level's rate");
+        Check(recent.Ledger.Summary(LedgerSignal.XpBarBasisPoints, recent.Source) is { Total: 100, Baselines: 1 }, "ledger keeps the total");
+        var recentTile = Overview.RecentTile(new(7200, 6000, 50 * Sec, 60 * Sec));
+        Check(recentTile is { Value: "72.00% / h", Detail: "Per active hour, 50 s covered | 60.00% / h counting gaps", Source: Provenance.Live }
+            && Overview.RecentTile(new(null, null, 0, 900 * Sec)) is { Title: "Recent pace (15 min)", Value: null }
+            && Overview.RecentTile(new(null, null, 0, 60 * Sec, true)).Detail == "Paused: checking a lower reading", "recent pace tile labels both denominators");
+        var full2 = new BarPaceTracker(1_000_000_000, 0, new ObservedLedger(1));
+        for (ulong t = 1000; t <= 20000; t += 500) full2.Observe(At(t, 4000));
+        full2.Break(); full2.Observe(At(21000, 4000)); full2.Observe(At(21500, 4000)); full2.Break();
+        Check(full2.Ledger.Overflowed && full2.Recent(21 * Sec).ActivePerHour == null, "incomplete ledger never reports a recent pace");
+
         var generation = Guid.NewGuid();
         BarObservation Point(ulong id, ushort bp) => new("xp.fill", new(generation, id), id * 500_000_000, bp, false);
         var entry = new TimelineEntry(1, "Rise", new(Point(2, 916), Point(3, 916), Point(4, 1008), Point(5, 1008)), 65_000_000_000);

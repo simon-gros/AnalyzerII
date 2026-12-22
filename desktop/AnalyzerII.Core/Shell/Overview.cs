@@ -105,7 +105,7 @@ public static class Overview
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
         ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null, BarPace? pace = null,
-        OverviewTile? xp = null)
+        OverviewTile? xp = null, RollingPace? recent = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
@@ -119,7 +119,8 @@ public static class Overview
                 new("quality", "Reading coverage", coverage, "Usable / analyzed", Provenance.Live, "P08.09"),
                 new("capture-age", "Capture age", age, "At last publication", Provenance.Live, "P08.09"),
                 .. rises == null ? [] : PaceTiles(pace),
-                .. rises == null || xp == null ? [] : new[] { xp }
+                .. rises == null || xp == null ? [] : new[] { xp },
+                .. rises == null ? [] : new[] { RecentTile(recent) }
             ], null, [])
         {
             Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises)
@@ -152,6 +153,19 @@ public static class Overview
             new("time-to-level", "Time to level", eta, eta != null ? "Estimate at this watch's pace"
                 : rate == null ? "Needs a pace" : pace?.BasisPointsPerHour == 0 ? "No confirmed movement yet" : "Needs a fresh position", Provenance.Live, "P16"),
         ];
+    }
+
+    /// P16.03 rolling pace. The value is per covered hour; the detail adds the elapsed-time rate, gaps included.
+    public static OverviewTile RecentTile(RollingPace? recent)
+    {
+        var window = recent is { WindowNs: var w } ? w / 1_000_000_000UL : BarPaceTracker.DefaultRollingWindowNs / 1_000_000_000UL;
+        var title = window % 60 == 0 && window >= 120 ? $"Recent pace ({window / 60} min)" : $"Recent pace ({window} s)";
+        if (recent is not { ActivePerHour: double active, ElapsedPerHour: double elapsed })
+            return new("recent-pace", title, null, recent?.Checking == true ? "Paused: checking a lower reading"
+                : $"Needs {BarPaceTracker.RollingWarmupNs / 1_000_000_000UL} s of readings in the last {window} s", Provenance.Live, "P16.03");
+        var covered = recent.CoveredNs / 1_000_000_000UL;
+        return new("recent-pace", title, FormattableString.Invariant($"{active / 100:0.00}% / h"),
+            FormattableString.Invariant($"Per active hour, {covered} s covered | {elapsed / 100:0.00}% / h counting gaps"), Provenance.Live, "P16.03");
     }
 
     private static string Duration(double seconds) => seconds switch

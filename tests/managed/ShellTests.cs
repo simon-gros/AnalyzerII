@@ -391,6 +391,10 @@ internal static class ShellTests
             Feed(17);
             Check(live.EnteredLevel == "" && live.Overview.Tiles.Single(t => t.Id == "xp-reference").Detail.Contains("Enter the new level"),
                 "confirmed restart clears the entered level instead of guessing the next one");
+            Check(live.Overview.Timeline is [{ Text: "XP bar restarted: 75.00% to 25.00% (level-up or reset). Pace restarts.", Rise: null, HasEvidence: false }, { Rise: not null }]
+                && live.Overview.Watch?.Rises == 1, "confirmed restart is recorded in Activity, not counted as a rise");
+            Check(live.Overview.Tiles.Single(t => t.Id == "recent-pace") is { Value: null, Source: Provenance.Live, Detail: "Needs 10 s of readings in the last 60 s" },
+                "recent pace stays unknown until 10 s of covered readings");
             Feed(17);
             for (int n = 18; n <= 25; n++) { Feed(n); Feed(n); }
             Feed(0);

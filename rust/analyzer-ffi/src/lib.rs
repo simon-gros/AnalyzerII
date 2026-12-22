@@ -6,7 +6,9 @@
 
 use analyzer_core::events::{EndReason, SessionMode};
 use analyzer_core::frame::FrameDescriptor;
-use analyzer_core::progression::{XpPosition, bar_pace, confirms_bar_rise};
+use analyzer_core::progression::{
+    CoveredSpan, RollingRate, TimedGain, XpPosition, bar_pace, confirms_bar_rise, rolling_rate,
+};
 use analyzer_core::session::{AnalysisSession, SessionConfig, SessionError};
 use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -756,6 +758,126 @@ pub unsafe extern "C" fn analyzer_xp_bar_pace(
             ANALYZER_NO_EVENT
         }
     })
+}
+
+/// Upper bound on spans or gains per rolling-rate call.
+pub const ANALYZER_ROLLING_MAX_ITEMS: usize = 1 << 16;
+
+/// P16.03 rolling rate over (max(now - window, since), now]. Writes the rate on ANALYZER_OK;
+/// NO_EVENT when coverage is below warm-up or the input is inconsistent (out untouched).
+/// spans/gains may be null only with a zero length.
+///
+/// # Safety
+/// spans and gains must point to their stated number of valid, aligned values; out must be writable.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_rolling_rate(
+    version: u32,
+    spans: *const CoveredSpan,
+    span_count: usize,
+    gains: *const TimedGain,
+    gain_count: usize,
+    now_ns: u64,
+    window_ns: u64,
+    warmup_ns: u64,
+    since_ns: u64,
+    out: *mut RollingRate,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if out.is_null()
+            || (spans.is_null() && span_count != 0)
+            || (gains.is_null() && gain_count != 0)
+        {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if span_count > ANALYZER_ROLLING_MAX_ITEMS || gain_count > ANALYZER_ROLLING_MAX_ITEMS {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: non-null with the stated lengths per the contract.
+        let spans = if span_count == 0 {
+            &[][..]
+        } else {
+            unsafe { std::slice::from_raw_parts(spans, span_count) }
+        };
+        // SAFETY: as above.
+        let gains = if gain_count == 0 {
+            &[][..]
+        } else {
+            unsafe { std::slice::from_raw_parts(gains, gain_count) }
+        };
+        match rolling_rate(spans, gains, now_ns, window_ns, warmup_ns, since_ns) {
+            Some(rate) => {
+                // SAFETY: out was checked above and is writable per the contract.
+                unsafe { *out = rate };
+                ANALYZER_OK
+            }
+            None => ANALYZER_NO_EVENT,
+        }
+    })
+}
+
+#[cfg(test)]
+mod rolling_ffi_tests {
+    use super::*;
+
+    #[test]
+    fn rolling_rate_through_the_abi() {
+        assert_eq!(std::mem::size_of::<CoveredSpan>(), 16);
+        assert_eq!(std::mem::size_of::<TimedGain>(), 16);
+        assert_eq!(std::mem::size_of::<RollingRate>(), 40);
+        let spans = [CoveredSpan {
+            start_ns: 0,
+            end_ns: 60_000_000_000,
+        }];
+        let gains = [TimedGain {
+            at_ns: 30_000_000_000,
+            amount: 25,
+        }];
+        let mut out = RollingRate::default();
+        // SAFETY: live arrays and output for each call.
+        unsafe {
+            let call = |v, s: *const CoveredSpan, n, out: *mut RollingRate| {
+                analyzer_rolling_rate(
+                    v,
+                    s,
+                    n,
+                    gains.as_ptr(),
+                    1,
+                    60_000_000_000,
+                    60_000_000_000,
+                    10_000_000_000,
+                    0,
+                    out,
+                )
+            };
+            assert_eq!(
+                call(2, spans.as_ptr(), 1, &mut out),
+                ANALYZER_ERR_VERSION_MISMATCH
+            );
+            assert_eq!(
+                call(1, std::ptr::null(), 1, &mut out),
+                ANALYZER_ERR_NULL_ARGUMENT
+            );
+            assert_eq!(
+                call(1, spans.as_ptr(), 1, std::ptr::null_mut()),
+                ANALYZER_ERR_NULL_ARGUMENT
+            );
+            assert_eq!(
+                call(1, spans.as_ptr(), ANALYZER_ROLLING_MAX_ITEMS + 1, &mut out),
+                ANALYZER_ERR_INVALID_ARGUMENT
+            );
+            assert_eq!(call(1, std::ptr::null(), 0, &mut out), ANALYZER_NO_EVENT);
+            assert_eq!(out, RollingRate::default());
+            assert_eq!(call(1, spans.as_ptr(), 1, &mut out), ANALYZER_OK);
+        }
+        assert_eq!(
+            (out.gained, out.active_per_hour, out.elapsed_per_hour),
+            (25, 1500.0, 1500.0)
+        );
+    }
 }
 
 /// Upper bound on entries per reconcile call; the managed ledger is bounded below this.

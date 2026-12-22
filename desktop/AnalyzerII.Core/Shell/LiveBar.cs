@@ -18,6 +18,18 @@ public sealed record XpBarRise(BarObservation Baseline, BarObservation Before, B
 /// Checking: a lower reading is waiting for confirmation, so no pace is published.
 public sealed record BarPace(double? BasisPointsPerHour, double? EtaSeconds, ulong ActiveNs, bool Checking = false);
 
+/// P16.03 recent pace in basis points of the current level per hour over one trailing window.
+/// Active: per covered hour. Elapsed: per wall-clock hour, gaps included. Null rates are unavailable.
+public sealed record RollingPace(double? ActivePerHour, double? ElapsedPerHour, ulong CoveredNs, ulong WindowNs, bool Checking = false);
+
+/// Layouts match analyzer_covered_span, analyzer_timed_gain and analyzer_rolling_rate_result.
+[StructLayout(LayoutKind.Sequential)]
+internal readonly record struct CoveredSpan(ulong StartNs, ulong EndNs);
+[StructLayout(LayoutKind.Sequential)]
+internal readonly record struct TimedGain(ulong AtNs, ulong Amount);
+[StructLayout(LayoutKind.Sequential)]
+internal readonly record struct RollingRateResult(double ActivePerHour, double ElapsedPerHour, ulong Gained, ulong CoveredNs, ulong ElapsedNs);
+
 /// Per-watch progress pace. Time counts only between consecutive fresh samples of one XP mode;
 /// gains count only from confirmed rises, recorded in the shared session ledger under this watch's
 /// source. A break records a coverage gap. A lower reading alone is not a level change: it stays
@@ -43,6 +55,16 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     public const int DropConfirmSamples = 3;
     /// Confirmed bar restarts (level-up or reset) in this watch.
     public int Rollovers { get; private set; }
+    /// The trusted position before and the first reading after the latest confirmed restart.
+    public (BarObservation Before, BarObservation After)? LastRollover { get; private set; }
+    /// P16.03 reference defaults: 60 s window, 10 s of covered time before a recent pace exists.
+    public const ulong DefaultRollingWindowNs = 60_000_000_000UL, RollingWarmupNs = 10_000_000_000UL;
+    /// Longest selectable window (the 15-minute chart span). Older coverage and gains are dropped.
+    public const ulong MaxRollingWindowNs = 900_000_000_000UL;
+    // Working window only: totals stay in the ledger. Gains are those this watch appended there.
+    private readonly List<CoveredSpan> spans = [];
+    private readonly List<TimedGain> gains = [];
+    private ulong scopeStartNs;
     // last: continuity for active time (cleared by breaks). trusted: last accepted level, kept across
     // breaks so a rollover during unknown frames is still detected. high: highest credited position.
     private BarObservation? last, trusted;
@@ -57,7 +79,7 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         last = null;
     }
 
-    private void Record(BarObservation at, LedgerKind kind, long amount) =>
+    private bool Record(BarObservation at, LedgerKind kind, long amount) =>
         scope.Ledger.Append(new(scope.Source, at.Source.FrameId, at.CaptureNs, amount, LedgerSignal.XpBarBasisPoints, kind));
 
     public void Observe(BarObservation sample)
@@ -66,11 +88,15 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         if (last is { } prev)
         {
             if (prev.Rested == sample.Rested && sample.CaptureNs > prev.CaptureNs
-                && sample.CaptureNs - prev.CaptureNs < lifetimeNs) active += sample.CaptureNs - prev.CaptureNs;
+                && sample.CaptureNs - prev.CaptureNs < lifetimeNs)
+            {
+                active += sample.CaptureNs - prev.CaptureNs;
+                Cover(prev.CaptureNs, sample.CaptureNs);
+            }
             else Record(prev, LedgerKind.Gap, 0);
         }
         last = sample;
-        if (trusted is not { } level) { trusted = sample; high = sample.BasisPoints; return; }
+        if (trusted is not { } level) { trusted = sample; high = sample.BasisPoints; scopeStartNs = sample.CaptureNs; return; }
         if (sample.BasisPoints >= level.BasisPoints)
         {
             // Isolated low readings: keep the baseline and credit held rises against the old level.
@@ -87,6 +113,8 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         drop = null;
         Record(confirmed.First, LedgerKind.Baseline, 0);
         Rollovers++;
+        LastRollover = (level, confirmed.First);
+        scopeStartNs = confirmed.First.CaptureNs;
         active -= confirmed.ActiveAtStart;
         trusted = sample;
         high = confirmed.First.BasisPoints;
@@ -108,9 +136,43 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
     private void Credit(XpBarRise rise)
     {
         var from = Math.Max(rise.Before.BasisPoints, high);
-        if (rise.Confirmed.BasisPoints > from)
-            Record(rise.Confirmed, LedgerKind.Gain, rise.Confirmed.BasisPoints - from);
+        if (rise.Confirmed.BasisPoints > from && Record(rise.Confirmed, LedgerKind.Gain, rise.Confirmed.BasisPoints - from))
+        {
+            var gain = new TimedGain(rise.Confirmed.CaptureNs, (ulong)(rise.Confirmed.BasisPoints - from));
+            var at = gains.Count;
+            while (at > 0 && gains[at - 1].AtNs > gain.AtNs) at--;
+            gains.Insert(at, gain);
+        }
         high = Math.Max(high, rise.Confirmed.BasisPoints);
+    }
+
+    private void Cover(ulong start, ulong end)
+    {
+        if (spans.Count > 0 && spans[^1].EndNs == start) spans[^1] = spans[^1] with { EndNs = end };
+        else spans.Add(new(start, end));
+        var oldest = end > MaxRollingWindowNs ? end - MaxRollingWindowNs : 0;
+        spans.RemoveAll(s => s.EndNs <= oldest);
+        gains.RemoveAll(g => g.AtNs <= oldest);
+    }
+
+    [DllImport("analyzer_ffi", EntryPoint = "analyzer_rolling_rate", ExactSpelling = true)]
+    private static extern int Rolling(uint version, [In] CoveredSpan[] spans, nuint spanCount, [In] TimedGain[] gains, nuint gainCount,
+        ulong now, ulong window, ulong warmup, ulong since, out RollingRateResult result);
+
+    /// Recent pace over (now - window, now], clamped to this watch's current level. Coverage that has
+    /// aged out of the window makes it unavailable, so a stopped watch never shows an old rate.
+    public RollingPace Recent(ulong nowNs, ulong windowNs = DefaultRollingWindowNs)
+    {
+        windowNs = Math.Clamp(windowNs, 1, MaxRollingWindowNs);
+        if (drop != null) return new(null, null, 0, windowNs, Checking: true);
+        if (scope.Ledger.Overflowed || spans.Count == 0) return new(null, null, 0, windowNs);
+        nowNs = Math.Max(nowNs, spans[^1].EndNs);
+        var lastGain = gains.Count > 0 ? gains[^1].AtNs : 0;
+        nowNs = Math.Max(nowNs, lastGain);
+        var status = Rolling(ProfileResolver.AbiVersion, [.. spans], (nuint)spans.Count, [.. gains], (nuint)gains.Count,
+            nowNs, windowNs, RollingWarmupNs, Math.Min(scopeStartNs, nowNs), out var r);
+        if (status != 0) return new(null, null, 0, windowNs);
+        return new(r.ActivePerHour, r.ElapsedPerHour, r.CoveredNs, windowNs);
     }
 
     [DllImport("analyzer_ffi", EntryPoint = "analyzer_xp_bar_pace", ExactSpelling = true)]
@@ -455,7 +517,7 @@ public sealed partial class ShellViewModel
                 reader.BreakContinuity();
                 CurrentBar = null;
                 Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises, pace: reader.Pace?.Current(null),
-                    xp: XpTileFor(null, null))
+                    xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
@@ -475,6 +537,13 @@ public sealed partial class ShellViewModel
             if (reader.Pace is { } tracker && tracker.Rollovers != seenRollovers)
             {
                 seenRollovers = tracker.Rollovers;
+                if (tracker.LastRollover is var (from, to))
+                {
+                    var at = to.CaptureNs > firstBarNs.Value ? to.CaptureNs - firstBarNs.Value : 0;
+                    timeline = [new((int)(at / 60_000_000_000UL), FormattableString.Invariant(
+                        $"XP bar restarted: {from.BasisPoints / 100m:0.00}% to {to.BasisPoints / 100m:0.00}% (level-up or reset). Pace restarts."), null, at),
+                        .. timeline.Take(7)];
+                }
                 if (characterLevel != null)
                 {
                     EnteredLevel = "";
@@ -483,7 +552,7 @@ public sealed partial class ShellViewModel
             }
             var pace = reader.Pace?.Current(value);
             Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises,
-                pace: pace, xp: XpTileFor(value, pace))
+                pace: pace, xp: XpTileFor(value, pace), recent: reader.Pace?.Recent(NumericPreview.NowNs))
                 with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
@@ -509,7 +578,7 @@ public sealed partial class ShellViewModel
                 reader.BreakContinuity();
                 CurrentBar = null;
                 Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises,
-                    pace: reader.Pace?.Current(null), xp: XpTileFor(null, null))
+                    pace: reader.Pace?.Current(null), xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }

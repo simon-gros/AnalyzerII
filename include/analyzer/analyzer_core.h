@@ -130,6 +130,17 @@ typedef struct analyzer_ledger_summary {
 analyzer_status analyzer_ledger_reconcile(uint32_t abi_version, const analyzer_ledger_entry* entries, size_t len,
     uint32_t signal, uint64_t source, analyzer_ledger_summary* out_summary);
 
+/* P16.03 rolling rate (additive v1). Spans are covered [start, end) time; gains are credited amounts. */
+typedef struct analyzer_covered_span { uint64_t start_ns, end_ns; } analyzer_covered_span;
+typedef struct analyzer_timed_gain { uint64_t at_ns, amount; } analyzer_timed_gain;
+typedef struct analyzer_rolling_rate_result {
+    double active_per_hour, elapsed_per_hour;
+    uint64_t gained, covered_ns, elapsed_ns;
+} analyzer_rolling_rate_result;
+analyzer_status analyzer_rolling_rate(uint32_t abi_version, const analyzer_covered_span* spans, size_t span_count,
+    const analyzer_timed_gain* gains, size_t gain_count, uint64_t now_ns, uint64_t window_ns, uint64_t warmup_ns,
+    uint64_t since_ns, analyzer_rolling_rate_result* out);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

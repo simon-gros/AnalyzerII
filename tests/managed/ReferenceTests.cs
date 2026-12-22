@@ -73,7 +73,7 @@ internal static class ReferenceTests
             var empty = Overview.XpTile(null, "Enter your level to convert the bar to XP");
             Check(empty is { Value: null, Source: Provenance.Reference } && empty.AutomationName.Contains("no data"), "missing estimate renders as unknown");
             var snapshot = Overview.LiveBar("xp.fill", 2500, 3, 3, 10, rested: false, rises: 0, xp: tile);
-            Check(snapshot.Tiles.Length == 6 && snapshot.Tiles[5] == tile && snapshot.Tiles[3].Id == "level-pace"
+            Check(snapshot.Tiles.Length == 7 && snapshot.Tiles[5] == tile && snapshot.Tiles[3].Id == "level-pace" && snapshot.Tiles[6].Id == "recent-pace"
                 && Overview.LiveBar("hp.fill", 2500, 3, 3, 10, xp: tile).Tiles.Length == 3, "card appended after pace, only for XP watches");
         }
         return count;

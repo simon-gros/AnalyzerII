@@ -96,7 +96,7 @@ The desktop reads **59 XP requirements** from the progression pack, one for each
 </tr>
 </table>
 
-The fourth pack adds the Juvenile Vuldren, the target in the [Thendal Grove profile](docs/COMBAT_PROFILES.md). This example pairs a specific enemy and location with a player’s goal of advancing from level 3 to 4. You can inspect the profile offline. Hunter rank validation, compatibility with the current game build and automatic lookup during play remain open.
+The fourth pack adds the Juvenile Vuldren, the target in the [Thendal Grove profile](docs/COMBAT_PROFILES.md). This example pairs a specific enemy and location with a player’s goal of advancing from level 3 to 4. You can inspect the profile offline. Hunter ranks are now type-checked when packs are built. Compatibility with the current game build and automatic lookup during play remain open.
 
 [Starting-region data](docs/SKYBORNE_STARTER_DATA.md) · [Reference database](docs/GAME_DATABASE.md)
 

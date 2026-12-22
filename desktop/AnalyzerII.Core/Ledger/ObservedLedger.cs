@@ -8,6 +8,8 @@ public static class LedgerSignal
 {
     /// Basis points of the current level's XP bar (confirmed geometric rises). Not absolute XP.
     public const uint XpBarBasisPoints = 1;
+    /// Exact XP read from floating award text (`XP: 60`), one gain per award. Observed, not inferred.
+    public const uint XpAwardPoints = 2;
 }
 
 public enum LedgerKind : uint { Gain = 1, Gap = 2, Baseline = 3 }

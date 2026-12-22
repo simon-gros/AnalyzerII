@@ -141,6 +141,27 @@ analyzer_status analyzer_rolling_rate(uint32_t abi_version, const analyzer_cover
     const analyzer_timed_gain* gains, size_t gain_count, uint64_t now_ns, uint64_t window_ns, uint64_t warmup_ns,
     uint64_t since_ns, analyzer_rolling_rate_result* out);
 
+/* P32.01/.02 floating award text (additive v1). rgb is 0xRRGGBB; tracks are exactly 8 caller-owned slots. */
+typedef struct analyzer_text_box { uint32_t x, y, width, height; } analyzer_text_box;
+typedef struct analyzer_award_line {
+    analyzer_text_box line, digits;
+    uint32_t digit_count, complete;
+} analyzer_award_line;
+typedef struct analyzer_award_track {
+    uint64_t first_frame, first_ns, last_frame, last_ns;
+    uint32_t x, y, value, agree, conflicts, emitted;
+} analyzer_award_track;
+typedef struct analyzer_award_sighting { analyzer_text_box line; uint32_t value, has_value; } analyzer_award_sighting;
+typedef struct analyzer_award_event { uint64_t first_frame, first_ns; uint32_t value, readable; } analyzer_award_event;
+analyzer_status analyzer_award_lines(uint32_t abi_version, const uint8_t* pixels, size_t len, uint32_t width, uint32_t height,
+    uint32_t stride, uint32_t rgb, uint32_t tolerance, uint32_t glyph_height, analyzer_award_line* lines, size_t capacity,
+    size_t* count);
+analyzer_status analyzer_award_advance(uint32_t abi_version, analyzer_award_track tracks[8], uint64_t frame, uint64_t now_ns,
+    const analyzer_award_sighting* sightings, size_t sighting_count, uint32_t glyph_height, uint64_t max_life_ns,
+    uint32_t confirm_reads, analyzer_award_event* events, size_t capacity, size_t* count);
+analyzer_status analyzer_award_finish(uint32_t abi_version, analyzer_award_track tracks[8], analyzer_award_event* events,
+    size_t capacity, size_t* count);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

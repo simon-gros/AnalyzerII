@@ -760,6 +760,320 @@ pub unsafe extern "C" fn analyzer_xp_bar_pace(
     })
 }
 
+/// P32.01 floating award lines in one BGRA region. Writes up to `capacity` lines and the count.
+/// INVALID_FRAME for a bad view, INVALID_ARGUMENT for colour/glyph values, QUEUE_FULL when the
+/// colour matches too many blobs or lines, BUFFER_TOO_SMALL when more lines than `capacity`.
+///
+/// # Safety
+/// pixels must point to len readable bytes; lines to capacity writable values; count must be writable.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_award_lines(
+    version: u32,
+    pixels: *const u8,
+    len: usize,
+    width: u32,
+    height: u32,
+    stride: u32,
+    rgb: u32,
+    tolerance: u32,
+    glyph_height: u32,
+    lines: *mut analyzer_core::award::AwardLine,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    use analyzer_core::award::{Error, TextColor, find_lines};
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if pixels.is_null() || count.is_null() || (lines.is_null() && capacity != 0) {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if rgb > 0xff_ffff || tolerance > 255 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: len readable bytes per the contract.
+        let data = unsafe { std::slice::from_raw_parts(pixels, len) };
+        let color = TextColor {
+            rgb: [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8],
+            tolerance: tolerance as u8,
+        };
+        match find_lines(data, width, height, stride, color, glyph_height) {
+            Err(Error::InvalidView) => ANALYZER_ERR_INVALID_FRAME,
+            Err(Error::InvalidGlyphHeight) => ANALYZER_ERR_INVALID_ARGUMENT,
+            Err(Error::WorkLimit) => ANALYZER_ERR_QUEUE_FULL,
+            Ok(found) => {
+                // SAFETY: count was checked above.
+                unsafe { *count = found.len() };
+                if found.len() > capacity {
+                    return ANALYZER_ERR_BUFFER_TOO_SMALL;
+                }
+                for (i, line) in found.into_iter().enumerate() {
+                    // SAFETY: i < capacity writable values.
+                    unsafe { *lines.add(i) = line };
+                }
+                ANALYZER_OK
+            }
+        }
+    })
+}
+
+/// P32.02 advance caller-owned award tracks (exactly MAX_TRACKS = 8) by one analysed frame.
+/// Events: at most 8 + sighting_count; capacity below that is BUFFER_TOO_SMALL before any change.
+/// OUT_OF_ORDER, INVALID_ARGUMENT (rules) and QUEUE_FULL (too many lines) leave tracks unchanged.
+///
+/// # Safety
+/// tracks must point to 8 writable tracks; sightings to sighting_count values; events to
+/// capacity writable values; count must be writable.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_award_advance(
+    version: u32,
+    tracks: *mut analyzer_core::award::AwardTrack,
+    frame: u64,
+    now_ns: u64,
+    sightings: *const analyzer_core::award::AwardSighting,
+    sighting_count: usize,
+    glyph_height: u32,
+    max_life_ns: u64,
+    confirm_reads: u32,
+    events: *mut analyzer_core::award::AwardEvent,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    use analyzer_core::award::{MAX_TRACKS, TrackError, TrackRules, advance};
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if tracks.is_null()
+            || count.is_null()
+            || events.is_null()
+            || (sightings.is_null() && sighting_count != 0)
+        {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if sighting_count > 64 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        if capacity < MAX_TRACKS + sighting_count {
+            return ANALYZER_ERR_BUFFER_TOO_SMALL;
+        }
+        // SAFETY: 8 writable tracks per the contract.
+        let state =
+            unsafe { &mut *(tracks as *mut [analyzer_core::award::AwardTrack; MAX_TRACKS]) };
+        let seen = if sighting_count == 0 {
+            &[][..]
+        } else {
+            // SAFETY: sighting_count readable values per the contract.
+            unsafe { std::slice::from_raw_parts(sightings, sighting_count) }
+        };
+        let rules = TrackRules {
+            glyph_height,
+            max_life_ns,
+            confirm_reads,
+        };
+        let mut out = Vec::new();
+        match advance(state, frame, now_ns, seen, rules, &mut out) {
+            Err(TrackError::OutOfOrder) => ANALYZER_ERR_OUT_OF_ORDER,
+            Err(TrackError::InvalidRules) => ANALYZER_ERR_INVALID_ARGUMENT,
+            Err(TrackError::TooManyTracks) => ANALYZER_ERR_QUEUE_FULL,
+            Ok(()) => {
+                for (i, e) in out.iter().enumerate() {
+                    // SAFETY: out.len() <= 8 + sighting_count <= capacity.
+                    unsafe { *events.add(i) = *e };
+                }
+                // SAFETY: count was checked above.
+                unsafe { *count = out.len() };
+                ANALYZER_OK
+            }
+        }
+    })
+}
+
+/// End all 8 award tracks; unconfirmed ones become unreadable events (capacity at least 8).
+///
+/// # Safety
+/// tracks must point to 8 writable tracks; events to capacity writable values; count writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_award_finish(
+    version: u32,
+    tracks: *mut analyzer_core::award::AwardTrack,
+    events: *mut analyzer_core::award::AwardEvent,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    use analyzer_core::award::{MAX_TRACKS, finish};
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if tracks.is_null() || events.is_null() || count.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if capacity < MAX_TRACKS {
+            return ANALYZER_ERR_BUFFER_TOO_SMALL;
+        }
+        // SAFETY: 8 writable tracks per the contract.
+        let state =
+            unsafe { &mut *(tracks as *mut [analyzer_core::award::AwardTrack; MAX_TRACKS]) };
+        let mut out = Vec::new();
+        finish(state, &mut out);
+        for (i, e) in out.iter().enumerate() {
+            // SAFETY: at most 8 events, capacity >= 8.
+            unsafe { *events.add(i) = *e };
+        }
+        // SAFETY: count was checked above.
+        unsafe { *count = out.len() };
+        ANALYZER_OK
+    })
+}
+
+#[cfg(test)]
+mod award_ffi_tests {
+    use super::*;
+    use analyzer_core::award::{AwardEvent, AwardLine, AwardSighting, AwardTrack, TextBox};
+
+    #[test]
+    fn award_abi_layouts_and_round_trip() {
+        assert_eq!(std::mem::size_of::<TextBox>(), 16);
+        assert_eq!(std::mem::size_of::<AwardLine>(), 40);
+        assert_eq!(std::mem::size_of::<AwardTrack>(), 56);
+        assert_eq!(std::mem::size_of::<AwardSighting>(), 24);
+        assert_eq!(std::mem::size_of::<AwardEvent>(), 24);
+        // Draw "XP: 7" stand-ins at glyph height 20 on a 120 x 40 canvas.
+        let (w, h) = (120u32, 40u32);
+        let mut px = vec![0u8; (w * h * 4) as usize];
+        let mut rect = |x: u32, y: u32, rw: u32, rh: u32| {
+            for yy in y..y + rh {
+                for xx in x..x + rw {
+                    let i = ((yy * w + xx) * 4) as usize;
+                    px[i..i + 4].copy_from_slice(&[112, 0, 128, 255]);
+                }
+            }
+        };
+        rect(4, 10, 18, 20);
+        rect(24, 10, 14, 20);
+        rect(41, 13, 4, 4);
+        rect(41, 24, 4, 4);
+        rect(50, 10, 15, 21);
+        let mut lines = [AwardLine::default(); 2];
+        let mut n = 0usize;
+        // SAFETY: live buffers for every call.
+        unsafe {
+            let call = |v, cap, lines: *mut AwardLine, n: *mut usize| {
+                analyzer_award_lines(
+                    v,
+                    px.as_ptr(),
+                    px.len(),
+                    w,
+                    h,
+                    w * 4,
+                    0x80_0070,
+                    24,
+                    20,
+                    lines,
+                    cap,
+                    n,
+                )
+            };
+            assert_eq!(
+                call(2, 2, lines.as_mut_ptr(), &mut n),
+                ANALYZER_ERR_VERSION_MISMATCH
+            );
+            assert_eq!(
+                call(1, 2, lines.as_mut_ptr(), std::ptr::null_mut()),
+                ANALYZER_ERR_NULL_ARGUMENT
+            );
+            assert_eq!(
+                call(1, 0, std::ptr::null_mut(), &mut n),
+                ANALYZER_ERR_BUFFER_TOO_SMALL
+            );
+            assert_eq!(n, 1);
+            assert_eq!(
+                analyzer_award_lines(
+                    1,
+                    px.as_ptr(),
+                    10,
+                    w,
+                    h,
+                    w * 4,
+                    0x80_0070,
+                    24,
+                    20,
+                    lines.as_mut_ptr(),
+                    2,
+                    &mut n
+                ),
+                ANALYZER_ERR_INVALID_FRAME
+            );
+            assert_eq!(call(1, 2, lines.as_mut_ptr(), &mut n), ANALYZER_OK);
+        }
+        assert_eq!((n, lines[0].complete, lines[0].digit_count), (1, 1, 1));
+
+        let mut tracks = [AwardTrack::default(); 8];
+        let mut events = [AwardEvent::default(); 9];
+        let seen = [AwardSighting {
+            line: lines[0].line,
+            value: 7,
+            has_value: 1,
+        }];
+        // SAFETY: as above.
+        unsafe {
+            let step =
+                |t: *mut AwardTrack, f: u64, e: *mut AwardEvent, cap: usize, n: *mut usize| {
+                    analyzer_award_advance(
+                        1,
+                        t,
+                        f,
+                        f * 500_000_000,
+                        seen.as_ptr(),
+                        1,
+                        20,
+                        5_000_000_000,
+                        2,
+                        e,
+                        cap,
+                        n,
+                    )
+                };
+            assert_eq!(
+                step(tracks.as_mut_ptr(), 1, events.as_mut_ptr(), 8, &mut n),
+                ANALYZER_ERR_BUFFER_TOO_SMALL
+            );
+            assert_eq!(
+                step(tracks.as_mut_ptr(), 1, events.as_mut_ptr(), 9, &mut n),
+                ANALYZER_OK
+            );
+            assert_eq!(n, 0);
+            assert_eq!(
+                step(tracks.as_mut_ptr(), 1, events.as_mut_ptr(), 9, &mut n),
+                ANALYZER_ERR_OUT_OF_ORDER
+            );
+            assert_eq!(
+                step(tracks.as_mut_ptr(), 2, events.as_mut_ptr(), 9, &mut n),
+                ANALYZER_OK
+            );
+            assert_eq!(
+                (
+                    n,
+                    events[0].value,
+                    events[0].readable,
+                    events[0].first_frame
+                ),
+                (1, 7, 1, 1)
+            );
+            assert_eq!(
+                analyzer_award_finish(1, tracks.as_mut_ptr(), events.as_mut_ptr(), 9, &mut n),
+                ANALYZER_OK
+            );
+            assert_eq!(n, 0, "an emitted award is not repeated at finish");
+        }
+        assert!(tracks.iter().all(|t| *t == AwardTrack::default()));
+    }
+}
+
 /// Upper bound on spans or gains per rolling-rate call.
 pub const ANALYZER_ROLLING_MAX_ITEMS: usize = 1 << 16;
 

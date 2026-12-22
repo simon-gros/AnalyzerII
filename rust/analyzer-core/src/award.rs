@@ -148,8 +148,24 @@ pub fn find_lines(
             None => lines.push(vec![g]),
         }
     }
+    // An occluder (tooltip, loot window) can split one text into pieces on one baseline.
+    // Rejoin pieces less than 3 glyph heights apart, so one award is never two lines.
+    lines.sort_by_key(|l| (l[0].x, l[0].y));
+    let mut joined: Vec<Vec<TextBox>> = Vec::new();
+    for line in lines {
+        let near = joined.iter_mut().find(|j| {
+            let last = j[j.len() - 1];
+            last.y.abs_diff(line[0].y) * 4 <= gh
+                && line[0].x >= last.x
+                && line[0].x <= last.right() + gh * 3
+        });
+        match near {
+            Some(j) => j.extend(line),
+            None => joined.push(line),
+        }
+    }
     let mut out = Vec::new();
-    for line in lines.into_iter().filter(|l| l.len() >= 2) {
+    for line in joined.into_iter().filter(|l| l.len() >= 2) {
         if out.len() == MAX_LINES {
             return Err(Error::WorkLimit);
         }
@@ -312,8 +328,10 @@ pub fn advance(
         }
     }
     let mut used = [false; MAX_TRACKS];
-    for s in seen {
-        let best = next
+    let mut slots: Vec<Option<usize>> = vec![None; seen.len()];
+    // 1. Nearby: a text drifts a little between frames.
+    for (k, s) in seen.iter().enumerate() {
+        slots[k] = next
             .iter()
             .enumerate()
             .filter(|(i, t)| {
@@ -324,25 +342,57 @@ pub fn advance(
             })
             .min_by_key(|(_, t)| t.x.abs_diff(s.line.x) + t.y.abs_diff(s.line.y))
             .map(|(i, _)| i);
-        let slot = match best {
-            Some(i) => i,
-            None => match next.iter().position(|t| t.first_frame == 0) {
-                Some(i) => {
-                    next[i] = AwardTrack {
-                        first_frame: frame,
-                        first_ns: now_ns,
-                        ..AwardTrack::default()
-                    };
-                    i
-                }
-                None => {
-                    events.truncate(start);
-                    return Err(TrackError::TooManyTracks);
-                }
-            },
-        };
-        used[slot] = true;
-        let t = &mut next[slot];
+        if let Some(i) = slots[k] {
+            used[i] = true;
+        }
+    }
+    // 2. Hand-off: a camera turn moves a text far in one frame. A mid-life text that vanished
+    // from its spot within the last quarter life continues at the unmatched line. A new kill
+    // appears while the old text is still visible or after it is past 70% of its life.
+    for (k, s) in seen.iter().enumerate() {
+        if slots[k].is_some() {
+            continue;
+        }
+        let handoff = next
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| {
+                t.first_frame != 0
+                    && !used[*i]
+                    && now_ns - t.last_ns <= max_life_ns / 4
+                    && now_ns - t.first_ns <= max_life_ns / 10 * 7
+            })
+            .min_by_key(|(_, t)| {
+                (
+                    now_ns - t.last_ns,
+                    t.x.abs_diff(s.line.x) + t.y.abs_diff(s.line.y),
+                )
+            })
+            .map(|(i, _)| i);
+        if let Some(i) = handoff {
+            used[i] = true;
+            slots[k] = Some(i);
+        }
+    }
+    // 3. Otherwise a new award.
+    for slot in slots.iter_mut().filter(|slot| slot.is_none()) {
+        match next.iter().position(|t| t.first_frame == 0) {
+            Some(i) => {
+                next[i] = AwardTrack {
+                    first_frame: frame,
+                    first_ns: now_ns,
+                    ..AwardTrack::default()
+                };
+                *slot = Some(i);
+            }
+            None => {
+                events.truncate(start);
+                return Err(TrackError::TooManyTracks);
+            }
+        }
+    }
+    for (s, slot) in seen.iter().zip(slots) {
+        let t = &mut next[slot.unwrap_or_default()];
         (t.last_frame, t.last_ns, t.x, t.y) = (frame, now_ns, s.line.x, s.line.y);
         if s.has_value != 0 {
             if t.agree == 0 {
@@ -475,6 +525,25 @@ mod tests {
             lines
                 .iter()
                 .all(|l| l.complete == 0 && l.digits == TextBox::default())
+        );
+    }
+
+    #[test]
+    fn an_occluder_splitting_one_award_leaves_one_partial_line() {
+        let mut c = Canvas::new(700, 300);
+        c.award(100, 80, 2);
+        // A window covers the colon and the gap around it: "XP" and "60" become separate pieces.
+        for y in 70..150 {
+            for x in 200..252 {
+                let i = ((y * c.w + x) * 4) as usize;
+                c.px[i..i + 4].copy_from_slice(&[40, 40, 40, 255]);
+            }
+        }
+        let lines = c.find();
+        assert_eq!(lines.len(), 1);
+        assert_eq!(
+            (lines[0].complete, lines[0].line.x, lines[0].line.width),
+            (0, 100, 246)
         );
     }
 
@@ -614,6 +683,100 @@ mod tracker_tests {
         assert!(tracks.iter().all(|t| *t == AwardTrack::default()));
     }
 
+    /// Second live run, frames 494-500 (crop pixels): one 67 XP text, then a camera turn moves
+    /// it 250 px in one frame and keeps it moving.
+    #[test]
+    fn camera_turn_hands_off_one_award() {
+        let rows = [
+            (494, 255_000, 515, 335, Some(67)),
+            (495, 255_500, 515, 320, Some(67)),
+            (496, 256_000, 515, 313, None),
+            (497, 256_500, 515, 309, Some(67)),
+            (498, 257_100, 766, 484, Some(67)),
+            (499, 257_600, 860, 633, Some(67)),
+            (500, 258_100, 860, 653, Some(67)),
+        ];
+        let mut tracks = [AwardTrack::default(); MAX_TRACKS];
+        let mut ev = Vec::new();
+        for (f, ms, x, y, v) in rows {
+            step(&mut tracks, f, ms * 1_000_000, &[at(x, y, v)], &mut ev);
+        }
+        finish(&mut tracks, &mut ev);
+        assert_eq!(
+            ev.iter()
+                .map(|e| (e.first_frame, e.value, e.readable))
+                .collect::<Vec<_>>(),
+            [(494, 67, 1)]
+        );
+        // A far line while the old text is still visible is a second award.
+        let mut ev = Vec::new();
+        step(
+            &mut tracks,
+            600,
+            300 * S,
+            &[at(515, 335, Some(67))],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            601,
+            300 * S + S / 2,
+            &[at(515, 320, Some(67)), at(900, 640, Some(67))],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            602,
+            301 * S,
+            &[at(515, 310, Some(67)), at(900, 630, Some(67))],
+            &mut ev,
+        );
+        assert_eq!(ev.len(), 2);
+        // A far line after the old text passed 70% of its life is a new award.
+        let mut ev = Vec::new();
+        finish(&mut tracks, &mut ev);
+        ev.clear();
+        step(
+            &mut tracks,
+            700,
+            400 * S,
+            &[at(515, 335, Some(67))],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            701,
+            400 * S + S / 2,
+            &[at(515, 320, Some(67))],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            702,
+            403 * S + S / 5 * 3,
+            &[at(515, 320, None)],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            703,
+            403 * S + S / 5 * 4,
+            &[at(900, 640, Some(67))],
+            &mut ev,
+        );
+        step(
+            &mut tracks,
+            704,
+            404 * S + S / 5 * 2,
+            &[at(900, 630, Some(67))],
+            &mut ev,
+        );
+        assert_eq!(
+            ev.iter().map(|e| e.first_frame).collect::<Vec<_>>(),
+            [700, 703]
+        );
+    }
+
     #[test]
     fn equal_awards_on_screen_together_count_twice() {
         let mut tracks = [AwardTrack::default(); MAX_TRACKS];
@@ -722,7 +885,7 @@ mod tracker_tests {
             advance(&mut tracks, 41, 41 * S, &[], bad, &mut ev),
             Err(TrackError::InvalidRules)
         );
-        let crowd: Vec<AwardSighting> = (0..7).map(|i| at(100 + i * 400, 100, Some(1))).collect();
+        let crowd: Vec<AwardSighting> = (0..9).map(|i| at(100 + i * 400, 100, Some(1))).collect();
         assert_eq!(
             advance(&mut tracks, 41, 41 * S, &crowd, RULES, &mut ev),
             Err(TrackError::TooManyTracks)

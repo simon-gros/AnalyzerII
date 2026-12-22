@@ -2,30 +2,119 @@
 
 <img src="docs/assets/readme-banner.svg" alt="AnalyzerII — Understand your game as you play" width="100%">
 
-**A desktop companion for understanding your gameplay, tracking your progress and making better-informed decisions.**
+**Track your leveling pace, review combat and see when your health or mana runs low.**
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011-0078D4?style=flat-square&logo=windows)](#try-the-prototype)
-[![Status](https://img.shields.io/badge/Status-Active%20development-D97706?style=flat-square)](#where-the-project-stands)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?style=flat-square&logo=windows)](#try-the-prototype)
+[![Status](https://img.shields.io/badge/Status-Prototype-D97706?style=flat-square)](#where-the-project-stands)
 [![Reference data](https://img.shields.io/badge/Knowledge-Local%20reference%20packs-0F766E?style=flat-square)](#knowledge-that-stays-with-you)
 
-[Explore the features](#what-can-it-help-with) · [See development progress](docs/DEVELOPMENT_STATUS.md) · [Browse the roadmap](docs/MASTER_ROADMAP.md) · [Try the prototype](#try-the-prototype)
+[Try the prototype](#try-the-prototype) · [Live results](#where-the-project-stands) · [Learning from play](#learning-from-play) · [Roadmap](docs/MASTER_ROADMAP.md)
 
 </div>
 
-> [!IMPORTANT]
-> AnalyzerII is a **Windows 11 prototype**. Overview runs one approved watch at a time. Choose a bar, a numeric field or the experimental combat HUD. XP bar movement and estimated Time to Level have been observed in gameplay. Combat XP coverage is incomplete.
+AnalyzerII is a Windows desktop companion for a single game edition. Open **Overview** alongside the game, choose which part of the interface to watch and review the readings as you play. Capture and analysis run locally. You control the character.
 
-## Meet AnalyzerII
+> [!TIP]
+> **First visit?** After building, choose **Start demo** in Overview. The bundled replay shows simulated health readings without opening the game, setting up a profile or downloading OCR models.
 
-Imagine leveling a character while a second window keeps track of what you accomplish, explains the items you discover, and reminds you about useful opportunities you might otherwise miss.
+## Where the project stands
 
-AnalyzerII is being built to do exactly that. It is a Windows desktop companion focused on a single designated game edition. Its aim is to turn visible gameplay information into useful insights, without requiring you to manually record every statistic or repeatedly look up familiar game mechanics.
+**22 December 2026** · Overview opens maximized and idle. It runs **one watch at a time** and keeps the eight most recent Activity entries in view.
 
-You play the game. AnalyzerII helps you understand what is happening.
+| Watch | What you can see | What the tests showed |
+| --- | --- | --- |
+| [XP bar](docs/EARNINGS_DASHBOARD.md#current-implementation) | Level progress, recent pace and estimated **Time to Level** | A seven-minute gameplay run recorded **21 rises** across 756 usable frames out of 816. At that pace, the estimate was **17–18 active minutes** to the next level. |
+| [Combat HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22) | Health, mana, target, hits, kills, attributed XP and a damage chart for the last 12 completed fights | The reader tracked **four kills** in [two live sessions](docs/COMBAT_HUD.md#live-sessions-2026-12-22). It linked XP to **one fight**. The panel itself has only been tested offline. |
+| [Numeric field](docs/OCR.md#continuous-numeric-watch) | A number, its unit, the age of the reading and how many frames were usable | The local text reader handled ten synthetic fields. Testing on a calibrated in-game number is still pending. |
+
+**Combat history** · After a fight, the tracker waits up to eight seconds for late XP. The [chart](docs/COMBAT_HUD.md#settled-combat-statistics) compares damage dealt and taken on the same scale. Hover over a fight or use the left and right arrow keys to inspect its values. Gaps in a line indicate missing readings. Switching targets or starting another fight quickly can still affect the totals.
+
+**Windows alerts** can flag an XP bar rise or low health or mana. The [resource rules](docs/COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22) passed offline checks, and a silent test reached Windows notification history. Delivery during gameplay still needs verification. A [bar rebound](docs/AUDIT_2026-12-22.md#4-a-rebound-can-generate-a-false-xp-notification) can trigger an XP alert even when the pace calculation credits no gain.
+
+[Development status](docs/DEVELOPMENT_STATUS.md#current-checkpoint) · [December 22 audit](docs/AUDIT_2026-12-22.md) · [Earlier reviews](docs/SOURCE_AUDIT.md) · [GUI review](docs/GUI_REVIEW.md)
+
+## Try the prototype
+
+Install the [Windows 11 x64 build prerequisites](docs/DEVELOPMENT.md#prerequisites), clone or download the repository, then run these commands in PowerShell from the repository root.
+
+```powershell
+.\scripts\check.ps1
+dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+```
+
+### Watch a live window
+
+[Calibrate a local profile](docs/CALIBRATION.md#editor-wpf), select it in Overview and [connect an authorized window](docs/CAPTURE.md#overview-live-window-status-p0806). The bundled detectors start disabled. Choose the control that matches the field you want to monitor.
+
+- **Review strip** selects a [calibrated bar](docs/CAPTURE.md#continuous-bar-measurement) using the detector ID and game UI scale. For XP, fill in **Your level** to add reference estimates.
+- **Review number** selects a [numeric field](docs/OCR.md#continuous-numeric-watch). Enter the detector ID and game UI scale. This watch requires the local Medium OCR service and models.
+- **Review combat** selects the [experimental HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22). It requires the same OCR setup, a matching HUD profile, a 3840 × 2036 client area and 100% game UI scale. Check both the unit frames and the floating text.
+
+Inspect the proposed regions before choosing **Watch without preview**. Choose **Stop watching** or leave Overview to end the watch.
+
+<details>
+<summary><strong>Set up optional Windows alerts</strong></summary>
+
+In **Settings → Alert preferences**, select **Register Windows alerts**. Use **Send silent test toast** and check Windows notification history with **Win + N**.
+
+**Low health** is enabled by default at 30%. **Low mana** (20%) and **XP bar rise** alerts are opt-in. Choose **Save alerts** before starting the watch. Muting Windows alerts leaves detection and Activity running.
+
+[Alert settings and delivery](docs/CAPTURE.md#optional-windows-alerts)
+
+</details>
+
+## How it works
+
+<p align="center"><img src="docs/assets/workflow.svg" alt="Intended workflow: play, observe visible information, add knowledge and provide feedback" width="100%"></p>
+
+AnalyzerII measures bar fills from pixels and reads text with **optical character recognition (OCR)**. The distinction matters when you ask how much XP you earned.
+
+- **Observed** · Suppose the reader sees the XP bar at 75%. You are three quarters of the way through the level.
+- **Estimated** · If you enter level 3, the local table gives a requirement of 1,400 XP. At 75%, about **350 XP** remain. After five active minutes, the reader uses confirmed gains to estimate Time to Level and XP/hour. The level table still needs verification against the current game build.
+- **Attributed** · A floating XP number can tell you how much a fight awarded. If the reader cannot confirm the amount or link it to that fight, a dash means **unknown**. A change in the bar alone cannot identify the source.
+
+[Recent pace](docs/EARNINGS_DASHBOARD.md#current-implementation) covers the last 60 seconds and shows how gaps affect the rate. The combined XP, gold and drops chart still uses sample data.
+
+## Learning from play
+
+**Why might a kill appear without XP?** The [proposed combat summary](docs/PROACTIVE_GAMEPLAY_REVIEW.md#the-first-player-facing-feature) would explain what the reader could verify after a fight. The reader might have lost sight of the text, seen the digits only once or confirmed an award between two fights. In that last case, the goal is to count the XP once for the session and leave its source open.
+
+Two planned studies take this further. After a confirmed level gain, AnalyzerII would compare a suggested ability rank with the trainer’s visible offers. At the start of a fight, it would [estimate the chance of low health](docs/RESEARCH_APPLICATIONS.md#a-prediction-to-test-at-fight-start) from similar encounters and quietly check the forecast against later results. Personal learning requires a verified character and explicit opt-in. Neither study currently sends advice.
+
+[Learning plan](docs/LEARNING_CURVE.md) · [Gameplay research](docs/RESEARCH_APPLICATIONS.md#proactive-gameplay-studies) · [Roadmap milestones](docs/MASTER_ROADMAP.md#learn-from-play-during-a2a4)
+
+## Knowledge that stays with you
+
+The desktop reads **59 XP requirements** from the progression pack, one for each level from 1 through 59. The [offline database tools](game-data/README.md) query all four packs with Python 3.11+ and SQLite. The Hunter and Skyborne starting-region packs include the following records.
+
+<table>
+<tr>
+<td align="center" width="25%"><strong>71</strong><br>Hunter ability definitions</td>
+<td align="center" width="25%"><strong>277</strong><br>Rank / level records</td>
+<td align="center" width="25%"><strong>93</strong><br>Starting-region quests</td>
+<td align="center" width="25%"><strong>85</strong><br>NPCs and quest targets</td>
+</tr>
+</table>
+
+The fourth pack adds the Juvenile Vuldren, the target in the [Thendal Grove profile](docs/COMBAT_PROFILES.md). This example pairs a specific enemy and location with a player’s goal of advancing from level 3 to 4. You can inspect the profile offline. Hunter rank validation, compatibility with the current game build and automatic lookup during play remain open.
+
+[Starting-region data](docs/SKYBORNE_STARTER_DATA.md) · [Reference database](docs/GAME_DATABASE.md)
+
+<details>
+<summary><strong>Try an offline Hunter lookup</strong></summary>
+
+With Python 3.11+ and SQLite JSON support, run these commands from the repository root. The first builds a local database. The second lists candidate ranks through level 4. The bundled Hunter pack returns **Aspect of the Monkey** and **Serpent Sting**. Check availability at the trainer.
+
+```powershell
+python game-data/build_database.py
+python game-data/build_database.py --level 4
+```
+
+</details>
 
 ## What can it help with?
 
-The following is the **planned player experience**. Individual features become available as they are implemented and tested against actual gameplay.
+The [31 gameplay use cases](docs/GAMEPLAY_USE_CASES.md) describe the **planned experience** beyond the [current prototype](#where-the-project-stands).
 
 <table>
 <tr>
@@ -33,7 +122,7 @@ The following is the **planned player experience**. Individual features become a
 
 ### 📈 Leveling & progress
 
-Track experience per hour, estimated time to the next level, levels, milestones and personal goals. Find candidate ability ranks to learn when visiting your class trainer.
+Track XP per hour and time to the next level against personal goals. See which ability ranks to check on your next trainer visit.
 
 </td>
 <td width="50%" valign="top">
@@ -49,7 +138,7 @@ Understand catch rates, gathering yields, skill improvements, recipe requirement
 
 ### ⚔️ Combat & companions
 
-Review health, ability readiness, threat and companion status. Compare manually performed combat trials to understand your damage output.
+Track threat, cooldowns and companion status alongside health. Compare manual combat trials and use enemy profiles to review progress toward a leveling or loot goal.
 
 </td>
 <td valign="top">
@@ -72,95 +161,21 @@ Follow objective progress, discover relevant reference information, and prepare 
 
 ### 🔔 Contextual reminders
 
-Receive configurable notifications for meaningful observed changes, such as a progression milestone or a low supply of an important item.
+Choose when to get a reminder, such as reaching a level goal or running low on a crafting material.
 
 </td>
 </tr>
 </table>
 
-Additional planned workflows include reputation, supply contracts, equipment comparison, campsite preparation, collections, personal match review and cross-character progression. Explore the [31 gameplay use cases](docs/GAMEPLAY_USE_CASES.md) for the full picture.
-
 <p align="center">
 <img src="docs/assets/dashboard-concept.svg" alt="Illustrative dashboard concept showing fictional experience, gold, loot, activity trends and contextual reminders" width="100%">
 <br>
-<sub>Design illustration with fictional values — not a screenshot of the current application.</sub>
+<sub>Dashboard design concept with fictional values.</sub>
 </p>
-
-## How it works
-
-<p align="center"><img src="docs/assets/workflow.svg" alt="Intended workflow: play, observe visible information, add knowledge and provide feedback" width="100%"></p>
-
-AnalyzerII uses screen capture and **optical character recognition (OCR)** — technology that reads text from images — alongside visual recognition to understand selected parts of the game interface. It combines qualified observations with a local reference database, so it can distinguish what is happening now from what is documented about the game.
-
-For example, after a character gains a level, a future trainer assistant could consult the local ability database to identify ranks worth checking. It would only mark an ability as learned when there is actual evidence of that change.
-
-The goal is continuous analysis during play. Recording and replay support testing and retrospective review; they are not required for the intended live experience.
-
-## Knowledge that stays with you
-
-Four versioned packs cover Hunter abilities, the starting region, a supplemental combat NPC and level progression. The progression pack lists 59 XP requirements for advancing from levels 1 through 59. All four can be queried offline with the Python/SQLite tools. Compatibility with the current game build still needs verification.
-
-<table>
-<tr>
-<td align="center" width="25%"><h2>71</h2>Hunter ability definitions</td>
-<td align="center" width="25%"><h2>277</h2>Rank / level records</td>
-<td align="center" width="25%"><h2>93</h2>Starting-region quests</td>
-<td align="center" width="25%"><h2>85</h2>NPCs and quest targets</td>
-</tr>
-</table>
-
-The Hunter and Alliance starting-region packs cover selected class abilities, companion training, racial abilities, quests, NPCs, areas and travel connections. They are partial reference datasets, not an exhaustive catalog, and their compatibility with the current game build must be verified.
-
-The [Thendal Grove grinding profile](docs/COMBAT_PROFILES.md) links an enemy, location and manual leveling goal for offline inspection. The Combat workspace, automatic reference lookup and cross-character learning are planned.
-
-[Explore the reference database](game-data/README.md) · [Starting-region data](docs/SKYBORNE_STARTER_DATA.md) · [Learning system](docs/LEARNING_CURVE.md)
-
-## Where the project stands
-
-As of **December 22, 2026**, the desktop starts maximized and idle. You can try the bundled replay immediately after building. Live monitoring requires an authorized window and a calibrated local profile.
-
-| Area | Available today | What still needs work |
-| --- | --- | --- |
-| Overview | One active watch and recent Activity in the maximized desktop | Concurrent monitoring across workspaces, Threat and Cooldowns |
-| Leveling | [Bar pace, recent pace and estimated Time to Level](docs/EARNINGS_DASHBOARD.md#current-implementation). Enter a level for estimated XP remaining and XP/hour. | Reliable award-based EXP/hour, gold and item rates |
-| [Combat HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22) | Health, mana, target, damage, kills, attributed XP and a chart of settled fights | The reader ran live. The integrated panel needs a gameplay run. Target changes, gaps and late XP can distort totals. |
-| Numeric OCR | Manual snapshots and a persistent local worker tested with synthetic fields | Verification on a real numeric game field |
-| Windows alerts | XP rises and [low health or mana](docs/COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22), mute, cooldown and a silent test in Windows history | Verify gameplay delivery, recovery and Do Not Disturb |
-| Replay and calibration | Offline Health, Threat and Cooldowns tools, calibration editor with draft protection and demo export | Live Threat and Cooldown panels, interactive editor checks |
-| Reference data | Four offline packs, eight passing database tests and a desktop progression reader | Hunter rank validation, build compatibility and observed entity lookup |
-
-The live estimate uses confirmed changes in the XP bar after five active minutes. The game can award different amounts of XP at different levels. A percentage change alone cannot establish the exact award. The multi-series EXP, gold and drops chart still uses labeled sample data.
-
-[Evidence and limitations](docs/DEVELOPMENT_STATUS.md#current-checkpoint) · [Roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) · [December 22 audit](docs/AUDIT_2026-12-22.md) · [Earlier audits](docs/SOURCE_AUDIT.md) · [GUI review](docs/GUI_REVIEW.md)
-
-## Try the prototype
-
-AnalyzerII currently targets **Windows 11 x64**. There is no finished consumer installer advertised here; the current workflow is to build the prototype from source.
-
-1. Install the prerequisites listed in the [development guide](docs/DEVELOPMENT.md).
-2. Clone or download this repository.
-3. Open PowerShell in its root directory and run:
-
-```powershell
-.\scripts\check.ps1
-dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
-```
-
-Select **Start demo** in Overview to explore the synthetic health replay without running the game. The tracked detectors start disabled. For live use, [calibrate a local profile](docs/CALIBRATION.md#editor-wpf), then [connect an authorized window](docs/CAPTURE.md#overview-live-window-status-p0806).
-
-- Choose **Review strip** for a [calibrated bar](docs/CAPTURE.md#continuous-bar-measurement). For XP, **Your level** enables a reference estimate. The level is entered manually.
-- Choose **Review number** for a [numeric field](docs/OCR.md#continuous-numeric-watch) using the local OCR service.
-- Choose **Review combat** for the [experimental HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22). It requires a matching local HUD profile, a 3840 × 2036 client, 100% game UI scale and the local Medium OCR service and models. Review both the unit frames and the floating-text region.
-
-Check the proposed regions before selecting **Watch without preview**. Leaving Overview ends the watch. Register [Windows alerts](docs/CAPTURE.md#optional-windows-alerts) in Settings for desktop notifications. Low health defaults to enabled at 30%. Low mana (20%) and XP rises are opt-in.
-
-To experiment with the reference database independently, install Python 3.11+ and follow the [database guide](game-data/README.md).
 
 ## Your control and privacy
 
-AnalyzerII is designed around user-authorized visible information. The current software does not inject code into the game, read protected process memory, intercept private traffic or issue external gameplay commands. Recording is opt-in. The default planned experience provides information and guidance while the player remains in control. Any future integration involving external actions is separately permission-gated; prohibited automation and restriction bypass are outside the project scope.
-
-The project also serves as an educational software-engineering laboratory for computer vision, OCR, data analysis and reproducible experiments. See [Purpose & Scope](docs/PURPOSE_AND_SCOPE.md).
+Recording is opt-in. The current prototype keeps readings scoped to a watch. It does not verify character identity or build a personal history. AnalyzerII does not inject code, read protected process memory, intercept private traffic or issue gameplay commands. Any future external actions require separate authorization. Prohibited automation and restriction bypass are outside the [project scope](docs/PURPOSE_AND_SCOPE.md).
 
 ## Explore the project
 

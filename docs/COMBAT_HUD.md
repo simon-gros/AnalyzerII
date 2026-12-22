@@ -107,6 +107,14 @@ Every exit from a combat watch (Stop, collapsing the live controls, a profile sw
 
 If the session ledger is full, Combat detail marks **XP read this watch** as incomplete (a lower bound) instead of showing a silently short total.
 
+## Local combat history (opt-in, 2026-12-22)
+
+Owner decision: option C of the P19.04 / P34 trade-off. **Settings → Combat history** is off by default. When on, each finished live combat watch that saw unit frames is saved to `%LOCALAPPDATA%\AnalyzerII\history\combat-v1.json`: watch duration, settled fights (watch-relative times, target name, level and reaction as read, kills, damage, hits, crits, unread hits, start and end health and mana, XP), totals, XP read into the session ledger, award counts and whether the ledger was complete. No images, OCR text, window titles, account or realm data. Demos and replays never write.
+
+Before **Watch without preview**, the player may type a **Character label** (1-32 letters, digits, spaces and - ' . _; empty means no label). It is captured at approval, so editing it later never relabels a running watch, and the last label is remembered in the history file only. Every record is `identity: "unverified"`: the label is the player's word, not P34 verification, so history is not used for learning, predictions or per-character progress.
+
+The file is one versioned JSON document replaced atomically on each save; the newest 500 watches are kept. A damaged, unreadable or newer file is reported and never overwritten; saving stays off until **Delete all history**. **Open history folder** shows the file. Offline checks cover labels, round trip, retention, damaged-file refusal, deletion, the strict `combatHistory` preference and one shell watch saved with the label captured at approval.
+
 ## Levels reached (offline, 2026-12-22)
 
 The first confirmed badge of a watch is a **baseline**: the level the player already had, never an achievement. A confirmed increase above every level seen while the player frame stayed in view is **reached**, the only milestone. A confirmed lower or already-seen level is a **reread** (3 → 4, misread back to 3, then 4 again gives one milestone). If the player frame is out of view for more than 10 s (loading screen, relog, possibly another character), the next different badge is a **new baseline**; an unchanged badge restores continuity.

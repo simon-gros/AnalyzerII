@@ -301,6 +301,7 @@ public sealed class HudWatch : IAsyncDisposable
     public long DigitReads { get; private set; }
     public long SkippedCandidates { get; private set; }
     public string? TargetName { get; private set; }
+    private bool lastTargetAlive;
     public int? TargetLevel { get; private set; }
 
     public HudWatch(HudReader reader, HudCalibration calibration, Func<CancellationToken, Task<OcrPreviewClient>> openOcr,
@@ -353,9 +354,18 @@ public sealed class HudWatch : IAsyncDisposable
         Snapshots++;
         lastUnitNs = s.CaptureNs;
         var wasInFight = Tracker.InFight;
+        var frame = new FramePixels(s.FrameId, s.CaptureNs, reader.Crop.Region.Width, reader.Crop.Region.Height, image.Pixels!);
+        // A Dead frame right after a live selection: one name read separates a kill from a swap to
+        // another, already dead unit of the same reaction (audit 2026-12-22 #2).
+        if (s.TargetDead == true && lastTargetAlive && TargetName != null
+            && await TextAsync(frame, "target.name", 2, cancel) is { Length: > 1 } deadName && deadName != TargetName)
+        {
+            Tracker.TargetChanged();
+            TargetName = deadName;
+        }
+        if (s.TargetShown == true) lastTargetAlive = s.TargetDead == false;
         events.AddRange(Tracker.Observe(s));
         if (wasInFight && !Tracker.InFight) combatEndNs = s.CaptureNs;
-        var frame = new FramePixels(s.FrameId, s.CaptureNs, reader.Crop.Region.Width, reader.Crop.Region.Height, image.Pixels!);
         // Target name and level: when a target appears or changes reaction, and at fight start.
         var targetChanged = s.TargetShown == true && (lastShown != true || s.Reaction != lastReaction);
         if (s.TargetShown != null) (lastShown, lastReaction) = (s.TargetShown, s.Reaction);

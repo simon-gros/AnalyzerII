@@ -22,9 +22,110 @@ internal static class HudTests
         Reader(Check);
         Tracker(Check);
         Resources(Check);
+        AuditFights(Check);
         Watch(Check).GetAwaiter().GetResult();
         Replay(Check);
         return count;
+    }
+
+    // December 22 audit #2, #3 and #5: boundaries, frozen fight evidence and pending settlement.
+    private static void AuditFights(Action<bool, string> check)
+    {
+        ulong frame = 0;
+        HudSnapshot U(ulong ns, bool? combat, ushort? hp = 9000, bool? shown = true, bool? dead = false, ushort? target = 5000) =>
+            new(++frame, ns) { PlayerInCombat = combat, PlayerHealthBp = hp, TargetShown = shown, TargetDead = dead,
+                TargetHealthBp = dead == true ? (ushort)0 : target, Reaction = shown == true ? TargetReaction.Hostile : null };
+
+        // #3 A readable return after a long gap: elapsed time is evaluated before the flag.
+        foreach (var (returning, label) in new (bool?, string)[] { (true, "combat"), (false, "idle"), (null, "unknown") })
+        {
+            var t = new CombatTracker();
+            t.Observe(U(S, false));
+            t.Observe(U(2 * S, true));
+            t.Observe(new Hit(HitKind.DealtPhysical, frame, 2 * S, 40, false));
+            var ev = t.Observe(U(13 * S, returning));
+            t.Finish();
+            var lost = t.Fights[0];
+            check(lost is { End: FightEnd.EvidenceLost, StartNs: 2 * S, EndNs: 2 * S, DamageDealt: 40 } && lost.Dps == null
+                && t.Fights.Count == (returning == true ? 2 : 1)
+                && (returning != true || t.Fights[1] is { JoinedInProgress: true, StartNs: 13 * S } && ev.OfType<FightStarted>().Single().JoinedInProgress)
+                && t.Totals.Partial == t.Fights.Count && t.Totals.DurationNs == (returning == true ? 0UL : 0UL) + (t.Fights.Count == 2 ? t.Fights[1].EndNs - 13 * S : 0),
+                $"{label} after 11 s closes at the last combat reading; no blind time in duration ({string.Join(", ", t.Fights)})");
+        }
+        var edge = new CombatTracker();
+        edge.Observe(U(S, false));
+        edge.Observe(U(2 * S, true));
+        edge.Observe(U(12 * S, true));
+        edge.Observe(U(13 * S, false));
+        edge.Finish();
+        check(edge.Fights is [{ End: FightEnd.LeftCombat, StartNs: 2_000_000_000UL, EndNs: 13_000_000_000UL }],
+            "exactly the gap limit keeps the fight");
+
+        // #2 End against A at 40%, deselect, select dead B and recover to 70% within eight seconds.
+        var swap = new CombatTracker();
+        swap.Observe(U(S, false));
+        swap.Observe(U(2 * S, true, 9000));
+        swap.ObserveTarget("A", 7);
+        swap.Observe(U(3 * S, true, 4000));
+        swap.Observe(U(4 * S, false, 4000));
+        swap.Observe(U(5 * S, false, 5000, shown: false));
+        swap.ObserveTarget("B", 9);
+        swap.Observe(U(7 * S, false, 6000, dead: true));
+        swap.Observe(U(8 * S, false, 7000, dead: true));
+        swap.Finish();
+        check(swap.Fights is [{ Kills: 0, HealthStartBp: 9000, HealthEndBp: 4000 } a] && a.Target == new FightTarget("A", 7, TargetReaction.Hostile),
+            $"A keeps its identity and 40% ending health; dead B adds no kill ({string.Join(", ", swap.Fights)})");
+        var renamed = new CombatTracker();
+        renamed.Observe(U(S, true));
+        renamed.ObserveTarget("A", 7);
+        renamed.ObserveTarget("B", 9);
+        renamed.Finish();
+        check(renamed.Fights[0].Target is { Name: "A", Level: 7 }, "a later selection never renames the fight");
+        // Direct swap between two hostile targets: only the name read on the Dead frame can tell.
+        var direct = new CombatTracker();
+        direct.Observe(U(S, true));
+        direct.TargetChanged();
+        direct.Observe(U(2 * S, true, dead: true));
+        var kept = new CombatTracker();
+        kept.Observe(U(S, true));
+        kept.Observe(U(2 * S, true, dead: true));
+        check(direct.Finish().OfType<FightEnded>().Single().Summary.Kills == 0
+            && kept.Finish().OfType<FightEnded>().Single().Summary.Kills == 1, "a changed name on the Dead frame cancels the kill");
+        // The recorded death blink (target frame missing for about a second) keeps the kill.
+        var blink = new CombatTracker();
+        blink.Observe(U(S, true));
+        blink.Observe(U(S + S / 2, true, shown: false));
+        blink.Observe(U(2 * S + S / 3, true, dead: true));
+        var gone = new CombatTracker();
+        gone.Observe(U(S, true));
+        gone.Observe(U(S + S / 2, true, shown: false));
+        gone.Observe(U(3 * S + S / 2, true, dead: true));
+        check(blink.Finish().OfType<FightEnded>().Single().Summary.Kills == 1
+            && gone.Finish().OfType<FightEnded>().Single().Summary.Kills == 0, "a short death blink keeps the kill; 2 s absent does not");
+
+        // #5 A ends at 5 s, XP first seen at 6 s, B 7-8 s, confirmation at 9 s.
+        var rapid = new CombatTracker();
+        rapid.Observe(U(S, false));
+        rapid.Observe(U(2 * S, true));
+        rapid.Observe(U(5 * S, false));
+        rapid.Observe(U(7 * S, true));
+        rapid.Observe(U(8 * S, false));
+        var settled = new List<CombatEvent>();
+        settled.AddRange(rapid.Observe(U(9 * S, false)));
+        var xp = rapid.ObserveXp(6 * S, 60);
+        check(xp is [XpAwarded { InFight: true }] && rapid.Pending == 2, "late XP reaches A after B closed");
+        check(rapid.ObserveXp(7 * S + S / 2, 54) is [XpAwarded { InFight: false }] && rapid.AmbiguousXp == 1,
+            "XP fitting both A's window and B stays unattributed");
+        settled.AddRange(rapid.Observe(U(14 * S, false)));
+        settled.AddRange(rapid.Observe(U(17 * S, false)));
+        settled.AddRange(rapid.Finish());
+        check(settled.OfType<FightEnded>().Select(e => e.Summary.Xp).SequenceEqual([60L, 0L])
+            && settled.OfType<FightEnded>().First().AtNs == 5 * S && rapid.Totals is { Count: 2, Xp: 60 },
+            "A and B each settle once at their own deadlines; A holds the award");
+        var crowd = new CombatTracker();
+        crowd.Observe(U(S, false));
+        for (ulong i = 0; i < 6; i++) { crowd.Observe(U((2 + i) * S, true)); crowd.Observe(U((2 + i) * S + S / 2, false)); }
+        check(crowd.Pending == CombatTracker.PendingLimit && crowd.Fights.Count == 2, "pending fights are bounded");
     }
 
     private static void Resources(Action<bool, string> check)

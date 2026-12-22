@@ -29,13 +29,23 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
   managed:
+    # Smoke and desktop load analyzer_ffi.dll from the matching native build, so native, smoke and
+    # desktop build in one job through the same script as local release verification.
     name: C#
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: dotnet run --project tests/managed/AnalyzerII.Smoke.csproj -c Release
-      - run: dotnet build desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
+      - run: rustup toolchain install stable --profile minimal
+      - run: .\scripts\check.ps1 -Configuration Release -Only native,managed,desktop
+        shell: pwsh
+  reference:
+    name: Reference data
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: python -B -m unittest discover -s game-data -p test_database.py -v

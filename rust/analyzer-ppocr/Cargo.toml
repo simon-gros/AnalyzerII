@@ -31,6 +31,10 @@ name = "validate"
 required-features = ["medium"]
 
 [[example]]
+name = "award_scan"
+required-features = ["medium"]
+
+[[example]]
 name = "representative"
 required-features = ["medium"]
 

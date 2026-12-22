@@ -23,9 +23,37 @@ internal static class HudTests
         Tracker(Check);
         Resources(Check);
         AuditFights(Check);
+        AuditCrits(Check);
         Watch(Check).GetAwaiter().GetResult();
         Replay(Check);
         return count;
+    }
+
+    // December 22 audit #6: critical height belongs to one live track, and its state is released.
+    private static void AuditCrits(Action<bool, string> check)
+    {
+        var cal = new NumberCalibration(HitKind.DealtPhysical, 0xFFFFFF, 30, 56, 1_500_000_000UL);
+        static (NumberLine, uint?) At(uint x, uint glyph, uint? value) =>
+            (new NumberLine(new TextBox(x, 400, glyph, glyph), new TextBox(x, 400, glyph, glyph), 2, glyph), value);
+        foreach (var (pair, label) in new[] { (new[] { At(100, 90, 25), At(900, 90, 31) }, "two 90 px"),
+                     (new[] { At(100, 56, 20), At(900, 90, 31) }, "56 then 90 px"), (new[] { At(100, 90, 31), At(900, 56, 20) }, "90 then 56 px") })
+        {
+            var tracks = new NumberTracks(cal);
+            var hits = tracks.Step(1, S, pair);
+            check(hits.Count == 2 && hits.All(h => h.Critical == (h.Value == 25 || h.Value == 31)),
+                $"{label} first seen together keep their own critical flags ({string.Join(", ", hits)})");
+        }
+        var held = new NumberTracks(cal);
+        var peak = 0;
+        for (ulong f = 1; f <= 30; f++)
+        {
+            // Two hits stay visible for a second, then new pairs keep arriving for the rest of the run.
+            var y = (uint)(f % 6) * 2;
+            held.Step(f, f * S / 5, [At(100 + y, 90, (uint)(10 + f / 6)), At(900 + y, 56, (uint)(40 + f / 6))]);
+            peak = Math.Max(peak, held.RetainedHeights);
+        }
+        held.Step(31, 30 * S, []);
+        check(peak <= 4 && held.RetainedHeights == 0, $"retained heights stay bounded by live tracks and are released on expiry (peak {peak})");
     }
 
     // December 22 audit #2, #3 and #5: boundaries, frozen fight evidence and pending settlement.

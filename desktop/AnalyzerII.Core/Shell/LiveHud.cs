@@ -196,7 +196,11 @@ internal sealed class NumberTracks(NumberCalibration calibration)
 {
     private const int MaxTracks = 8, MaxLines = 16;
     private readonly AwardTrack[] tracks = new AwardTrack[MaxTracks];
-    private readonly Dictionary<ulong, uint> tallest = [];
+    // Tallest read glyph per live track slot (audit 2026-12-22 #6): two hits first seen on one frame
+    // keep separate heights, and state never outgrows the fixed track array.
+    private readonly uint[] tallest = new uint[MaxTracks];
+    private readonly ulong[] owner = new ulong[MaxTracks];
+    internal int RetainedHeights => tallest.Count(h => h != 0);
     public NumberCalibration Calibration => calibration;
     public long Unread { get; private set; }
 
@@ -227,31 +231,43 @@ internal sealed class NumberTracks(NumberCalibration calibration)
     {
         var sightings = seen.Select(s => new AwardSighting(s.Line.Line, s.Value ?? 0, s.Value == null ? 0u : 1u)).ToArray();
         var events = new AwardEvent[MaxTracks + sightings.Length];
+        var emittedBefore = tracks.Select(t => t.Emitted != 0 ? t.FirstFrame : 0UL).ToArray();
         if (Advance(ProfileResolver.AbiVersion, tracks, frame, ns, sightings, (nuint)sightings.Length, (uint)calibration.GlyphHeight,
                 calibration.MaxLifeNs, 1, events, (nuint)events.Length, out var written) != 0) return [];
-        // Each sighting's track now ends at this frame at its position: remember the tallest read
-        // glyph. Unread candidates (sparkles) that continue a track never make it critical.
-        foreach (var (line, _) in seen.Where(s => s.Value != null))
-            foreach (var t in tracks)
-                if (t.FirstFrame != 0 && t.LastFrame == frame && t.X == line.Line.X && t.Y == line.Line.Y)
-                    tallest[t.FirstFrame] = Math.Max(tallest.GetValueOrDefault(t.FirstFrame), line.GlyphHeight);
-        return Emit(events.AsSpan(0, (int)written));
+        // A slot that ended or holds a new track releases its height.
+        for (var i = 0; i < MaxTracks; i++)
+            if (tracks[i].FirstFrame != owner[i])
+                (tallest[i], owner[i]) = (0, tracks[i].FirstFrame);
+        // Each sighting's slot now ends at this frame at its position. Readable confirmations are
+        // emitted in sighting order. Unread candidates (sparkles) never make a track critical.
+        var confirmed = new List<int>();
+        foreach (var (line, value) in seen)
+        {
+            var slot = Array.FindIndex(tracks, t => t.FirstFrame != 0 && t.LastFrame == frame && t.X == line.Line.X && t.Y == line.Line.Y);
+            if (slot < 0) continue;
+            if (value != null) tallest[slot] = Math.Max(tallest[slot], line.GlyphHeight);
+            // A slot can expire and take a new track on one frame: compare the track, not the index.
+            if (tracks[slot].Emitted != 0 && emittedBefore[slot] != tracks[slot].FirstFrame && !confirmed.Contains(slot)) confirmed.Add(slot);
+        }
+        return Emit(events.AsSpan(0, (int)written), confirmed);
     }
 
     public List<Hit> End()
     {
         var events = new AwardEvent[MaxTracks];
-        return Finish(ProfileResolver.AbiVersion, tracks, events, MaxTracks, out var written) == 0 ? Emit(events.AsSpan(0, (int)written)) : [];
+        Array.Clear(tallest);
+        Array.Clear(owner);
+        return Finish(ProfileResolver.AbiVersion, tracks, events, MaxTracks, out var written) == 0 ? Emit(events.AsSpan(0, (int)written), []) : [];
     }
 
-    private List<Hit> Emit(ReadOnlySpan<AwardEvent> events)
+    private List<Hit> Emit(ReadOnlySpan<AwardEvent> events, List<int> confirmed)
     {
         var hits = new List<Hit>();
+        var next = 0;
         foreach (var e in events)
         {
-            var glyph = tallest.GetValueOrDefault(e.FirstFrame);
-            tallest.Remove(e.FirstFrame);
             if (e.Readable == 0) { Unread++; UnreadAt.Add(e.FirstNs); continue; }
+            var glyph = next < confirmed.Count ? tallest[confirmed[next++]] : 0;
             hits.Add(new(calibration.Kind, e.FirstFrame, e.FirstNs, e.Value, glyph * 10 >= calibration.GlyphHeight * 13));
         }
         return hits;

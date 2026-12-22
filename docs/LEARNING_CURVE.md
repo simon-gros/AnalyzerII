@@ -15,6 +15,18 @@ Implementation checkpoint (2026-12-14): P01 event/replay contracts, P04 profile 
 
 Automatic learning here includes event collection, classification, candidate generation, checklist updates, reminders, compatible plan selection and evaluation. Actual external action execution is separate and subject to P09. The offline laboratory may execute synthetic policies; the live learning engine must not acquire permission to control a client simply by learning a pattern.
 
+### Learning from a prediction
+
+Planned under P35.01–.04 and P35.10. Use the existing [mechanics study](RESEARCH_APPLICATIONS.md#proactive-gameplay-studies) and P09 evaluation path. Keep two questions separate. Did the reader capture the evidence correctly? Given reliable evidence, did the game behave as expected? A missed read changes coverage. Only qualified contrary evidence can contradict a gameplay hypothesis.
+
+For a new claim, record the question, applicable build, ruleset, class, level, specialization and activity, reference revision, supporting event IDs, rule version, predicted outcome, time made, expiry and reason for abstaining where needed. Freeze each prediction before the outcome. Link the later observation once. An outcome can support, contradict or leave the prediction unresolved. Record delivery and dismissal separately. A dismissed reminder and a closed panel say nothing about the underlying mechanic.
+
+For example, after a verified Hunter level increase, compare one compatible rank candidate with an independently observed trainer offer for that exact rank. An explicit unmet requirement can contradict eligibility under the recorded conditions. A missing row on a partial list remains unresolved. Record a learned rank only on positive acquisition evidence or an explicitly identified user confirmation. A prior character's purchase supplies no completion evidence. Repeated discrepancies should identify the affected rule or reference for investigation.
+
+Group by session before tuning. Evaluate a frozen candidate alongside the current rule without extra notifications on later, whole sessions. Publish eligible opportunities, predictions, abstentions, supported, contradicted and unresolved outcomes, false alerts per monitored hour and lead time. Report how many predictions could be checked. Score only independently resolved predictions and show unresolved cases beside the score. Compare coverage as well as accuracy so withholding every difficult case cannot look like progress.
+
+Keep unverified monitoring in memory and unattributed. P34 and opt-in gate persistent personal learning. P35 may suggest a candidate automatically. Promotion needs independent validation in compatible conditions, an explicit approval and a reversible version. Keep prior versions. Mark affected knowledge stale on build, evidence or scope changes and withdraw dependent guidance until reverified. Recompute or retract derived claims after correction or deletion.
+
 ## 2. Data model
 
 Use the P01 versioned event envelope and P19 local persistence. Suggested records:

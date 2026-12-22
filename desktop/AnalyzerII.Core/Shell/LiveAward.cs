@@ -11,7 +11,11 @@ namespace AnalyzerII.Core.Shell;
 public sealed record AwardCalibration(int Rgb, int Tolerance, int GlyphHeight, int ConfidenceFloorBp = 9500);
 
 /// One floating award, counted once. Value null: on screen but never read consistently (unknown, not zero).
-public sealed record AwardSeen(ulong FirstFrame, ulong FirstNs, uint? Value);
+/// Sequence: this watch's ledger identity for a readable award (0 when unread); first frame and time are evidence only.
+public sealed record AwardSeen(ulong FirstFrame, ulong FirstNs, uint? Value)
+{
+    public ulong Sequence { get; init; }
+}
 
 /// Diagnostic: one line in the last analysed frame, crop pixels. Value null when unread or partial.
 public sealed record AwardSighted(int X, int Y, bool Complete, uint? Value);
@@ -36,8 +40,9 @@ internal readonly record struct AwardEvent(ulong FirstFrame, ulong FirstNs, uint
 /// P32.01/.02 floating XP awards from one or more identified analysis crops of one client. Tracks
 /// use client coordinates, so a text that drifts from one crop into another stays one award. Lines and identity across frames
 /// are pure Rust (analyzer_award_*); digits are read by the persistent local OCR worker; each
-/// readable award is one ledger gain in exact XP under this watch's source, identified by the frame
-/// where it first appeared. Not thread-safe: call ObserveAsync sequentially.
+/// readable award is one ledger gain in exact XP under this watch's source, identified by a sequence
+/// assigned once at confirmation (several awards can share a first frame, and an earlier sighting can
+/// confirm later). Not thread-safe: call ObserveAsync sequentially.
 /// </summary>
 public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration calibration, ObservedLedger ledger,
     Func<CancellationToken, Task<OcrPreviewClient>> openOcr, ulong maxLifeNs = AwardWatch.DefaultMaxLifeNs,
@@ -53,7 +58,7 @@ public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration c
     private readonly AwardTrack[] tracks = new AwardTrack[MaxTracks];
     private readonly ulong source = ledger.NewSource();
     private Guid? generation;
-    private ulong lastFrame;
+    private ulong lastFrame, sequence;
     private OcrPreviewClient? ocr;
     public LiveCrop Crop => Crops[0];
     public IReadOnlyList<LiveCrop> Crops { get; } = Snapshot(crops);
@@ -162,7 +167,7 @@ public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration c
         return status == 0 ? Record(events.AsSpan(0, (int)written)) : [];
     }
 
-    private List<AwardSeen> Record(ReadOnlySpan<AwardEvent> events)
+    internal List<AwardSeen> Record(ReadOnlySpan<AwardEvent> events)
     {
         var seen = new List<AwardSeen>(events.Length);
         foreach (var e in events)
@@ -170,9 +175,10 @@ public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration c
             if (e.Readable == 1)
             {
                 // A full ledger refuses the gain; the award still shows but totals say incomplete.
-                ledger.Append(new(source, e.FirstFrame, e.FirstNs, e.Value, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
+                var id = ++sequence;
+                ledger.Append(new(source, id, e.FirstNs, e.Value, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
                 Readable++;
-                seen.Add(new(e.FirstFrame, e.FirstNs, e.Value));
+                seen.Add(new(e.FirstFrame, e.FirstNs, e.Value) { Sequence = id });
             }
             else
             {

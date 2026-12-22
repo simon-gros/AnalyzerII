@@ -67,6 +67,20 @@ internal static class AwardTests
             Check(restarted is [{ FirstFrame: 9, Value: null }], "a capture restart ends the pending award as unreadable");
             Check(watch.End() is [{ FirstFrame: 1, Value: null }] && watch.Unreadable == 3, "End finishes the new generation's single-read track as unreadable");
 
+            // Audit 2026-12-22 #1: identity is assigned at confirmation, not taken from the first frame.
+            var audit = new ObservedLedger();
+            await using var simultaneous = new AwardWatch(crop, calibration, audit, Open);
+            var same = simultaneous.Record([new(100, 10 * S, 60, 1), new(100, 10 * S, 54, 1)]);
+            Check(same is [{ Value: 60, Sequence: 1 }, { Value: 54, Sequence: 2 }]
+                && audit.Summary(LedgerSignal.XpAwardPoints, simultaneous.Source) is { Events: 2, Total: 114, Duplicates: 0 },
+                "two awards first seen on one frame are two gains totalling 114");
+            var reversed = simultaneous.Record([new(130, 13 * S, 60, 1)]).Concat(simultaneous.Record([new(120, 12 * S, 60, 1)])).ToArray();
+            Check(reversed is [{ FirstFrame: 130, Sequence: 3 }, { FirstFrame: 120, FirstNs: 12 * S, Sequence: 4 }]
+                && audit.Summary(LedgerSignal.XpAwardPoints, simultaneous.Source) is { Events: 4, Total: 234, Rejected: 0 },
+                "an earlier sighting confirmed later is accepted and keeps its first-sighting time");
+            Check(simultaneous.Record([new(140, 14 * S, 0, 0)]) is [{ Value: null, Sequence: 0 }]
+                && audit.Summary(LedgerSignal.XpAwardPoints, simultaneous.Source).Events == 4, "an unread award adds no gain and no identity");
+
             var before = watch.Analyzed;
             await watch.ObserveAsync(Frame(50, 40 * S, new byte[16]));
             await watch.ObserveAsync(Frame(51, 41 * S, award) with { Crop = LiveCrop.Create("0", "0", $"{W}", $"{H}", 3840, 2036) });

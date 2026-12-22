@@ -522,6 +522,9 @@ internal static class ShellTests
             }
             Check(HudValue("fight-xp") == "114" && live.Overview.CombatDetail != null && monitor.Crop() == unit
                 && starts == 2 && live.Preview == null, "two XP reads share the HUD service and update one fight without preview");
+            Check(live.SessionLedger.Summary(AnalyzerII.Core.Ledger.LedgerSignal.XpAwardPoints) is { Events: 1, Total: 114 }
+                && live.Overview.CombatDetail!.Contains("XP read this watch: 114 in 1 awards"),
+                "combat awards reach the shared session ledger on the dispatcher");
             var lowUnits = HudTests.DashboardPixels(unit, hp: 20);
             for (ulong i = 4; alerts.Lows.Count == 0 && i < 20; i++)
             {

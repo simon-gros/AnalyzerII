@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using AnalyzerII.Core.Ledger;
 using AnalyzerII.Core.Ocr;
 using AnalyzerII.Core.Profiles;
 
@@ -9,13 +10,14 @@ internal sealed class CombatDashboard
     private CombatTotals? displayed;
     private RateChart? history;
 
-    private static string Session(CombatTotals t)
+    private static string Session(CombatTotals t, LedgerSummary? awards)
     {
-        if (t.Count == 0) return "Watch totals start once a fight settles.";
+        var read = awards is { } a ? $"\nXP read this watch: {(a.Events > 0 ? a.Total.ToString("N0") : "\u2014")} in {a.Events} awards, in or out of fights." : "";
+        if (t.Count == 0) return "Watch totals start once a fight settles." + read;
         static string Read(long amount) => amount > 0 ? amount.ToString("N0") : "\u2014";
         return $"Settled this watch: {t.Count} fights ({t.Partial} joined late or interrupted), {t.DurationNs / 1e9:0.#} s in combat."
             + $"\n{t.Kills} kills seen | {Read(t.Xp)} XP attributed"
-            + $"\n{Read(t.Dealt)} dealt ({t.HitsDealt} hits, {t.Crits} critical) | {Read(t.Taken)} taken ({t.HitsTaken} hits) | {t.Unread} unread";
+            + $"\n{Read(t.Dealt)} dealt ({t.HitsDealt} hits, {t.Crits} critical) | {Read(t.Taken)} taken ({t.HitsTaken} hits) | {t.Unread} unread" + read;
     }
 
     private static RateChart? History(CombatTracker tracker)
@@ -38,7 +40,7 @@ internal sealed class CombatDashboard
     }
 
     public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh,
-        PlayerResourceWatch? resources = null)
+        PlayerResourceWatch? resources = null, LedgerSummary? awards = null)
     {
         // Totals are replaced once per settlement. Keep the same WPF chart during HUD refreshes.
         if (!ReferenceEquals(displayed, tracker.Totals))
@@ -90,7 +92,7 @@ internal sealed class CombatDashboard
                     $"{phase}: {fight.Target.Name ?? "unknown target"} | {fight.DurationSeconds:0.#} s" +
                     (fight.JoinedInProgress ? " | joined in progress" : "") +
                     $"\n{fight.HitsDealt} hits dealt | {fight.Crits} critical | {fight.HitsTaken} hits taken | {fight.UnreadHits} unread")
-                + "\n\n" + Session(tracker.Totals)
+                + "\n\n" + Session(tracker.Totals, awards)
                 + "\n\nLate hits and XP may update the fight for eight seconds. Activity lists up to eight settled fights."
         };
     }
@@ -103,6 +105,7 @@ public sealed partial class ShellViewModel
     {
         public readonly CombatDashboard Dashboard = new();
         public readonly PlayerResourceWatch Resources = new();
+        public ulong AwardSource;
         public readonly CancellationTokenSource Stop = new();
         public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(1);
         public CaptureIdentity? Last;
@@ -156,7 +159,7 @@ public sealed partial class ShellViewModel
         combatProposal = null;
         Raise(nameof(CanApproveBar));
         plan.Reader.Crop.CombatPoll = plan.Text.CombatPoll = true;
-        var session = combat = new CombatSession();
+        var session = combat = new CombatSession { AwardSource = SessionLedger.NewSource() };
         ReadingNote = "Starting local combat OCR...";
         Overview = session.Dashboard.Render(new(), null, null, 0, false);
         OcrRetirement = RunCombatAsync(session, plan, OcrRetirement);
@@ -197,19 +200,24 @@ public sealed partial class ShellViewModel
                 requestedCrop = hud.NextCrop();
                 var frame = await session.Frames.Reader.ReadAsync(stop);
                 if (NumericPreview.NowNs - frame.CaptureNs >= plan.Lifetime) continue;
-                await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
+                var events = await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
                 stop.ThrowIfCancellationRequested();
                 if (combat != session || closed) return;
+                // Dispatcher-owned session ledger: the worker never touches it.
+                foreach (var a in events.OfType<AwardRead>())
+                    if (a.Value is uint xp && a.Sequence != 0)
+                        SessionLedger.Append(new(session.AwardSource, a.Sequence, a.AtNs, xp, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
+                var awardsRead = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
                 if (hud.Tracker.Last is { } units) WatchResources(session, units, plan.Lifetime);
                 var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
                 var deadline = stamp + plan.Lifetime;
                 var fresh = NumericPreview.NowNs < deadline;
-                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources);
+                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources, awardsRead);
                 ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
                 expiry?.Cancel();
                 if (fresh)
                 {
-                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources));
+                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources, awardsRead));
                 }
             }
         }

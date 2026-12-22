@@ -80,6 +80,9 @@ public sealed record TargetKilled(ulong AtNs, ulong Frame, FightTarget Target) :
 public sealed record FightEnded(ulong AtNs, FightSummary Summary) : CombatEvent(AtNs);
 public sealed record HitObserved(ulong AtNs, Hit Hit, bool InFight) : CombatEvent(AtNs);
 public sealed record LevelChanged(ulong AtNs, int? From, int To) : CombatEvent(AtNs);
+/// <summary>A floating XP award as confirmed by the award watch, before fight attribution. Value null:
+/// seen but unread. Sequence is the award watch's identity (0 when unread).</summary>
+public sealed record AwardRead(ulong AtNs, ulong Sequence, uint? Value) : CombatEvent(AtNs);
 /// <summary>An XP award; InFight when it was added to the open or just-ended fight.</summary>
 public sealed record XpAwarded(ulong AtNs, uint Value, bool InFight) : CombatEvent(AtNs);
 

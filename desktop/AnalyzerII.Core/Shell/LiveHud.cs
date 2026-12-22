@@ -392,7 +392,10 @@ public sealed class HudWatch : IAsyncDisposable
         TextFrames++;
         if (award != null)
             foreach (var xp in await award.ObserveAsync(image, cancel))
+            {
+                events.Add(new AwardRead(xp.FirstNs, xp.Sequence, xp.Value));
                 if (xp.Value is { } v) events.AddRange(Tracker.ObserveXp(xp.FirstNs, v));
+            }
         if (crop != TextCrop) return; // Secondary field is for awards only.
         var frame = new FramePixels(id.FrameId, image.CaptureNs, TextCrop.Region.Width, TextCrop.Region.Height, pixels);
         var whole = new PreviewRegion(0, 0, TextCrop.Region.Width, TextCrop.Region.Height);

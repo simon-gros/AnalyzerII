@@ -344,7 +344,7 @@ internal static class HudTests
         check(watch.TextFrames == 2, "secondary XP field reaches the watch");
         ev = await watch.ObserveAsync(Frame(watch.UnitCrop, new Client().Player(false, 90, 80).Cut(reader.Crop.Region), 5, 3 * S, gen));
         ev = await watch.ObserveAsync(Frame(lower, xp, 6, 3 * S + S / 2, gen));
-        check(ev is [XpAwarded { InFight: true }] && awards.TotalXp == 114 && opened == 1,
+        check(ev is [AwardRead { Value: 114, Sequence: 1, AtNs: 2 * S + S / 2 }, XpAwarded { InFight: true }] && awards.TotalXp == 114 && opened == 1,
             "secondary XP confirmed after combat reaches the ledger and closing fight");
         var ended = watch.End();
         check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0, Xp: 114, HitsDealt: 0 } } && watch.Snapshots == 3,

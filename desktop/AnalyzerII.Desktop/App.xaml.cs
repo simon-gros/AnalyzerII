@@ -36,7 +36,8 @@ public partial class App : Application
         var tools = new ToolWindows(windowShell);
         var shell = new AnalyzerII.Core.Shell.ShellViewModel(
             tools, new AnalyzerII.Core.Shell.BundledDemos(AppContext.BaseDirectory),
-            new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor(), new WindowsAlerts());
+            new UiDispatcher(windowShell.Dispatcher), new ShellMemory(windowShell.ReportSave), new DesktopProfiles(), new WindowMonitor(), new WindowsAlerts(),
+            new AnalyzerII.Core.History.CombatHistoryStore(AnalyzerII.Core.History.CombatHistoryStore.DefaultDirectory) { Enabled = Appearance.Current.CombatHistory });
         windowShell.DataContext = shell;
         tools.CalibrationChanged = shell.ReloadProfiles;
         // P33.09: shipped reference pack; a missing or invalid pack leaves the XP card explaining why.

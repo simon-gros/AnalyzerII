@@ -153,8 +153,10 @@ public sealed partial class ShellViewModel : ObservableObject, IDisposable
         : this(windows, source, ui, new NoShellMemory(), null) { }
 
     public ShellViewModel(IToolWindows windows, IDemoSource source, IUiDispatcher ui, IShellMemory memory, IProfileSource? profiles, IWindowMonitor? monitor = null,
-        IAlertSink? alerts = null)
+        IAlertSink? alerts = null, AnalyzerII.Core.History.CombatHistoryStore? history = null)
     {
+        History = history;
+        if (history is { Enabled: true } && history.Load() is { Problem: null, LastCharacter: { } last }) characterLabel = last;
         this.source = source;
         this.ui = ui;
         this.memory = memory;

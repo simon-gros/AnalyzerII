@@ -26,6 +26,8 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
     public static bool IsProfileId(string? id) => id is not null && ProfileId().IsMatch(id);
 
     public ImmutableDictionary<string, AlertPolicy> Alerts { get; init; } = ImmutableDictionary<string, AlertPolicy>.Empty;
+    /// <summary>Opt-in local combat history (off by default). Character labels are kept in the history file, never here.</summary>
+    public bool CombatHistory { get; init; }
 
     public const int SchemaVersion = 1;
     private const int MaxBytes = 16 * 1024;
@@ -113,6 +115,12 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
                     return (Default, "'profile' must be a profile id (letters, digits, '.', '_', '-')");
                 result = result with { Profile = profile.GetString() };
             }
+            if (root.TryGetProperty("combatHistory", out var history))
+            {
+                if (history.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                    return (Default, "'combatHistory' must be true or false");
+                result = result with { CombatHistory = history.GetBoolean() };
+            }
             if (root.TryGetProperty("alerts", out var alerts))
             {
                 try { result = result with { Alerts = AlertSettings.Parse(alerts) }; }
@@ -131,6 +139,7 @@ public sealed partial record UiPreferences(UiTheme Theme = UiTheme.Dark, bool Re
         text.Append($"{{\"schemaVersion\":{SchemaVersion},\"theme\":\"{(Theme == UiTheme.Light ? "light" : "dark")}\",\"reduceMotion\":{(ReduceMotion ? "true" : "false")}");
         if (Section is not null) text.Append($",\"section\":\"{Section}\"");
         if (Profile is not null) text.Append($",\"profile\":\"{Profile}\"");
+        if (CombatHistory) text.Append(",\"combatHistory\":true");
         if (Alerts.Count > 0) text.Append(",\"alerts\":").Append(AlertSettings.Serialize(Alerts));
         return text.Append("}\n").ToString();
     }

@@ -32,11 +32,12 @@ var ocrWorkerChecks = OcrWorkerTests.Run(failures);
 var referenceChecks = ReferenceTests.Run(failures);
 var awardChecks = AwardTests.Run(failures);
 var hudChecks = HudTests.Run(failures);
+var historyChecks = HistoryTests.Run(failures);
 
 if (failures.Count > 0)
     throw new InvalidOperationException($"{failures.Count} failure(s):\n" + string.Join("\n", failures));
 
-Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {previewChecks} capture preview checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks, {trendChecks} health trend checks, {abilitySortChecks} ability sort checks, {ocrWorkerChecks} OCR worker checks, {referenceChecks} reference checks, {awardChecks} award checks, {hudChecks} HUD checks).");
+Console.WriteLine($"Managed smoke test passed ({measurementCases} measurement contract cases, {eventCases} event contract cases, {replayObservations} replay observations from the Rust core, {profileChecks} profile ABI checks, {calibrationChecks} calibration checks, {previewChecks} capture preview checks, {ocrPreviewChecks} OCR preview checks, {catalogChecks} catalog checks, {abilityChecks} ability checks, {healthChecks} health checks, {threatChecks} threat checks, {shellChecks} shell checks, {designChecks} design checks, {preferenceChecks} preference checks, {navigationChecks} navigation checks, {overviewChecks} overview checks, {eventLogChecks} event log checks, {trendChecks} health trend checks, {abilitySortChecks} ability sort checks, {ocrWorkerChecks} OCR worker checks, {referenceChecks} reference checks, {awardChecks} award checks, {hudChecks} HUD checks, {historyChecks} history checks).");
 
 static int MeasurementContract(List<string> failures)
 {

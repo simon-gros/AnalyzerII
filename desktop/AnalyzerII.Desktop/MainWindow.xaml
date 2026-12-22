@@ -165,6 +165,12 @@
                             <CheckBox Content="Mute Windows alerts (keep Activity)" IsChecked="{Binding MuteAlerts}" Margin="0,6"/>
                             <TextBlock Text="{Binding AlertStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <TextBlock Text="{Binding ReadingNote}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,5"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6" ToolTip="Your own name for the character in the next combat watch. Saved with local history only when it is on in Settings. AnalyzerII does not verify it.">
+                                <TextBlock Text="Character label (optional, unverified)" VerticalAlignment="Center"/>
+                                <TextBox Text="{Binding CharacterLabel, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource Ui.Input}" Width="180" MaxLength="32" Margin="8,0,0,0"
+                                         AutomationProperties.Name="Character label for combat history, entered by you, not verified"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding HistoryNote}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
                             <WrapPanel IsEnabled="{Binding CanPreview}" Margin="0,0,0,6">
                                 <Button Content="Review strip" Click="ReviewStrip" Margin="0,0,8,0"/>
                                 <Button Content="Review combat" Click="ReviewCombat" Margin="0,0,8,0"/>
@@ -403,8 +409,20 @@
                     </Border>
                     <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0">
                         <StackPanel>
+                            <TextBlock Text="Combat history" FontWeight="SemiBold" FontSize="16"/>
+                            <TextBlock Text="Off by default. When on, each finished live combat watch is saved on this PC with the character label you typed: fights, damage, kills and XP read. No images, OCR text, window titles or account data. The label is not verified, so history is not used for learning or treated as one character's progress." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,8"/>
+                            <CheckBox x:Name="HistoryOptIn" Content="Keep local combat history (character unverified)" Checked="HistoryChanged" Unchecked="HistoryChanged"/>
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Content="Open history folder" Click="OpenHistory" Margin="0,0,8,6"/>
+                                <Button Content="Delete all history" Click="DeleteHistory" Margin="0,0,8,6"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="HistoryNotice" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Ui.Card}" Margin="0,14,0,0">
+                        <StackPanel>
                             <TextBlock Text="Alert preferences" FontWeight="SemiBold" FontSize="16"/>
-                            <TextBlock Text="Only XP bar rise supports Windows delivery. Register AnalyzerII for this Windows user, enable the rule and save. Other rules are preview only. Replays never send alerts." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,4"/>
+                            <TextBlock Text="XP bar rise, low health, low mana and level reached support Windows delivery. Register AnalyzerII for this Windows user, enable the rule and save. Other rules are preview only. Replays never send alerts." Style="{StaticResource Ui.Caption}" TextWrapping="Wrap" Margin="0,6,0,4"/>
                             <TextBlock Text="Cooldown applies to repeats of the same event. Use 0 to allow immediate repeats. Opposite transitions are independent." TextWrapping="Wrap" Margin="0,0,0,12"/>
                             <WrapPanel>
                                 <Button Content="Register Windows alerts" Click="RegisterAlerts" Margin="0,0,8,6"/>

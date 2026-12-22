@@ -247,7 +247,9 @@ internal static class ShellTests
         var monitor = new Monitor();
         var alerts = new Alerts();
         var liveProfiles = new Profiles();
-        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), liveProfiles, monitor, alerts);
+        var historyDir = Path.Combine(Path.GetTempPath(), "analyzerii-shell-history-" + Guid.NewGuid().ToString("N"));
+        var history = new AnalyzerII.Core.History.CombatHistoryStore(historyDir);
+        using var live = new ShellViewModel(windows, provider, ui, new NoShellMemory(), liveProfiles, monitor, alerts, history);
         foreach (var bad in new[] { "0", "-1", "4294967296", " 23", "2x" })
         {
             live.TargetPid = bad;
@@ -509,7 +511,14 @@ internal static class ShellTests
             Until(() => reviewCombat.IsCompleted);
             Check(live.CanApproveBar && starts == 1 && monitor.Crop() == null && live.ReadingNote.Contains("damage and XP"),
                 $"combat review lists both fields before OCR or capture ({live.ReadingNote})");
+            history.Enabled = true;
+            live.CharacterLabel = "a<b";
             live.ApproveBar();
+            Check(live.CanApproveBar && monitor.Crop() == null && live.ReadingNote.StartsWith("Character label"),
+                "an invalid character label blocks approval and keeps the reviewed plan");
+            live.CharacterLabel = " Hunter main ";
+            live.ApproveBar();
+            live.CharacterLabel = "Changed later";
             Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
             var unit = monitor.Crop()!;
             var combatFrame = new WindowStatus(true, "combat") { Width = 3840, Height = 2036, Crop = unit,
@@ -564,6 +573,12 @@ internal static class ShellTests
                 $"stopping closes the watch once: open fight stopped and partial, awards kept, nothing republished ({finished})");
             live.HidePreview();
             Check(ReferenceEquals(finished, live.LastCombatWatch), "a second stop does not close the watch again");
+            Until(() => live.HistoryWrite.IsCompleted);
+            Check(history.Load() is { Problem: null, LastCharacter: "Hunter main", Entries: [{ Character: "Hunter main", Identity: "unverified", Fights: 1,
+                    PartialFights: 1, XpRead: 114, Awards: 1, FightList: [{ End: "Stopped", Xp: 114 }] } saved] }
+                && saved.Profile == live.SelectedProfile && live.HistoryNote.Contains("\"Hunter main\" (character unverified)"),
+                $"opted in: the stopped watch is saved once with the label captured at approval ({live.HistoryNote})");
+            try { Directory.Delete(historyDir, true); } catch (IOException) { }
 
             // Review finding 2: 750 ms inference, 500 ms frames, 2 s lifetime must still make progress.
             var slowDoc = new ProfileDocument("test/number-slow.json", """

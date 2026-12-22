@@ -13,6 +13,7 @@ public partial class MainWindow : Window
         // Reflect the loaded preferences; the handlers below see no change and do not save.
         AlertRows.ItemsSource = AlertDraft.From(Appearance.Current);
         Motion.IsChecked = Appearance.Current.ReduceMotion;
+        HistoryOptIn.IsChecked = Appearance.Current.CombatHistory;
         ShowTheme();
         Report(Appearance.LastProblem, "Appearance settings ignored: ");
         Loaded += (_, _) => { if (Sidebar.SelectedItem is not null) Sidebar.ScrollIntoView(Sidebar.SelectedItem); };
@@ -72,6 +73,38 @@ public partial class MainWindow : Window
         }
         var problem = Appearance.Change(Appearance.Current with { Alerts = rules.ToImmutable() });
         AlertNotice.Text = problem is null ? "Alert preferences saved locally." : "Not saved to disk: " + problem;
+    }
+
+    private AnalyzerII.Core.History.CombatHistoryStore? History => (DataContext as ShellViewModel)?.History;
+
+    private void HistoryChanged(object sender, RoutedEventArgs e)
+    {
+        // Raised during InitializeComponent before preferences are reflected; ignore that pass.
+        if (HistoryNotice is null || HistoryOptIn.IsChecked is not bool keep) return;
+        if (History is { } store)
+        {
+            store.Enabled = keep;
+            var (entries, _, problem) = store.Load();
+            HistoryNotice.Text = keep ? AnalyzerII.Core.History.CombatHistoryStore.Summary(entries.Count, problem)
+                : "Off. Existing history is kept until you delete it.";
+        }
+        if (keep != Appearance.Current.CombatHistory) Report(Appearance.Change(Appearance.Current with { CombatHistory = keep }));
+    }
+
+    private void OpenHistory(object sender, RoutedEventArgs e)
+    {
+        if (History is not { } store) return;
+        var folder = System.IO.Path.GetDirectoryName(store.Path)!;
+        if (!System.IO.Directory.Exists(folder)) { HistoryNotice.Text = "No history folder yet."; return; }
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", folder) { UseShellExecute = true });
+    }
+
+    private void DeleteHistory(object sender, RoutedEventArgs e)
+    {
+        if (History is not { } store) return;
+        if (MessageBox.Show(this, "Delete all saved combat history on this PC? This cannot be undone.", "Delete combat history",
+                MessageBoxButton.OKCancel, MessageBoxImage.Warning, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
+        HistoryNotice.Text = store.Delete() ?? "Combat history deleted.";
     }
 
     private void SwitchTheme(object sender, RoutedEventArgs e)

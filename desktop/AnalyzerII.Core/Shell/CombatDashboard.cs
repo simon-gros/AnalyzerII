@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using AnalyzerII.Core.History;
 using AnalyzerII.Core.Ledger;
 using AnalyzerII.Core.Ocr;
 using AnalyzerII.Core.Profiles;
@@ -117,6 +118,10 @@ public sealed partial class ShellViewModel
         public readonly PlayerResourceWatch Resources = new();
         public ulong AwardSource;
         public bool Finished;
+        // Captured at approval: a later edit of the label never relabels a running watch.
+        public string? Character;
+        public string? Profile;
+        public ulong OriginNs;
         /// Level and other typed watch events for Activity, consumed once from each HUD result.
         public readonly Queue<(ulong At, string Text)> Notes = new();
         public void Note(ulong at, string text) { Notes.Enqueue((at, text)); if (Notes.Count > 32) Notes.Dequeue(); }
@@ -170,10 +175,15 @@ public sealed partial class ShellViewModel
 
     private void StartCombat(CombatPlan plan)
     {
+        if (!CombatHistoryStore.TryLabel(CharacterLabel, out var character))
+        {
+            ReadingNote = $"Character label: up to {CombatHistoryStore.MaxLabelLength} letters, digits, spaces and - ' . _ (or leave it empty).";
+            return;
+        }
         combatProposal = null;
         Raise(nameof(CanApproveBar));
         plan.Reader.Crop.CombatPoll = plan.Text.CombatPoll = true;
-        var session = combat = new CombatSession { AwardSource = SessionLedger.NewSource() };
+        var session = combat = new CombatSession { AwardSource = SessionLedger.NewSource(), Character = character, Profile = SelectedProfile };
         ReadingNote = "Starting local combat OCR...";
         Overview = session.Dashboard.Render(new(), null, null, 0, false);
         OcrRetirement = RunCombatAsync(session, plan, OcrRetirement);
@@ -206,7 +216,7 @@ public sealed partial class ShellViewModel
             await using var hud = new HudWatch(reader, HudCalibration.Measured4K, plan.Start, awards);
             await Task.Run(() => awards.ServiceAsync(stop), stop);
             stop.ThrowIfCancellationRequested();
-            approvedAfterNs = NumericPreview.NowNs;
+            approvedAfterNs = session.OriginNs = NumericPreview.NowNs;
             PreviewNote = "Watching combat without preview.";
             ReadingNote = "Waiting for unit frames.";
             try
@@ -271,6 +281,26 @@ public sealed partial class ShellViewModel
         var read = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
         LastCombatWatch = new(hud.Tracker.Totals, [.. hud.Tracker.Fights], read.Total, read.Events, awards.Unreadable,
             !SessionLedger.Overflowed, NumericPreview.NowNs);
+        // Live watches that saw unit frames only; demos and replays never reach this path.
+        if (History is { Enabled: true } store && session.OriginNs != 0 && hud.Snapshots > 0)
+            HistoryWrite = SaveHistoryAsync(store, CombatHistoryEntry.From(LastCombatWatch, session.Character, session.Profile,
+                session.OriginNs, DateTimeOffset.UtcNow));
+    }
+
+    public CombatHistoryStore? History { get; }
+    /// <summary>The last history write (tests and shutdown wait on it).</summary>
+    public Task HistoryWrite { get; private set; } = Task.CompletedTask;
+    private string characterLabel = "";
+    /// <summary>The player's own name for the character in the next combat watch. Not verified (P34).</summary>
+    public string CharacterLabel { get => characterLabel; set => Set(ref characterLabel, value ?? ""); }
+    private string historyNote = "";
+    public string HistoryNote { get => historyNote; private set => Set(ref historyNote, value); }
+
+    private async Task SaveHistoryAsync(CombatHistoryStore store, CombatHistoryEntry entry)
+    {
+        await HistoryWrite; // One write at a time, in watch order.
+        var problem = await Task.Run(() => store.Append(entry));
+        HistoryNote = problem ?? $"Combat watch saved to local history as {(entry.Character is { } c ? $"\"{c}\"" : "no label")} (character unverified).";
     }
 
     internal static string Describe(LevelChanged c) => c.Kind switch

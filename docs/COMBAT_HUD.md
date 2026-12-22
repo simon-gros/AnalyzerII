@@ -37,7 +37,7 @@ Discovery covered every recorded frame. Two sessions from 2026-12-14 at one fram
 - **Kill** — An alive target followed by Dead, within one continuous selection, counts once per transition. The target frame blinks out for about a second when a unit dies; an absence longer than 1.5 s, a reaction change between live readings, or a different name read on the Dead frame starts a new selection. After the ring turns gold, only the fight's own selection can still die. See [attribution limits](#attribution-limits).
 - **Damage**: floating numbers first seen during the fight or within 2.5 s after it (kill shots are still rising when the ring turns gold). Dealt and taken totals cover only numbers that were read; unread ones are counted separately, so totals are a lower bound.
 - **Target**: name and level are read by OCR when a target appears or changes reaction, and at fight start.
-- **Level**: read at start, after every fight or kill, and every 30 s; a change needs two equal readings.
+- **Level**: read at start, after every fight or kill, and every 30 s; a change needs two equal readings. See [levels reached](#levels-reached-offline-2026-12-22).
 - **XP**: awards from the award watch on the same crop are added to the open fight, or to the fight that just ended.
 
 Fight summaries carry duration, kills, damage dealt, hits, crits, DPS (fights of a second or more), damage taken, health and mana at start and end, and XP.
@@ -100,6 +100,14 @@ OCR and diagnostic boxes stay crop-relative. The shared tracker compares client 
 The watch accumulates observed damage dealt and taken, hits, criticals, unread hits, kills, attributed XP and observed fight duration once per settled fight. An open or settling fight stays on the individual cards until late evidence has been folded in. Joined or interrupted fights contribute only their observed portions and count once as partial. No damage or XP read means a dash, not a measured zero. These are watch totals, not a complete log or character history.
 
 The tracker keeps the latest 64 summaries. The chart compares the latest 12 in watch order, independently of the eight shared Activity rows. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
+
+## Levels reached (offline, 2026-12-22)
+
+The first confirmed badge of a watch is a **baseline**: the level the player already had, never an achievement. A confirmed increase above every level seen while the player frame stayed in view is **reached**, the only milestone. A confirmed lower or already-seen level is a **reread** (3 → 4, misread back to 3, then 4 again gives one milestone). If the player frame is out of view for more than 10 s (loading screen, relog, possibly another character), the next different badge is a **new baseline**; an unchanged badge restores continuity.
+
+Combat consumes the HUD's typed level events once per result: Activity shows "Level 4 at watch start (baseline)" or "Level 5 reached", and the Level card says whether the shown level was reached during the watch. **Level reached** is an alert category (on, silent by default) sent only for a reached level, with the same live, fresh, mute and one-in-flight rules as resource alerts. The badge is OCR of the player frame; the reference pack is not consulted, and character identity is not verified (P34).
+
+Offline only: tracker rules, dashboard rendering and the shell baseline entry for the first badge are tested; a reached level through the live shell and Windows delivery are not.
 
 ## Low health and mana (offline, 2026-12-22)
 

@@ -75,6 +75,50 @@ class DatabaseTest(unittest.TestCase):
             build(Path(td)/"ok.sqlite",[path])
             self.assertEqual(xp_to_next(Path(td)/"ok.sqlite",pid,3)["corroborations"],0)
 
+    def test_ability_ranks_reject_malformed_rows(self):
+        # Audit 2026-12-22 #7: each probe mutates only Scare Beast rank 1 (level 14) in a temporary copy.
+        shipped = json.loads(PACK.read_text(encoding="utf-8"))
+        ability = next(a for a in shipped["abilities"] if a["name"] == "Scare Beast")
+        self.assertEqual(ability["ranks"][0]["required_level"], 14)
+        other = next(s["id"] for s in shipped["sources"] if s["id"] != ability["source"])
+        cases = {
+            "boolean required level": {"required_level": True},
+            "fractional required level": {"required_level": 2.5},
+            "required level 61": {"required_level": 61},
+            "text rank": {"rank": "unknown"},
+            "boolean rank": {"rank": True},
+            "negative rank": {"rank": -1},
+            "corroborated without support": {"confidence": "corroborated_reference", "corroboration": []},
+            "self corroboration": {"confidence": "corroborated_reference", "corroboration": [ability["source"]]},
+            "repeated corroboration": {"confidence": "corroborated_reference", "corroboration": [other, other]},
+            "unknown corroboration": {"corroboration": ["nowhere"]},
+            "unsupported confidence": {"confidence": "observed"},
+            "text provider id": {"provider_id": "1"},
+        }
+        def write(td, change):
+            pack = json.loads(json.dumps(shipped))
+            next(a for a in pack["abilities"] if a["key"] == ability["key"])["ranks"][0].update(change)
+            path = Path(td)/"pack.json"
+            path.write_text(json.dumps(pack), encoding="utf-8")
+            return path
+        for name, change in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as td:
+                dbfile = Path(td)/"test.sqlite"
+                with self.assertRaises(ValueError): build(dbfile,[write(td, change)])
+                self.assertFalse(dbfile.exists(), "invalid pack leaves no database")
+        # Legitimate unknown level and rank zero still build; an unknown level is never a training candidate.
+        with tempfile.TemporaryDirectory() as td:
+            dbfile = Path(td)/"ok.sqlite"
+            build(dbfile,[write(td, {"required_level": None, "rank": 0})])
+            self.assertFalse(any(r["name"] == "Scare Beast" for r in query(dbfile, PID, 60) if r["rank"] == 0))
+            with closing(sqlite3.connect(dbfile)) as db, db:
+                self.assertEqual(db.execute("SELECT typeof(rank), typeof(required_level) FROM ability_rank WHERE pack_id=? AND ability_key=? AND rank=0",
+                    (PID, ability["key"])).fetchone(), ("integer", "null"))
+        with tempfile.TemporaryDirectory() as td:
+            dbfile = Path(td)/"ok.sqlite"
+            build(dbfile,[write(td, {"confidence": "corroborated_reference", "corroboration": [other]})])
+            self.assertFalse(any(r["name"] == "Scare Beast" for r in query(dbfile, PID, 3)), "level 14 rank stays out of a level 3 query")
+
     def test_schema_enforces_integer_storage(self):
         with tempfile.TemporaryDirectory() as td, closing(sqlite3.connect(Path(td)/"s.sqlite")) as db, db:
             db.executescript((ROOT/"schema.sql").read_text(encoding="utf-8"))
@@ -83,6 +127,12 @@ class DatabaseTest(unittest.TestCase):
             for level, xp in ((3, "unknown"), (3, 9.5), (3.5, 100)):
                 with self.assertRaises(sqlite3.IntegrityError):
                     db.execute("INSERT INTO level_experience VALUES('p',?,?,'candidate_reference','s')", (level, xp))
+            db.execute("INSERT INTO class_definition VALUES('p','hunter','Hunter',NULL,'s','{}')")
+            db.execute("INSERT INTO ability VALUES('p','a','hunter','A','t','class','s')")
+            for rank, level in ((2.5, 10), ("unknown", 10), (1, 2.5), (1, "unknown"), (1, 61)):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    db.execute("INSERT INTO ability_rank VALUES('p','a',?,?,'character','trainer_candidate','candidate_reference',NULL,NULL,NULL)", (rank, level))
+            db.execute("INSERT INTO ability_rank VALUES('p','a',0,NULL,'character','unknown','candidate_reference',NULL,NULL,NULL)")
 
     def test_xp_query_requires_progression_pack(self):
         with tempfile.TemporaryDirectory() as td:

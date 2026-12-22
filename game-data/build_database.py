@@ -30,6 +30,30 @@ def _level_experience(x, sources):
         raise ValueError(f"level {level} claims corroboration without a distinct supporting source")
     return level, xp, confidence, source, corroboration
 
+def _ability_rank(v, ability, sources):
+    """Validated (rank, required_level, confidence, provider_id, corroboration) for one ability rank.
+    Unknown required levels stay None; rank 0 is allowed. Corroborated ranks need distinct supporting
+    sources other than the ability's own source (audit 2026-12-22 #7)."""
+    key = ability.get("key")
+    rank = _exact_int(v.get("rank"), 0, 1000, f"{key} rank")
+    required = v.get("required_level")
+    if required is not None:
+        required = _exact_int(required, 1, 60, f"{key} rank {rank} required_level")
+    provider = v.get("provider_id")
+    if provider is not None:
+        provider = _exact_int(provider, 1, 2**63 - 1, f"{key} rank {rank} provider_id")
+    confidence = v.get("confidence")
+    if confidence not in ("candidate_reference", "corroborated_reference"):
+        raise ValueError(f"{key} rank {rank} confidence {confidence!r} is not supported")
+    corroboration = v.get("corroboration", [])
+    if not isinstance(corroboration, list) or any(s not in sources for s in corroboration):
+        raise ValueError(f"{key} rank {rank} references an unknown source")
+    if len(set(corroboration)) != len(corroboration) or ability.get("source") in corroboration:
+        raise ValueError(f"{key} rank {rank} repeats a source in its corroboration")
+    if confidence == "corroborated_reference" and not corroboration:
+        raise ValueError(f"{key} rank {rank} claims corroboration without a distinct supporting source")
+    return rank, required, confidence, provider, corroboration
+
 def build(output, packs):
     output = Path(output)
     if output.exists():
@@ -51,18 +75,19 @@ def build(output, packs):
                     db.execute("INSERT INTO source VALUES(?,?,?,?,?,?,?,?,?)", (k,s["id"],s["url"],s["title"],s["retrieved"],s["as_of"],s["build"],s["license"],s["note"]))
                 for c in p["classes"]:
                     db.execute("INSERT INTO class_definition VALUES(?,?,?,?,?,?)", (k,c["key"],c["name"],c["provider_id"],c["source"],json.dumps(c,ensure_ascii=False)))
+                sources = {s["id"] for s in p["sources"]}
                 for a in p["abilities"]:
                     db.execute("INSERT INTO ability VALUES(?,?,?,?,?,?,?)", (k,a["key"],a["class_key"],a["name"],a["tree"],a["scope"],a["source"]))
                     for v in a["ranks"]:
+                        rank, required, confidence, provider, corroboration = _ability_rank(v, a, sources)
                         detail = v.get("detail")
-                        db.execute("INSERT INTO ability_rank VALUES(?,?,?,?,?,?,?,?,?,?)", (k,a["key"],v["rank"],v["required_level"],v["level_scope"],v["acquisition"],v["confidence"],v["provider_id"],json.dumps(detail,ensure_ascii=False) if detail else None,detail["source"] if detail else None))
-                        for s in v.get("corroboration",[]):
-                            db.execute("INSERT INTO rank_corroboration VALUES(?,?,?,?)", (k,a["key"],v["rank"],s))
+                        db.execute("INSERT INTO ability_rank VALUES(?,?,?,?,?,?,?,?,?,?)", (k,a["key"],rank,required,v["level_scope"],v["acquisition"],confidence,provider,json.dumps(detail,ensure_ascii=False) if detail else None,detail["source"] if detail else None))
+                        for s in corroboration:
+                            db.execute("INSERT INTO rank_corroboration VALUES(?,?,?,?)", (k,a["key"],rank,s))
                 for c in p.get("conflicts",[]):
                     db.execute("INSERT INTO conflict VALUES(?,?,?,?,?)", (k,c["ability"],c["rank"],c["source"],c["note"]))
                 for e in p.get("entities",[]):
                     db.execute("INSERT INTO entity_definition VALUES(?,?,?,?,?,?,?,?)", (k,e["kind"],e["key"],e["name"],e.get("provider_id"),e.get("variant",""),e["source"],json.dumps(e.get("metadata",{}),ensure_ascii=False)))
-                sources = {s["id"] for s in p["sources"]}
                 for x in p.get("level_experience",[]):
                     level, xp, confidence, source, corroboration = _level_experience(x, sources)
                     db.execute("INSERT INTO level_experience VALUES(?,?,?,?,?)", (k,level,xp,confidence,source))

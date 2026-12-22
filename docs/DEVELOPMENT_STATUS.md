@@ -13,7 +13,7 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 | A3 · Combat HUD | **Reader tested live.** Four recordings (226 frames) and two [live probes](COMBAT_HUD.md#live-sessions-2026-12-22). XP was attributed in one of four fights. | Check target swaps, gaps and late XP. Separate detection, OCR, confirmation, ledger and attribution losses. |
 | A3 · Combat in Overview | **Tested offline.** Reviewed unit and primary floating-text crops, shared OCR, 11 tiles, watch totals and a chart of up to 12 settled fights. | Run the integrated panel in gameplay. Check simultaneous critical hits and rapid fights. The optional second XP field is outside the UI. |
 | A3 · [Resource alerts](COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22) | **Tested offline.** Two synthetic 20% health frames triggered one alert, a LOW card and Activity. Thresholds, cooldowns and recovery have regression checks. | Verify real health and mana transitions, regeneration, empty bars and Windows delivery. |
-| A3 · Pace and Time to Level | **Live verified for bar-relative pace.** A seven-minute run had 756/816 usable frames, 21 rises and an estimate of 17–18 active minutes. | Recheck after ledger integration. Confirm resets and measure exact XP independently. Rolling 60-second recent pace is tested offline (2026-12-22); the 15-minute chart remains. |
+| A3 · Pace and Time to Level | **Live verified for bar-relative pace.** A seven-minute run had 756/816 usable frames, 21 rises and an estimate of 17–18 active minutes. | Recheck after ledger integration. Confirm resets and measure exact XP independently. Rolling 60-second recent pace and the [per-minute chart](EARNINGS_DASHBOARD.md#current-implementation) over the last 15 minutes are tested offline (2026-12-22). |
 | A3 · Observed ledger | **Tested offline.** The session ledger reconciles bar gains and combat awards by watch. Each confirmed award has its own identity; fights receive only uniquely attributable XP. | Measure award coverage in gameplay. Gold, item quantities and persistence remain open. |
 | A4 · Reference data | **Tested offline.** Four packs build and nine Python tests pass; malformed ranks are rejected. The desktop reads 59 XP requirements and estimates remaining XP and XP/hour for an entered level. | Verify the progression table against the game build and connect qualified observations to local reference results. |
 
@@ -75,7 +75,7 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 | P13 | TODO — fishing OCR and analytics |
 | P14 | TODO — dynamic interface discovery |
 | P15 | TODO — inventory, resources and supplies |
-| P16 | PARTIAL — level pace, Time to Level, rolling 60-second bar pace and reference conversion. Measured XP/hour, the 15-minute chart and goals remain open. |
+| P16 | PARTIAL — level pace, Time to Level, rolling 60-second bar pace and reference conversion. Measured XP/hour and goals remain open; the bar-relative 15-minute chart is tested offline. |
 | P17 | PARTIAL — cached bar reconciliation, floating awards, fight tracker, settled totals and damage comparison. Live award coverage, currency and loot remain open. |
 | P18 | TODO — AFK and capture/activity health |
 | P19 | TODO — efficiency and historical statistics |
@@ -103,6 +103,8 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 | P10 | TODO — release after all feature gates |
 
 ## Current handoff
+
+**December 22 · Recent pace by minute (P32.03 slice, P16.03).** An XP bar watch now shows a **Recent pace by minute** panel: the existing Rust rolling rate evaluated at each completed minute from coverage and gains clipped to that minute, the last 15 minutes, per active and per elapsed hour on one scale, gaps never zero ([details](EARNINGS_DASHBOARD.md#current-implementation)). The chart object is reused until a minute completes. Release check 8/8; mutants (unclipped future coverage, failed minutes drawn as zero) each fail; an offscreen WPF probe showed the panel at 1180 and 760 px and collapsed without a chart. Not run in gameplay. Open in P32.03: a 1/5/15-minute window selector, gold and drops series (no observations yet) and measured XP/hour from awards.
 
 **December 22 · Opt-in local combat history (P19.04 slice, owner decision C).** [Local combat history](COMBAT_HUD.md#local-combat-history-opt-in-2026-12-22) saves each finished live combat watch with a player-typed character label, always marked unverified, behind an off-by-default Settings switch with open-folder and delete controls. The owner chose this over waiting for P34; [Learning Curve](LEARNING_CURVE.md#learning-from-a-prediction) records that these records are excluded from learning until verified. Release check 8/8; mutants (label read at stop, damaged file treated as empty) each fail. Not run interactively: the Settings card and label box compile but were not inspected on screen. Open: a history view (P19.05), export, schema migration when v2 is needed, and P34 verification or regrouping of labelled records.
 

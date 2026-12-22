@@ -62,6 +62,14 @@ internal static class ShellTests
         public List<(ushort From, ushort To, AlertPolicy Rule)> Calls { get; } = [];
         public CancellationToken Stop;
         public TaskCompletionSource<AlertResult>? Pending;
+        public Dictionary<string, AlertPolicy> Policies { get; } = [];
+        public List<(PlayerResource Resource, ushort Bp)> Lows { get; } = [];
+        public AlertPolicy Policy(string id) => Policies.GetValueOrDefault(id, AlertSettings.Default(id));
+        public Task<AlertResult> SendLowAsync(PlayerResource resource, ushort bp, AlertPolicy policy, CancellationToken stop)
+        {
+            Lows.Add((resource, bp));
+            return Task.FromResult(AlertResult.Submitted);
+        }
         public Task<AlertResult> SendXpAsync(ushort from, ushort to, AlertPolicy policy, CancellationToken stop)
         {
             Calls.Add((from, to, policy));
@@ -514,6 +522,19 @@ internal static class ShellTests
             }
             Check(HudValue("fight-xp") == "114" && live.Overview.CombatDetail != null && monitor.Crop() == unit
                 && starts == 2 && live.Preview == null, "two XP reads share the HUD service and update one fight without preview");
+            var lowUnits = HudTests.DashboardPixels(unit, hp: 20);
+            for (ulong i = 4; alerts.Lows.Count == 0 && i < 20; i++)
+            {
+                var lowCrop = monitor.Crop()!;
+                monitor.Report(combatFrame with { Crop = lowCrop, CaptureNs = NumericPreview.NowNs, Identity = new(combatFrame.Identity!.Value.Generation, i),
+                    Pixels = lowCrop == unit ? lowUnits : new byte[lowCrop.Region.Width * lowCrop.Region.Height * 4] });
+                ui.Take()();
+                Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            }
+            Check(alerts.Lows is [(PlayerResource.Health, 2000)] && HudValue("health") == "20%"
+                && live.Overview.Tiles.Single(c => c.Id == "health").Detail.StartsWith("LOW")
+                && live.Overview.Timeline.Any(e => e.Text == "Low health: 20% (at or below 30%)") && HudValue("fight-xp") == "114",
+                $"two low unit frames record and alert once; fight unchanged ({string.Join(", ", alerts.Lows)})");
             Until(() => HudValue("health") == null);
             Check(HudValue("combat") == null && HudValue("target") == null, "unit evidence expires without more frames");
             live.HidePreview();

@@ -37,7 +37,8 @@ internal sealed class CombatDashboard
             Name: "Observed damage by fight") { FirstFight = tracker.Totals.Count - fights.Length + 1 };
     }
 
-    public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh)
+    public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh,
+        PlayerResourceWatch? resources = null)
     {
         // Totals are replaced once per settlement. Keep the same WPF chart during HUD refreshes.
         if (!ReferenceEquals(displayed, tracker.Totals))
@@ -54,16 +55,23 @@ internal sealed class CombatDashboard
             new(id, title, value, detail, Provenance.Live, "P17");
         var target = s?.TargetShown switch { false => "None", true => name ?? "Selected", _ => null };
         var description = s?.TargetShown == true ? $"{s.Reaction?.ToString() ?? "Unknown"} · Lv {level?.ToString() ?? "?"}" : "Target frame";
-        var timeline = tracker.Fights.TakeLast(8).Reverse().Select(f => new TimelineEntry(0,
+        string Bar(PlayerResource r) => resources?.LowBp(r) is ushort low
+            ? fresh && resources.IsLow(r) ? $"LOW ? at or below {low / 100}%" : $"Player bar fill ? low at {low / 100}%"
+            : "Player bar fill";
+        var fights = tracker.Fights.TakeLast(8).Select(f => (At: f.EndNs, Entry: new TimelineEntry(0,
             $"{f.Target.Name ?? "Fight"} · {f.DurationSeconds:0.#} s · {f.Kills} kills · " +
             $"{(f.HitsDealt > 0 ? f.DamageDealt.ToString() : "—")} dealt · {(f.Xp > 0 ? f.Xp.ToString() : "—")} XP" +
             (f.JoinedInProgress ? " · joined late" : "") + (f.End == FightEnd.EvidenceLost ? " · lost signal" : ""),
-            ElapsedNs: f.EndNs >= origin ? f.EndNs - origin : 0)).ToArray();
+            ElapsedNs: f.EndNs >= origin ? f.EndNs - origin : 0)));
+        // Low and recovered bars interleave with settled fights by capture time.
+        var lows = (resources?.Log ?? Array.Empty<ResourceChange>()).TakeLast(8).Select(c => (At: c.AtNs, Entry: new TimelineEntry(0,
+            PlayerResourceWatch.Describe(c), ElapsedNs: c.AtNs >= origin ? c.AtNs - origin : 0)));
+        var timeline = fights.Concat(lows).OrderByDescending(e => e.At).Take(8).Select(e => e.Entry).ToArray();
         return new(Provenance.Live, $"LIVE | Combat · {phase} · Read hits only; damage and DPS may undercount. Missing XP is unknown.",
         [
             Card("combat", "Combat", s?.PlayerInCombat switch { true => "In combat", false => "Idle", _ => null }, $"{tracker.Totals.Count} settled fights"),
-            Card("health", "Health", Percent(s?.PlayerHealthBp), "Player bar fill"),
-            Card("mana", "Mana", Percent(s?.PlayerManaBp), "Player bar fill"),
+            Card("health", "Health", Percent(s?.PlayerHealthBp), Bar(PlayerResource.Health)),
+            Card("mana", "Mana", Percent(s?.PlayerManaBp), Bar(PlayerResource.Mana)),
             Card("level", "Level", s?.PlayerHealthBp != null ? tracker.PlayerLevel?.ToString() : null, "Last confirmed badge"),
             Card("target", "Target (last read)", target, description),
             Card("target-health", "Target health", s?.TargetDead == true ? "Dead" : Percent(s?.TargetHealthBp), "Target bar fill"),
@@ -94,6 +102,7 @@ public sealed partial class ShellViewModel
     private sealed class CombatSession
     {
         public readonly CombatDashboard Dashboard = new();
+        public readonly PlayerResourceWatch Resources = new();
         public readonly CancellationTokenSource Stop = new();
         public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(1);
         public CaptureIdentity? Last;
@@ -191,15 +200,16 @@ public sealed partial class ShellViewModel
                 await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
                 stop.ThrowIfCancellationRequested();
                 if (combat != session || closed) return;
+                if (hud.Tracker.Last is { } units) WatchResources(session, units, plan.Lifetime);
                 var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
                 var deadline = stamp + plan.Lifetime;
                 var fresh = NumericPreview.NowNs < deadline;
-                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh);
+                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources);
                 ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
                 expiry?.Cancel();
                 if (fresh)
                 {
-                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false));
+                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources));
                 }
             }
         }
@@ -212,6 +222,17 @@ public sealed partial class ShellViewModel
             }
         }
         finally { session.Stop.Dispose(); }
+    }
+
+    // Thresholds come from the saved alert policy on every frame; detection runs even when delivery is off.
+    private void WatchResources(CombatSession session, HudSnapshot units, ulong lifetime)
+    {
+        AlertPolicy Policy(PlayerResource r) => alerts?.Policy(AlertSettings.ResourceId(r)) ?? AlertSettings.Default(AlertSettings.ResourceId(r));
+        var health = Policy(PlayerResource.Health);
+        var mana = Policy(PlayerResource.Mana);
+        foreach (var change in session.Resources.Observe(units, LowResourceRule.For(PlayerResource.Health, health, lifetime),
+                     LowResourceRule.For(PlayerResource.Mana, mana, lifetime)))
+            _ = NotifyLowAsync(session, change, change.Resource == PlayerResource.Health ? health : mana, lifetime);
     }
 
     private async Task ExpireCombatAsync(CombatSession session, ulong deadline, OverviewSnapshot stale)

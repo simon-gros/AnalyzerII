@@ -28,7 +28,20 @@ internal static class PreferencesTests
             }
 
             var drafts = AlertDraft.From(UiPreferences.Default);
-            Check(drafts.Length == 12 && drafts.All(d => d.Seconds == "15"), "routine cooldown defaults");
+            Check(drafts.Length == 13 && drafts.All(d => d.Seconds == "15"), "routine cooldown defaults");
+            var lowHealth = drafts.Single(d => d.Id == "health");
+            var lowMana = drafts.Single(d => d.Id == "mana");
+            Check(lowHealth is { HasThreshold: true, Threshold: "30", Enabled: true } && lowMana is { HasThreshold: true, Threshold: "20", Enabled: false }
+                && drafts.Count(d => d.HasThreshold) == 2 && lowHealth.Read() == new AlertPolicy(true, false, false, 15, 30),
+                "low health on at 30%, low mana opt in at 20%; no other category has a threshold");
+            foreach (var invalidValue in new[] { "0", "96", "", " 30", "2.5", "-5" })
+            {
+                lowHealth.Threshold = invalidValue;
+                Check(lowHealth.Read() == null && lowHealth.Preview().Contains("threshold"), "invalid threshold " + invalidValue);
+            }
+            lowHealth.Threshold = "95";
+            Check(lowHealth.Read()?.LowPercent == 95 && lowHealth.Preview().Contains("clears at 100%"), "upper threshold boundary");
+            lowHealth.Threshold = "45";
             Check(drafts.Single(d => d.Id == "xpRise").Read() == new AlertPolicy(false, false, false, 15), "XP alerts opt in and silent");
             var lost = drafts.Single(d => d.Id == "connectionLost");
             var restored = drafts.Single(d => d.Id == "connectionRestored");
@@ -53,7 +66,15 @@ internal static class PreferencesTests
             var (reload, issue) = UiPreferences.Load(path);
             Check(issue == null && reload.ToJson() == edited.ToJson() && reload.Alerts["connectionLost"].CooldownSeconds == 3600
                 && reload.Alerts["connectionRestored"].CooldownSeconds == 0, "round trip independent policies");
-            Check((reload with { Section = "overview" }).Alerts.Count == 12, "navigation preserves policies");
+            Check((reload with { Section = "overview" }).Alerts.Count == 13, "navigation preserves policies");
+            Check(reload.Alerts["health"].LowPercent == 45 && reload.Alerts["mana"].LowPercent == 20 && reload.Alerts["xpRise"].LowPercent == null
+                && !edited.ToJson().Contains("null"), "thresholds round trip; other categories omit them");
+            foreach (var invalidValue in new[] { "{\"xpRise\":{\"enabled\":true,\"sound\":false,\"highPriority\":false,\"cooldownSeconds\":1,\"lowPercent\":30}}",
+                         "{\"health\":{\"enabled\":true,\"sound\":false,\"highPriority\":false,\"cooldownSeconds\":1,\"lowPercent\":0}}",
+                         "{\"mana\":{\"enabled\":true,\"sound\":false,\"highPriority\":false,\"cooldownSeconds\":1,\"lowPercent\":96}}" })
+                Check(UiPreferences.Parse(Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"alerts\":" + invalidValue + "}")).Problem != null, "reject threshold " + invalidValue);
+            Check(UiPreferences.Parse(Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"alerts\":{\"health\":{\"enabled\":false,\"sound\":false,\"highPriority\":false,\"cooldownSeconds\":1}}}"))
+                .Preferences.Alerts["health"] is { LowPercent: null, Enabled: false }, "older saved health policy loads; default threshold applies at runtime");
             foreach (var invalidValue in new[] { "null", "[]", "{\"unknown\":{}}", "{\"health\":null}", "{\"health\":{}}" })
                 Check(UiPreferences.Parse(Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"alerts\":" + invalidValue + "}")).Problem != null, "reject invalid alert document");
             foreach (var invalidValue in new[] { "-1", "3601", "1.5", "0,\"cooldownSeconds\":1", "\"15\"" })

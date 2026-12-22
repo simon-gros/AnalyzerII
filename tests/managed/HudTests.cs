@@ -21,9 +21,73 @@ internal static class HudTests
         void Check(bool ok, string description) { count++; if (!ok) failures.Add("Hud: " + description); }
         Reader(Check);
         Tracker(Check);
+        Resources(Check);
         Watch(Check).GetAwaiter().GetResult();
         Replay(Check);
         return count;
+    }
+
+    private static void Resources(Action<bool, string> check)
+    {
+        var rule = new LowResourceRule(3000);
+        var m = new LowResourceMonitor();
+        ulong f = 0;
+        LowChange At(ulong ns, ushort? bp) => m.Observe(rule, ++f, ns, bp);
+        check(At(S, 2500) == LowChange.None && !m.Low, "one low reading only confirms");
+        check(m.Observe(rule, f, S + 1, 2500) == LowChange.None && m.Observe(rule, f + 1, S, 2500) == LowChange.None && !m.Low,
+            "repeated frame or older capture never counts as a second sample");
+        check(At(2 * S, 3000) == LowChange.Entered && m.Low, "threshold inclusive; second distinct frame enters Low");
+        check(At(3 * S, 1000) == LowChange.None, "entry announced once while latched");
+        check(At(4 * S, 3499) == LowChange.None && m.Low, "inside the reset gap stays Low");
+        check(At(5 * S, null) == LowChange.None && At(6 * S, 2000) == LowChange.None && m.Low,
+            "unknown frame keeps the latch: occlusion does not re-announce");
+        check(At(7 * S, 3500) == LowChange.Cleared && !m.Low, "threshold plus gap clears");
+        check(At(8 * S, 2000) == LowChange.None && At(9 * S, null) == LowChange.None && At(10 * S, 2000) == LowChange.None
+            && At(11 * S, 2000) == LowChange.Entered, "unknown interrupts confirmation");
+        check(At(12 * S, null) == LowChange.None && At(23 * S, 2000) == LowChange.None && !m.Low
+            && At(24 * S, 2000) == LowChange.Entered, "no reading for over 10 s forgets the latch");
+        var gap = new LowResourceMonitor();
+        check(gap.Observe(rule, 1, S, 2000) == LowChange.None && gap.Observe(rule, 2, 5 * S, 2000) == LowChange.None
+            && gap.Observe(rule, 3, 6 * S, 2000) == LowChange.Entered, "a gap over the detector lifetime restarts confirmation");
+        check(gap.Observe(rule, 4, 7 * S, 10001) == LowChange.None && gap.Low, "out-of-range fill is unknown");
+
+        check(LowResourceRule.For(PlayerResource.Health, AlertSettings.Default("health"), S).LowBp == 3000
+            && LowResourceRule.For(PlayerResource.Mana, AlertSettings.Default("mana"), S).LowBp == 2000
+            && LowResourceRule.For(PlayerResource.Health, new(true, false, false, 15), S).LowBp == 3000
+            && LowResourceRule.For(PlayerResource.Mana, new(true, false, false, 15, 45), S) is { LowBp: 4500, GapBp: 500, Samples: 2 },
+            "defaults 30% health and 20% mana; saved threshold wins");
+
+        var watch = new PlayerResourceWatch();
+        var hp = new LowResourceRule(3000);
+        var mp = new LowResourceRule(2000);
+        HudSnapshot Units(ulong i, ushort? h, ushort? mana) => new(i, i * S) { PlayerHealthBp = h, PlayerManaBp = mana };
+        check(watch.Observe(Units(1, 2500, 1500), hp, mp).Length == 0, "both resources confirming");
+        var both = watch.Observe(Units(2, 2400, 1500), hp, mp);
+        check(both is [{ Resource: PlayerResource.Health, Change: LowChange.Entered, Bp: 2400, LowBp: 3000 },
+                { Resource: PlayerResource.Mana, Change: LowChange.Entered, Bp: 1500 }]
+            && PlayerResourceWatch.Describe(both[0]) == "Low health: 24% (at or below 30%)", "health and mana tracked independently");
+        check(watch.Observe(Units(3, 9000, null), hp, mp) is [{ Resource: PlayerResource.Health, Change: LowChange.Cleared }]
+            && watch.IsLow(PlayerResource.Mana) && !watch.IsLow(PlayerResource.Health)
+            && PlayerResourceWatch.Describe(watch.Log.Last()) == "Health recovered: 90%", "recovery logged; unknown mana stays latched");
+        var panel = new CombatDashboard();
+        var tracker = new CombatTracker();
+        tracker.Observe(new HudSnapshot(3, 3 * S) { PlayerInCombat = false, PlayerHealthBp = 9000, PlayerManaBp = 1000 });
+        var shown = panel.Render(tracker, null, null, 0, true, watch);
+        check(shown.Tiles.Single(t => t.Id == "mana").Detail.StartsWith("LOW")
+            && shown.Tiles.Single(t => t.Id == "health").Detail.Contains("low at 30%")
+            && shown.Timeline.Select(e => e.Text).SequenceEqual(["Health recovered: 90%", "Low health: 24% (at or below 30%)", "Low mana: 15% (at or below 20%)"])
+            && shown.Timeline[0].TimeLabel == "0:03",
+            "cards flag Low; Activity lists changes newest first with watch time");
+        check(!panel.Render(tracker, null, null, 0, false, watch).Tiles.Single(t => t.Id == "mana").Detail.StartsWith("LOW")
+            && panel.Render(tracker, null, null, 0, true).Tiles.Single(t => t.Id == "health").Detail == "Player bar fill",
+            "expired readings never claim Low; no watch keeps the plain card");
+        for (ulong i = 4; i < 100; i += 3)
+        {
+            watch.Observe(Units(i, 9000, 9000), hp, mp);
+            watch.Observe(Units(i + 1, 1000, 1000), hp, mp);
+            watch.Observe(Units(i + 2, 1000, 1000), hp, mp);
+        }
+        check(watch.Log.Count == PlayerResourceWatch.LogLimit, "change log bounded");
     }
 
     // A small live client: player frame (anchor, ring, bars) and target frame (border, band, bar, dead text).
@@ -67,7 +131,7 @@ internal static class HudTests
 
     internal static ProfileResolution DashboardProfile(LayoutTarget target) => ProfileResolver.Resolve(
         [new("hud.json", Profile.Replace("\"width\":600,\"height\":300", "\"width\":3840,\"height\":2036"))], "hud-test", target: target);
-    internal static byte[] DashboardPixels(LiveCrop crop) => new Client().Player(true, 90, 80).Target(76, 28, 20, 60).Cut(crop.Region);
+    internal static byte[] DashboardPixels(LiveCrop crop, int hp = 90) => new Client().Player(true, hp, 80).Target(76, 28, 20, 60).Cut(crop.Region);
 
     private static HudReader? Prepare() =>
         HudReader.Prepare(ProfileResolver.Resolve([new("hud.json", Profile)], "hud-test", target: new(W, H, 100)));

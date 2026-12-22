@@ -426,6 +426,10 @@
                                                     <TextBlock Text="Cooldown (s)" VerticalAlignment="Center"/>
                                                     <TextBox Style="{StaticResource Ui.Input}" Text="{Binding Seconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label, StringFormat='Cooldown seconds for {0}'}" Width="82" Margin="8,4,12,4"/>
                                                 </StackPanel>
+                                                <StackPanel Orientation="Horizontal" Visibility="{Binding HasThreshold, Converter={StaticResource ShowWhenTrue}}">
+                                                    <TextBlock Text="Below (%)" VerticalAlignment="Center"/>
+                                                    <TextBox Style="{StaticResource Ui.Input}" Text="{Binding Threshold, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label, StringFormat='Threshold percent for {0}'}" Width="64" Margin="8,4,12,4"/>
+                                                </StackPanel>
                                                 <Button Content="Preview" Click="PreviewAlert" AutomationProperties.Name="{Binding Label, StringFormat='Preview {0}'}"/>
                                             </WrapPanel>
                                             <TextBlock TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Foreground="{DynamicResource Ui.Muted}" Text="{Binding PreviewText}"/>

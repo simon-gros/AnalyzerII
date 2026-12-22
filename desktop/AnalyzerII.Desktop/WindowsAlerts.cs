@@ -13,6 +13,7 @@ internal sealed class WindowsAlerts : IAlertSink
     private const string Name = "AnalyzerII";
     private static readonly AlertCategory Xp = AlertSettings.Categories.Single(c => c.Id == "xpRise");
     public AlertPolicy XpPolicy => Appearance.Current.Alerts.GetValueOrDefault(Xp.Id, Xp.Default);
+    public AlertPolicy Policy(string id) => Appearance.Current.Alerts.GetValueOrDefault(id, AlertSettings.Default(id));
 
     // Only the explicit Settings action may register; never replace an existing identity.
     public static string Register()
@@ -33,6 +34,14 @@ internal sealed class WindowsAlerts : IAlertSink
     {
         if (!policy.Enabled || from == 0 || from >= to || to > 10000) return Task.FromResult(AlertResult.Disabled);
         var text = FormattableString.Invariant($"XP bar rose from {from / 100m:0.00}% to {to / 100m:0.00}%.");
+        return Task.Run(() => Submit(text, policy.Sound, policy.HighPriority, stop), stop);
+    }
+
+    public Task<AlertResult> SendLowAsync(PlayerResource resource, ushort bp, AlertPolicy policy, CancellationToken stop)
+    {
+        if (!policy.Enabled || bp > 10000) return Task.FromResult(AlertResult.Disabled);
+        var text = FormattableString.Invariant(
+            $"Low {(resource == PlayerResource.Health ? "health" : "mana")}: bar at {bp / 100m:0.#}% (estimate from the player frame).");
         return Task.Run(() => Submit(text, policy.Sound, policy.HighPriority, stop), stop);
     }
 

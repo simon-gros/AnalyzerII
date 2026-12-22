@@ -99,6 +99,14 @@ The watch accumulates observed damage dealt and taken, hits, criticals, unread h
 
 The tracker keeps the latest 64 summaries, Activity shows eight, and the chart compares the latest 12 in watch order. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
 
+## Low health and mana (offline, 2026-12-22)
+
+The combat watch checks the player health and mana bar fills on every new unit frame. **Low** is entered after two distinct frames at or below the threshold (inclusive) and stays latched until a reading at or above threshold + 5 percentage points. Unknown frames (occlusion, resized panel) interrupt confirmation but keep the latch, so a brief occlusion does not re-announce the same low. A gap longer than the detector lifetime restarts confirmation; no usable reading for over 10 s forgets the latch. Same semantics as the [health rule](HEALTH.md#offline-entity-cards-and-thresholds-p0603), applied to one bar estimate per resource (`PlayerResourceWatch`, pure, in `ResourceAlerts.cs`).
+
+Thresholds live with the alert categories in Settings: **Low health** (on, 30%) and **Low mana** (opt in, 20%), whole percent 1-95, saved as `lowPercent` in ui.json. Detection always runs: the Health or Mana card shows `LOW` while fresh, and Activity interleaves low and recovered entries with settled fights. Windows delivery happens on entry only, when the category is enabled, alerts are not muted, the per-resource cooldown (by capture time) has passed, no other alert is in flight and the reading is still fresh. Percentages are bar fills, never points.
+
+Offline only: synthetic monitor rules, dashboard rendering and a shell run through the real HUD plan with a 20% bar (one alert, card and Activity updated, fight XP unchanged). Not yet observed in gameplay; check regeneration ticks and the bar's empty colour against the calibrated range before trusting a 0%.
+
 ## Known limits
 
 - One white hit drawn behind the nameplate was not seen (glyphs split by the occluder). Hits fading below the white or yellow tolerance before their first read, and numbers OCR could not read, are missing from totals; they appear as unread hits when seen at all.

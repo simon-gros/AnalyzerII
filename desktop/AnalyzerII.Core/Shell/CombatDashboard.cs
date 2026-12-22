@@ -4,10 +4,47 @@ using AnalyzerII.Core.Profiles;
 
 namespace AnalyzerII.Core.Shell;
 
-internal static class CombatDashboard
+internal sealed class CombatDashboard
 {
-    public static OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh)
+    private CombatTotals? displayed;
+    private RateChart? history;
+
+    private static string Session(CombatTotals t)
     {
+        if (t.Count == 0) return "Watch totals start once a fight settles.";
+        static string Read(long amount) => amount > 0 ? amount.ToString("N0") : "\u2014";
+        return $"Settled this watch: {t.Count} fights ({t.Partial} joined late or interrupted), {t.DurationNs / 1e9:0.#} s in combat."
+            + $"\n{t.Kills} kills seen | {Read(t.Xp)} XP attributed"
+            + $"\n{Read(t.Dealt)} dealt ({t.HitsDealt} hits, {t.Crits} critical) | {Read(t.Taken)} taken ({t.HitsTaken} hits) | {t.Unread} unread";
+    }
+
+    private static RateChart? History(CombatTracker tracker)
+    {
+        if (tracker.Totals.Count == 0) return null;
+        var fights = tracker.Fights.TakeLast(12).ToArray();
+        RateSeries Series(string id, string label, Func<FightSummary, long?> read)
+        {
+            var points = fights.Select(read).ToArray();
+            return new(id, label, "damage", [.. points.Select(n => (double?)n)],
+                [.. points.Select(n => n?.ToString("N0"))]);
+        }
+        RateSeries[] series =
+        [
+            Series("combat-dealt", "Dealt", f => f.HitsDealt > 0 ? f.DamageDealt : null),
+            Series("combat-taken", "Taken", f => f.HitsTaken > 0 ? f.DamageTaken : null)
+        ];
+        return new RateChart(fights.Length, series, SharedMax: ChartScale.NiceMax(series.SelectMany(s => s.Points)),
+            Name: "Observed damage by fight") { FirstFight = tracker.Totals.Count - fights.Length + 1 };
+    }
+
+    public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh)
+    {
+        // Totals are replaced once per settlement. Keep the same WPF chart during HUD refreshes.
+        if (!ReferenceEquals(displayed, tracker.Totals))
+        {
+            displayed = tracker.Totals;
+            history = History(tracker);
+        }
         var s = fresh ? tracker.Last : null;
         var fight = tracker.DisplayFight;
         var phase = tracker.InFight ? "Current fight" : tracker.Settling ? "Settling fight" : "Last fight";
@@ -24,11 +61,11 @@ internal static class CombatDashboard
             ElapsedNs: f.EndNs >= origin ? f.EndNs - origin : 0)).ToArray();
         return new(Provenance.Live, $"LIVE | Combat · {phase} · Read hits only; damage and DPS may undercount. Missing XP is unknown.",
         [
-            Card("combat", "Combat", s?.PlayerInCombat switch { true => "In combat", false => "Idle", _ => null }, $"{tracker.Fights.Count} settled fights"),
+            Card("combat", "Combat", s?.PlayerInCombat switch { true => "In combat", false => "Idle", _ => null }, $"{tracker.Totals.Count} settled fights"),
             Card("health", "Health", Percent(s?.PlayerHealthBp), "Player bar fill"),
             Card("mana", "Mana", Percent(s?.PlayerManaBp), "Player bar fill"),
             Card("level", "Level", s?.PlayerHealthBp != null ? tracker.PlayerLevel?.ToString() : null, "Last confirmed badge"),
-            Card("target", "Target ? last name read", target, description),
+            Card("target", "Target (last read)", target, description),
             Card("target-health", "Target health", s?.TargetDead == true ? "Dead" : Percent(s?.TargetHealthBp), "Target bar fill"),
             Card("dealt", "Damage dealt", fight is { HitsDealt: > 0 } ? fight.DamageDealt.ToString() : null,
                 fight == null ? phase : $"{fight.HitsDealt} hits · {fight.Crits} crits"),
@@ -39,11 +76,13 @@ internal static class CombatDashboard
             Card("fight-xp", "XP observed", fight is { Xp: > 0 } ? fight.Xp.ToString() : null, phase)
         ], null, timeline)
         {
+            DamageHistory = history,
             CombatDetail = (s == null ? "Waiting for fresh unit frames." : "Health and mana are bar percentages, not points.")
                 + "\n\n" + (fight == null ? "No confirmed fight to display." :
-                    $"{phase}: {fight.Target.Name ?? "unknown target"} ? {fight.DurationSeconds:0.#} s" +
-                    (fight.JoinedInProgress ? " ? joined in progress" : "") +
-                    $"\n{fight.HitsDealt} hits dealt ? {fight.Crits} critical ? {fight.HitsTaken} hits taken ? {fight.UnreadHits} unread")
+                    $"{phase}: {fight.Target.Name ?? "unknown target"} | {fight.DurationSeconds:0.#} s" +
+                    (fight.JoinedInProgress ? " | joined in progress" : "") +
+                    $"\n{fight.HitsDealt} hits dealt | {fight.Crits} critical | {fight.HitsTaken} hits taken | {fight.UnreadHits} unread")
+                + "\n\n" + Session(tracker.Totals)
                 + "\n\nLate hits and XP may update the fight for eight seconds. Activity lists up to eight settled fights."
         };
     }
@@ -54,6 +93,7 @@ public sealed partial class ShellViewModel
     private sealed record CombatPlan(HudReader Reader, LiveCrop Text, ulong Lifetime, Func<CancellationToken, Task<OcrPreviewClient>> Start);
     private sealed class CombatSession
     {
+        public readonly CombatDashboard Dashboard = new();
         public readonly CancellationTokenSource Stop = new();
         public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(1);
         public CaptureIdentity? Last;
@@ -109,7 +149,7 @@ public sealed partial class ShellViewModel
         plan.Reader.Crop.CombatPoll = plan.Text.CombatPoll = true;
         var session = combat = new CombatSession();
         ReadingNote = "Starting local combat OCR...";
-        Overview = CombatDashboard.Render(new(), null, null, 0, false);
+        Overview = session.Dashboard.Render(new(), null, null, 0, false);
         OcrRetirement = RunCombatAsync(session, plan, OcrRetirement);
     }
 
@@ -154,12 +194,12 @@ public sealed partial class ShellViewModel
                 var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
                 var deadline = stamp + plan.Lifetime;
                 var fresh = NumericPreview.NowNs < deadline;
-                Overview = CombatDashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh);
+                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh);
                 ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
                 expiry?.Cancel();
                 if (fresh)
                 {
-                    _ = ExpireCombatAsync(session, deadline, CombatDashboard.Render(hud.Tracker, null, null, approvedAfterNs, false));
+                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false));
                 }
             }
         }

@@ -10,6 +10,10 @@ Release scripts/check.ps1 exited 0 (8/8; 15 award and 48 HUD checks). Synthetic 
 
 [Review combat](COMBAT_HUD.md#combat-in-overview-2026-12-22) now connects Overview to the HUD and primary award field. Release scripts/check.ps1 exited 0 (8/8; 178 shell, 49 HUD, 15 award checks). Synthetic frames exercised approval, one shared worker, 114 XP confirmed once, expiry and hide. The 226-row replay passed. A local offscreen WPF probe resolved all eight HUD detectors and laid out 11 tiles at widths 760 and 1180. No gameplay or capture. Next: verify end-to-end live timing, target swaps, missed damage and XP attribution; the optional secondary field remains outside this UI.
 
+## 2026-12-22 - A3 / P17.04-.05 - Combat totals and fight comparison
+
+[Settled combat statistics](COMBAT_HUD.md#settled-combat-statistics) passed scripts/check.ps1 -Configuration Release (exit 0, 8/8; 57 HUD checks). K2 replay: 212 dealt, 16 taken, two kills; 70 synthetic fights retained all totals after history eviction. Offscreen WPF at 760 and 1180 verified the chart panel collapsed before settlement, visible afterward with the expected series. No live capture. Next: verify attribution and missed hits during gameplay; low-health alert qualification remains independent offline work.
+
 ## Current checkpoint
 
 | Capability | Evidence at this revision | Remaining work |

@@ -48,12 +48,15 @@ public sealed record RateSeries(string Id, string Label, string Unit, double?[] 
 public sealed record RateChart(int Span, RateSeries[] Series, double StepSeconds = 60, double StartSeconds = 0,
     double? SharedMax = null, string Name = "Rate chart")
 {
+    /// Optional categorical axis for encounter comparisons; never label a fight as elapsed time.
+    public long? FirstFight { get; init; }
     public const int MaxSeries = 9;
     public const int MaxPoints = 240;
 
     /// <summary>Axis label for point <paramref name="index"/>: minutes for minute steps, seconds otherwise.</summary>
     public string TimeLabel(int index, IFormatProvider? culture = null)
     {
+        if (FirstFight is long first) return "#" + (first + index).ToString(culture);
         var seconds = StartSeconds + index * StepSeconds;
         return StepSeconds >= 60 && seconds % 60 == 0
             ? string.Format(culture, "{0:0} min", seconds / 60)
@@ -86,6 +89,7 @@ public sealed record WatchSummary(ushort? Fill, string State, long Analyzed, lon
 public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTile[] Tiles, RateChart? Chart, TimelineEntry[] Timeline)
 {
     public WatchSummary? Watch { get; init; }
+    public RateChart? DamageHistory { get; init; }
     public string? CombatDetail { get; init; }
     public bool IsSample => Mode == Provenance.Sample;
 }

@@ -93,6 +93,12 @@ Pass two explicitly approved LiveCrop.AnalysisField instances to AwardWatch, pri
 
 OCR and diagnostic boxes stay crop-relative. The shared tracker compares client positions; synthetic tests confirm one moving award across both fields and late confirmation into a closing fight. The camera hand-off heuristic can still conflate distinct awards close in time. Compare per-kill XP and missed hits in a separately authorized live session before adopting a second field.
 
+## Settled combat statistics
+
+The watch accumulates observed damage dealt and taken, hits, criticals, unread hits, kills, attributed XP and observed fight duration once per settled fight. An open or settling fight stays on the individual cards until late evidence has been folded in. Joined or interrupted fights contribute only their observed portions and count once as partial. No damage or XP read means a dash, not a measured zero. These are watch totals, not a complete log or character history.
+
+The tracker keeps the latest 64 summaries, Activity shows eight, and the chart compares the latest 12 in watch order. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
+
 ## Known limits
 
 - One white hit drawn behind the nameplate was not seen (glyphs split by the occluder). Hits fading below the white or yellow tolerance before their first read, and numbers OCR could not read, are missing from totals; they appear as unread hits when seen at all.

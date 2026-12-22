@@ -168,6 +168,8 @@ internal static class HudTests
         t.Observe(Dealt(9 * S, 50));
         check(t.StrayHits == 1, "a hit long after the fight is stray");
         check(t.ObserveXp(8 * S, 60) is [XpAwarded { InFight: true }], "kill XP confirmed 3 s after the fight joins it");
+        check(t.Totals.Count == 0 && new CombatDashboard().Render(t, null, null, S, true).DamageHistory == null,
+            "late hits and XP stay provisional until settlement");
         check(t.Observe(Snap(11 * S, false)).Count == 0, "the fight stays open for XP until the settle time");
         check(t.ObserveXp(14 * S, 40) is [XpAwarded { InFight: false }], "XP long after the fight is not attributed");
         ev = t.Observe(Snap(14 * S, false));
@@ -176,11 +178,41 @@ internal static class HudTests
             && f.Target == new FightTarget("Prideclaw", 6, TargetReaction.Hostile) && f.Dps is > 16.3 and < 16.4 && f.Xp == 60,
             $"summary after grace: late kill-shot counted, stray hit not ({f})");
 
-        var dashboard = CombatDashboard.Render(t, null, null, S, true);
+        var panel = new CombatDashboard();
+        var dashboard = panel.Render(t, null, null, S, true);
+        check(ReferenceEquals(dashboard.DamageHistory, panel.Render(t, null, null, S, false).DamageHistory)
+            && panel.Render(new(), null, null, S, false).DamageHistory == null,
+            "unit expiry reuses settled chart; switching watches clears it");
         string? Value(string id) => dashboard.Tiles.Single(c => c.Id == id).Value;
         check(Value("dealt") == "49" && Value("taken") == null && Value("dps") == f.Dps?.ToString("N1")
             && Value("kills") == "1" && Value("fight-xp") == "60" && dashboard.Timeline is [{ ElapsedNs: 4 * S }],
             "settled fight dashboard reports observed numbers and unknown damage taken");
+
+        t.Finish(); t.Finish();
+        check(t.Totals is { Count: 1, Partial: 0, Dealt: 49, HitsDealt: 3, Crits: 1, Kills: 1, Xp: 60, DurationNs: 3 * S },
+            "late XP and damage enter watch totals once, even on repeated finish");
+        check(dashboard.DamageHistory is { Span: 1, FirstFight: 1, SharedMax: 50 } history
+            && history.Series[0].Points is [49] && history.Series[1].Points is [null]
+            && history.TimeLabel(0) == "#1" && history.Series[1].PointLabel(0, CultureInfo.InvariantCulture).Contains("gap"),
+            "a single fight has shared damage scale, fight number and missing taken gap");
+        var many = new CombatTracker();
+        many.Observe(Snap(S, false));
+        for (ulong i = 1; i <= 70; i++)
+        {
+            var start = i * 12 * S;
+            many.Observe(Snap(start, true));
+            many.Observe(Dealt(start + S, 15));
+            many.ObserveXp(start + S, 50);
+            many.Observe(Snap(start + 2 * S, false));
+        }
+        many.Finish();
+        var longWatch = new CombatDashboard().Render(many, null, null, S, false);
+        check(many.Totals is { Count: 70, Dealt: 1050, HitsDealt: 70, Xp: 3500, DurationNs: 140 * S }
+            && many.Fights.Count == CombatTracker.HistoryLimit && longWatch.Timeline.Length == 8,
+            "equal events survive bounded history eviction and stale unit readings");
+        check(longWatch.DamageHistory is { Span: 12 } recent && recent.TimeLabel(0) == "#59" && recent.TimeLabel(11) == "#70"
+            && recent.Series[0].Points.All(n => n == 15) && recent.Series[1].Points.All(n => n == null),
+            "chart rolls independently without renumbering or turning missing hits into zero");
 
         // Evidence lost: combat on, then nothing readable for longer than the gap limit.
         var g = new CombatTracker();
@@ -196,6 +228,9 @@ internal static class HudTests
         j.Observe(Snap(S, true));
         var end = j.Finish();
         check(end is [FightEnded { Summary: { JoinedInProgress: true, End: FightEnd.Stopped } }], "combat at the first reading is joined; Finish stops it");
+
+        check(j.Totals.Partial == 1 && g.Totals.Partial == 1 && new CombatTracker().Totals == new CombatTotals(),
+            "interrupted fights marked partial once; a new watch has no carry-over");
 
         // Levels need two equal readings to change, except the first.
         var l = new CombatTracker();
@@ -266,6 +301,11 @@ internal static class HudTests
         // K2: two fights from idle, each verified frame by frame (one white 31 hidden behind the nameplate is unread).
         var k2 = results["K2"].Tracker.Fights;
         check(k2.Count == 2, $"K2 two fights ({Describe("K2")})");
+        var replay = results["K2"].Tracker;
+        check(replay.Totals is { Count: 2, Kills: 2, Dealt: 212, Taken: 16, Crits: 1, HitsDealt: 13 }
+            && new CombatDashboard().Render(replay, null, null, 0, false).DamageHistory is { } chart
+            && chart.Series[0].Points is [93, 119] && chart.Series[1].Points is [9, 7],
+            "K2 recorded fights reconcile with watch totals and chronological chart");
         if (k2.Count == 2)
         {
             check(k2[0] is { StartFrame: 5, JoinedInProgress: false, Kills: 1, DamageDealt: 93, HitsDealt: 6, Crits: 1, DamageTaken: 9, HitsTaken: 1, End: FightEnd.LeftCombat }

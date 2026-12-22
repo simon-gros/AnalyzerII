@@ -323,6 +323,22 @@
                         </Border>
                     </Grid>
 
+                    <Border x:Name="DamagePanel" Margin="0,12,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border" BasedOn="{StaticResource Ui.Card}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Overview.DamageHistory}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <TextBlock Text="Observed damage by fight" FontWeight="SemiBold" FontSize="16"/>
+                            <TextBlock Text="Last 12 settled fights, oldest first. Both lines use the same scale. Gaps mean no hit was read. Partial fights are included."
+                                       TextWrapping="Wrap" Style="{StaticResource Ui.Caption}" Margin="0,3,0,10"/>
+                            <local:RateChartView x:Name="DamageHistory" Chart="{Binding Overview.DamageHistory}" Height="320"/>
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Text="Replay tools" Style="{StaticResource Ui.Heading}" Margin="0,22,0,2"/>
                     <TextBlock Text="Open a local replay or the synthetic demo inside a tool." Style="{StaticResource Ui.Caption}" Margin="0,0,0,10"/>
                     <UniformGrid x:Name="Cards" Columns="{Binding ActualWidth, ElementName=Cards, Converter={StaticResource Columns}}" Margin="-6,0">

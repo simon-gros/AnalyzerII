@@ -63,6 +63,17 @@ public sealed record FightSummary(
     public double? Dps => EndNs - StartNs >= 1_000_000_000UL ? DamageDealt / DurationSeconds : null;
 }
 
+/// Settled fights only. Missing observations contribute no amount, not evidence of zero.
+public sealed record CombatTotals(long Count = 0, long Partial = 0, long Kills = 0, long Dealt = 0,
+    long Taken = 0, long HitsDealt = 0, long HitsTaken = 0, long Crits = 0, long Unread = 0, long Xp = 0,
+    ulong DurationNs = 0)
+{
+    internal CombatTotals Add(FightSummary f) => new(Count + 1,
+        Partial + (f.JoinedInProgress || f.End != FightEnd.LeftCombat ? 1 : 0), Kills + f.Kills,
+        Dealt + f.DamageDealt, Taken + f.DamageTaken, HitsDealt + f.HitsDealt, HitsTaken + f.HitsTaken,
+        Crits + f.Crits, Unread + f.UnreadHits, Xp + f.Xp, DurationNs + (f.EndNs - f.StartNs));
+}
+
 public abstract record CombatEvent(ulong AtNs);
 public sealed record FightStarted(ulong AtNs, ulong Frame, bool JoinedInProgress, FightTarget Target) : CombatEvent(AtNs);
 public sealed record TargetKilled(ulong AtNs, ulong Frame, FightTarget Target) : CombatEvent(AtNs);
@@ -114,7 +125,10 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
     private int? level;
     private (int Value, int Count)? levelCandidate;
 
+    public const int HistoryLimit = 64;
+    /// Recent settled fights, oldest first; watch totals survive history eviction.
     public IReadOnlyList<FightSummary> Fights => fights;
+    public CombatTotals Totals { get; private set; } = new();
     public bool InFight => open != null;
     internal bool Settling => open == null && closing != null;
     internal FightSummary? DisplayFight => open is { } active ? Summary(active, active.LastCombatNs, FightEnd.Stopped)
@@ -257,6 +271,8 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
         closing = null;
         var f = c.Fight;
         var summary = Summary(f, c.EndNs, c.End);
+        Totals = Totals.Add(summary);
+        if (fights.Count == HistoryLimit) fights.RemoveAt(0);
         fights.Add(summary);
         events.Add(new FightEnded(c.EndNs, summary));
     }

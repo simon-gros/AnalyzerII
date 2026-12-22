@@ -180,6 +180,59 @@ public sealed class BarPaceTracker(ulong lifetimeNs, ulong warmupNs = BarPaceTra
         return new(r.ActivePerHour, r.ElapsedPerHour, r.CoveredNs, windowNs);
     }
 
+    public const ulong ChartStepNs = 60_000_000_000UL;
+    public const int ChartPoints = (int)(MaxRollingWindowNs / ChartStepNs);
+    private (long Key, RateChart? Chart)? chartCache;
+
+    /// <summary>
+    /// P32.03 measured recent-pace chart: one point per completed minute of the watch (minute k at
+    /// origin + k minutes), covering at most the last 15 minutes of retained coverage. Each point is
+    /// the same Rust rolling rate as <see cref="Recent"/>, computed over the window ending at that
+    /// minute from coverage and gains up to it only. Two series share one scale: per active (covered)
+    /// hour and per elapsed hour including gaps. A point without the warm-up, before the current
+    /// level's baseline or older than retained coverage is a gap, never zero. Null while a lower
+    /// reading is being checked, after ledger overflow, or before the first complete minute.
+    /// The chart object is reused until a minute completes or a gain or restart changes history.
+    /// </summary>
+    public RateChart? RecentChart(ulong nowNs, ulong originNs, ulong windowNs = DefaultRollingWindowNs)
+    {
+        windowNs = Math.Clamp(windowNs, 1, MaxRollingWindowNs);
+        if (drop != null || scope.Ledger.Overflowed || nowNs <= originNs) return null;
+        var last = (long)((nowNs - originNs) / ChartStepNs);
+        if (last < 1) return null;
+        var key = HashCode.Combine(last, gains.Count, scopeStartNs, Rollovers, windowNs, originNs, spans.Count > 0 ? spans[0].StartNs : 0);
+        if (chartCache is { } hit && hit.Key == key) return hit.Chart;
+        var first = Math.Max(1, last - ChartPoints + 1);
+        var span = (int)(last - first + 1);
+        var active = new double?[span];
+        var elapsed = new double?[span];
+        for (var i = 0; i < span; i++)
+        {
+            var at = originNs + (ulong)(first + i) * ChartStepNs;
+            // Rust rejects input ending after its clock: clip coverage and gains at this minute.
+            var clipped = spans.Where(s => s.StartNs < at).Select(s => s with { EndNs = Math.Min(s.EndNs, at) }).ToArray();
+            var upto = gains.Where(g => g.AtNs <= at).ToArray();
+            if (clipped.Length == 0 || at < scopeStartNs) continue;
+            if (Rolling(ProfileResolver.AbiVersion, clipped, (nuint)clipped.Length, upto, (nuint)upto.Length,
+                    at, windowNs, RollingWarmupNs, scopeStartNs, out var r) != 0) continue;
+            (active[i], elapsed[i]) = (r.ActivePerHour / 100, r.ElapsedPerHour / 100);
+        }
+        RateChart? chart = null;
+        if (active.Any(v => v != null))
+        {
+            static string?[] Labels(double?[] v) => [.. v.Select(x => x?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))];
+            RateSeries[] series =
+            [
+                new("pace-active", "Per active hour", "% / h", active, Labels(active)),
+                new("pace-elapsed", "Per elapsed hour", "% / h", elapsed, Labels(elapsed))
+            ];
+            chart = new RateChart(span, series, StepSeconds: 60, StartSeconds: first * 60,
+                SharedMax: ChartScale.NiceMax(series.SelectMany(s => s.Points)), Name: "Recent pace by minute");
+        }
+        chartCache = (key, chart);
+        return chart;
+    }
+
     [DllImport("analyzer_ffi", EntryPoint = "analyzer_xp_bar_pace", ExactSpelling = true)]
     private static extern int Pace(uint version, uint gained, ulong active, uint current, ulong warmup, out double rate, out double eta);
 
@@ -442,6 +495,8 @@ public sealed partial class ShellViewModel
     /// Session-wide observed events; each watch is a separate source. Lives as long as the shell.
     public ObservedLedger SessionLedger { get; } = new();
     private ulong? firstBarNs;
+    private RateChart? PaceChart(BarReader reader) =>
+        firstBarNs is ulong start ? reader.Pace?.RecentChart(NumericPreview.NowNs, start) : null;
     private long barAccepted, barAnalyzed;
     private bool barBusy;
     private CaptureIdentity? inFlight;
@@ -527,7 +582,7 @@ public sealed partial class ShellViewModel
                 reader.BreakContinuity();
                 CurrentBar = null;
                 Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, ageMs, rises: confirmedRises, pace: reader.Pace?.Current(null),
-                    xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs))
+                    xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs), recentChart: PaceChart(reader))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - check freshness, track and anchors.";
                 return;
@@ -562,7 +617,7 @@ public sealed partial class ShellViewModel
             }
             var pace = reader.Pace?.Current(value);
             Overview = Shell.Overview.LiveBar(reader.Detector, value, barAccepted, barAnalyzed, ageMs, rested: result.Rested, rises: confirmedRises,
-                pace: pace, xp: XpTileFor(value, pace), recent: reader.Pace?.Recent(NumericPreview.NowNs))
+                pace: pace, xp: XpTileFor(value, pace), recent: reader.Pace?.Recent(NumericPreview.NowNs), recentChart: PaceChart(reader))
                 with { Timeline = timeline };
             var mode = result.Rested switch { true => "Rested XP", false => "Normal XP", _ => "geometric fill only" };
             ReadingNote = FormattableString.Invariant($"Live bar: {value / 100m:0.00}% | {mode}");
@@ -588,7 +643,7 @@ public sealed partial class ShellViewModel
                 reader.BreakContinuity();
                 CurrentBar = null;
                 Overview = Shell.Overview.LiveBar(reader.Detector, null, barAccepted, barAnalyzed, null, expired: true, rises: confirmedRises,
-                    pace: reader.Pace?.Current(null), xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs))
+                    pace: reader.Pace?.Current(null), xp: XpTileFor(null, null), recent: reader.Pace?.Recent(NumericPreview.NowNs), recentChart: PaceChart(reader))
                     with { Timeline = Overview.Timeline };
                 ReadingNote = "Bar: unknown - frame expired.";
             }

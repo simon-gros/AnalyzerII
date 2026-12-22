@@ -195,6 +195,39 @@ internal static class OverviewTests
             && recent.Recent(72_500_000_000).ActivePerHour == null, "confirmed restart scopes the window to the new level");
         for (ulong t = 73000; t <= 82000; t += 500) recent.Observe(At(t, 200));
         Check(recent.Recent(82 * Sec) is { ActivePerHour: 0, CoveredNs: 10_500_000_000 }, "the old level's gain is never in the new level's rate");
+
+        // P32.03 measured chart: minute k of the watch is the 60 s pace ending at origin + k min.
+        var minutes = new BarPaceTracker(1_000_000_000, 0);
+        const ulong origin = Sec;
+        Check(minutes.RecentChart(30 * Sec, origin) == null, "no chart before the first complete minute");
+        for (ulong t = 1000; t <= 125000; t += 500) minutes.Observe(At(t, t < 31000 ? (ushort)4000 : t < 100000 ? (ushort)4100 : (ushort)4150));
+        minutes.Add(new(At(29500, 4000), At(30000, 4000), At(30500, 4100), At(31000, 4100)));
+        minutes.Add(new(At(98500, 4100), At(99000, 4100), At(99500, 4150), At(100000, 4150)));
+        minutes.Break();
+        for (ulong t = 190000; t <= 400000; t += 500) minutes.Observe(At(t, 4150));
+        var paceChart = minutes.RecentChart(400 * Sec, origin);
+        Check(paceChart is { Span: 6, StartSeconds: 60, StepSeconds: 60, Name: "Recent pace by minute" } c
+            && c.Series[0].Points is [60, 30, null, 0, 0, 0] && c.Series[1].Points is [60, 30, null, 0, 0, 0]
+            && c.SharedMax >= 60 && c.TimeLabel(0) == "1 min" && c.Series[0].PointLabel(2, System.Globalization.CultureInfo.InvariantCulture).Contains("gap"),
+            $"1% then 0.5% per minute, a minute with 4 s of coverage is a gap, covered minutes without gains are zero ({string.Join(",", paceChart?.Series[0].Points ?? [])})");
+        Check(ReferenceEquals(paceChart, minutes.RecentChart(419 * Sec, origin)) && !ReferenceEquals(paceChart, minutes.RecentChart(421 * Sec, origin)),
+            "the chart object is reused until a minute completes");
+        Check(minutes.RecentChart(400 * Sec, origin, 300 * Sec)?.Series[0].Points[^1] is double five && Math.Abs(five - 50.0 * 3600 / 235 / 100) < 0.001,
+            "the window is selectable; longer windows smooth over the gap");
+        for (ulong t = 400500; t <= 1_100_000; t += 500) minutes.Observe(At(t, 4150));
+        Check(minutes.RecentChart(1100 * Sec, origin) is { Span: BarPaceTracker.ChartPoints, StartSeconds: 240 } latest
+            && latest.Series[0].Points.All(p => p == 0), "at most 15 minutes; older coverage has aged out");
+        minutes.Observe(At(1_100_500, 100));
+        Check(minutes.RecentChart(1101 * Sec, origin) == null, "a pending lower reading hides the chart");
+        minutes.Observe(At(1_101_000, 100)); minutes.Observe(At(1_101_500, 100));
+        for (ulong t = 1_102_000; t <= 1_190_000; t += 500) minutes.Observe(At(t, 100));
+        Check(minutes.RecentChart(1190 * Sec, origin) is { } restarted && restarted.Series[0].Points[^1] == 0
+            && restarted.Series[0].Points.Take(13).All(p => p == null), "after a restart, minutes before the new level are gaps");
+        var overflowed = new BarPaceTracker(1_000_000_000, 0, new ObservedLedger(1));
+        for (ulong t = 1000; t <= 100000; t += 500) overflowed.Observe(At(t, t < 50000 ? (ushort)4000 : t < 80000 ? (ushort)4100 : (ushort)4200));
+        overflowed.Add(new(At(49000, 4000), At(49500, 4000), At(50000, 4100), At(50500, 4100)));
+        overflowed.Add(new(At(79000, 4100), At(79500, 4100), At(80000, 4200), At(80500, 4200)));
+        Check(overflowed.Ledger.Overflowed && overflowed.RecentChart(100 * Sec, origin) == null, "ledger overflow hides the chart");
         Check(recent.Ledger.Summary(LedgerSignal.XpBarBasisPoints, recent.Source) is { Total: 100, Baselines: 1 }, "ledger keeps the total");
         var recentTile = Overview.RecentTile(new(7200, 6000, 50 * Sec, 60 * Sec));
         Check(recentTile is { Value: "72.00% / h", Detail: "Per active hour, 50 s covered | 60.00% / h counting gaps", Source: Provenance.Live }

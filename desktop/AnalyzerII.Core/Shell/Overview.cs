@@ -90,6 +90,8 @@ public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTi
 {
     public WatchSummary? Watch { get; init; }
     public RateChart? DamageHistory { get; init; }
+    /// <summary>P32.03 measured bar pace by minute for the current XP bar watch (bar-relative, not XP).</summary>
+    public RateChart? RecentPace { get; init; }
     public string? CombatDetail { get; init; }
     public bool IsSample => Mode == Provenance.Sample;
 }
@@ -110,7 +112,7 @@ public static class Overview
     // Show only evidence we have. A configured detector name does not prove a gameplay unit.
     public static OverviewSnapshot LiveBar(string detector, ushort? fillBp, long accepted, long analyzed,
         ulong? ageAtPublishMs, bool expired = false, bool? rested = null, long? rises = null, BarPace? pace = null,
-        OverviewTile? xp = null, RollingPace? recent = null)
+        OverviewTile? xp = null, RollingPace? recent = null, RateChart? recentChart = null)
     {
         var fill = fillBp is ushort bp ? FormattableString.Invariant($"{bp / 100m:0.00}%") : null;
         var coverage = analyzed == 0 ? null : FormattableString.Invariant($"{accepted} / {analyzed}");
@@ -128,7 +130,8 @@ public static class Overview
                 .. rises == null ? [] : new[] { RecentTile(recent) }
             ], null, [])
         {
-            Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises)
+            Watch = new(fillBp, fill == null ? state : $"{mode}  |  {fill}", analyzed, analyzed - accepted, rises),
+            RecentPace = rises == null ? null : recentChart
         };
     }
 

@@ -45,6 +45,13 @@ internal sealed class WindowsAlerts : IAlertSink
         return Task.Run(() => Submit(text, policy.Sound, policy.HighPriority, stop), stop);
     }
 
+    public Task<AlertResult> SendLevelAsync(int level, AlertPolicy policy, CancellationToken stop)
+    {
+        if (!policy.Enabled || level is < 1 or > 1000) return Task.FromResult(AlertResult.Disabled);
+        var text = FormattableString.Invariant($"Level {level} reached (confirmed player badge).");
+        return Task.Run(() => Submit(text, policy.Sound, policy.HighPriority, stop), stop);
+    }
+
     public static async Task<string> TestAsync() => await Task.Run(() =>
         Submit("Silent test. No gameplay event.", false, false, CancellationToken.None)) switch
     {

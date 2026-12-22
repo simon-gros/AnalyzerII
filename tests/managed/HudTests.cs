@@ -22,11 +22,46 @@ internal static class HudTests
         Reader(Check);
         Tracker(Check);
         Resources(Check);
+        Levels(Check);
         AuditFights(Check);
         AuditCrits(Check);
         Watch(Check).GetAwaiter().GetResult();
         Replay(Check);
         return count;
+    }
+
+    // Gameplay review: the first badge is a baseline; one milestone per level reached in continuous view.
+    private static void Levels(Action<bool, string> check)
+    {
+        var t = new CombatTracker();
+        ulong f = 0;
+        void Seen(ulong ns) => t.Observe(new HudSnapshot(++f, ns) { PlayerHealthBp = 9000 });
+        LevelChanged[] Read(ulong ns, int level) { Seen(ns); return [.. t.ObserveLevel(ns, level).OfType<LevelChanged>()]; }
+        check(Read(S, 4) is [{ Kind: LevelKind.Baseline, From: null, To: 4 }] && t.LastLevelKind == LevelKind.Baseline,
+            "starting at level 4 is a baseline, not an achievement");
+        check(Read(2 * S, 5).Length == 0 && Read(3 * S, 5) is [{ Kind: LevelKind.Reached, From: 4, To: 5 }], "4 to 5 confirmed once");
+        check(Read(4 * S, 4).Length == 0 && Read(5 * S, 4) is [{ Kind: LevelKind.Correction, To: 4 }]
+            && Read(6 * S, 5).Length == 0 && Read(7 * S, 5) is [{ Kind: LevelKind.Correction, To: 5 }],
+            "a reread down and back up never repeats the milestone");
+        check(Read(8 * S, 6).Length == 0 && Read(9 * S, 6) is [{ Kind: LevelKind.Reached, To: 6 }], "the next new level is a milestone");
+        // Player frame out of view for 11 s (loading screen, relog): the next badge is a new baseline.
+        t.Observe(new HudSnapshot(++f, 15 * S) { PlayerHealthBp = null });
+        check(Read(21 * S, 9).Length == 0 && Read(22 * S, 9) is [{ Kind: LevelKind.Rebaseline, From: 6, To: 9 }]
+            && Read(23 * S, 10).Length == 0 && Read(24 * S, 10) is [{ Kind: LevelKind.Reached, To: 10 }],
+            "after a gap a different badge is a new baseline; continuous view resumes milestones");
+        var same = new CombatTracker();
+        same.Observe(new HudSnapshot(1, S) { PlayerHealthBp = 9000 });
+        same.ObserveLevel(S, 3);
+        same.Observe(new HudSnapshot(2, 20 * S) { PlayerHealthBp = 9000 });
+        check(same.ObserveLevel(20 * S, 3).Count == 0 && same.ObserveLevel(21 * S, 4).Count == 0
+            && same.ObserveLevel(22 * S, 4) is [LevelChanged { Kind: LevelKind.Reached }],
+            "an unchanged badge after a gap restores continuity");
+        var notes = new (ulong, string)[] { (3 * S, ShellViewModel.Describe(new LevelChanged(3 * S, 4, 5))),
+            (S, ShellViewModel.Describe(new LevelChanged(S, null, 4) { Kind = LevelKind.Baseline })) };
+        var shown = new CombatDashboard().Render(t, null, null, 0, true, notes: notes);
+        check(shown.Timeline.Select(e => e.Text).SequenceEqual(["Level 5 reached", "Level 4 at watch start (baseline)"])
+            && shown.Tiles.Single(x => x.Id == "level") is { Value: "10", Detail: "Reached during this watch" },
+            "Activity and the level card say whether the level was reached or already present");
     }
 
     // December 22 audit #6: critical height belongs to one live track, and its state is released.
@@ -523,7 +558,7 @@ internal static class HudTests
             && a.Tracker.Fights.All(f => f.Target is { Name: "Juvenile Vuldren", Level: 1, Reaction: TargetReaction.Neutral })
             && a.Tracker.Fights[^1].End == FightEnd.Stopped && a.Tracker.Fights.Sum(f => f.Crits) == 0, $"A fights ({Describe("A")})");
         // The badge changes at frame 36; the second equal reading confirms it at frame 37.
-        check(a.Levels.SequenceEqual([1, 2]) && a.LevelUpFrame == 37, $"A level 1 -> 2 confirmed at frame 37 ({string.Join(",", a.Levels)} @ {a.LevelUpFrame})");
+        check(a.Levels.SequenceEqual([1, 2]) && a.LevelUpFrame == 37 && a.Tracker.LastLevelKind == LevelKind.Reached, $"A level 1 -> 2 confirmed at frame 37 ({string.Join(",", a.Levels)} @ {a.LevelUpFrame})");
         // B: travel only.
         check(results["B"].Tracker.Fights.Count == 0 && results["B"].Levels.SequenceEqual([3]), "B has no fights at level 3");
         foreach (var (name, r) in results)

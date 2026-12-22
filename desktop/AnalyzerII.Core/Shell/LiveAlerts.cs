@@ -11,6 +11,7 @@ public interface IAlertSink
     /// Saved policy for a category, or its default.
     AlertPolicy Policy(string id);
     Task<AlertResult> SendLowAsync(PlayerResource resource, ushort bp, AlertPolicy policy, CancellationToken stop);
+    Task<AlertResult> SendLevelAsync(int level, AlertPolicy policy, CancellationToken stop);
 }
 
 public enum AlertDecision { Off, Duplicate, Cooldown, Send }
@@ -94,31 +95,47 @@ public sealed partial class ShellViewModel
         }
     }
 
-    // Entry to Low only (recorded in Activity first). Live readings, one OS call in flight shared
-    // with XP alerts, per-resource cooldown by capture time, abandoned once the reading expires.
-    private async Task NotifyLowAsync(CombatSession owner, ResourceChange change, AlertPolicy policy, ulong lifetimeNs)
+    // Entry to Low only (recorded in Activity first). Per-resource cooldown by capture time.
+    private Task NotifyLowAsync(CombatSession owner, ResourceChange change, AlertPolicy policy, ulong lifetimeNs)
     {
-        if (alerts == null || MuteAlerts || closed || combat != owner || change.Change != LowChange.Entered
-            || Overview.Mode != Provenance.Live || !policy.Enabled || delivery != null) return;
+        if (alerts is not { } sink || change.Change != LowChange.Entered) return Task.CompletedTask;
         if (lowSentNs.TryGetValue(change.Resource, out var sent)
-            && change.AtNs - sent < (ulong)policy.CooldownSeconds * 1_000_000_000UL) return;
+            && change.AtNs - sent < (ulong)policy.CooldownSeconds * 1_000_000_000UL) return Task.CompletedTask;
+        var label = change.Resource == PlayerResource.Health ? "low health" : "low mana";
+        return DeliverAsync(owner, change.AtNs, lifetimeNs, policy, label,
+            () => lowSentNs[change.Resource] = change.AtNs, stop => sink.SendLowAsync(change.Resource, change.Bp, policy, stop));
+    }
+
+    // A level reached during continuous observation (recorded in Activity first). Once per level per watch.
+    private Task NotifyLevelAsync(CombatSession owner, LevelChanged change, AlertPolicy policy, ulong lifetimeNs) =>
+        alerts is { } sink && change.Kind == LevelKind.Reached
+            ? DeliverAsync(owner, change.AtNs, lifetimeNs, policy, $"level {change.To}", () => { },
+                stop => sink.SendLevelAsync(change.To, policy, stop))
+            : Task.CompletedTask;
+
+    // Combat watch delivery: live readings only, one OS call in flight shared with XP alerts, no
+    // queue or retry, abandoned once the supporting reading expires or the watch changes.
+    private async Task DeliverAsync(CombatSession owner, ulong atNs, ulong lifetimeNs, AlertPolicy policy, string label,
+        Action claim, Func<CancellationToken, Task<AlertResult>> send)
+    {
+        if (alerts == null || MuteAlerts || closed || combat != owner || Overview.Mode != Provenance.Live
+            || !policy.Enabled || delivery != null) return;
         var now = NumericPreview.NowNs;
-        if (change.AtNs + lifetimeNs <= now) return;
-        lowSentNs[change.Resource] = change.AtNs;
-        var label = change.Resource == PlayerResource.Health ? "health" : "mana";
-        var fallback = $"Windows alert unavailable. Low {label} recorded in Activity.";
+        if (atNs + lifetimeNs <= now) return;
+        claim();
+        var fallback = $"Windows alert unavailable. {char.ToUpperInvariant(label[0])}{label[1..]} recorded in Activity.";
         try
         {
-            using var job = delivery = new CancellationTokenSource(TimeSpan.FromMilliseconds((change.AtNs + lifetimeNs - now) / 1_000_000.0));
+            using var job = delivery = new CancellationTokenSource(TimeSpan.FromMilliseconds((atNs + lifetimeNs - now) / 1_000_000.0));
             try
             {
-                var result = await alerts.SendLowAsync(change.Resource, change.Bp, policy, job.Token);
+                var result = await send(job.Token);
                 if (closed || combat != owner || MuteAlerts || job.IsCancellationRequested) return;
                 AlertStatus = result switch
                 {
-                    AlertResult.Submitted => $"Last low {label} alert submitted to Windows.",
-                    AlertResult.NotRegistered => $"Low {label} recorded in Activity. Register Windows alerts in Settings.",
-                    AlertResult.Disabled => $"Windows notifications disabled. Low {label} recorded in Activity.",
+                    AlertResult.Submitted => $"Last {label} alert submitted to Windows.",
+                    AlertResult.NotRegistered => $"{char.ToUpperInvariant(label[0])}{label[1..]} recorded in Activity. Register Windows alerts in Settings.",
+                    AlertResult.Disabled => $"Windows notifications disabled. {char.ToUpperInvariant(label[0])}{label[1..]} recorded in Activity.",
                     _ => fallback
                 };
             }

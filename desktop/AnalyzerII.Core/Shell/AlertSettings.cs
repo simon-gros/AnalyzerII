@@ -29,7 +29,8 @@ public static class AlertSettings
         Category("windowLost", "Capture unavailable"), Category("windowReady", "Capture ready"),
         Category("relogRequired", "Sign-in required", high: true), Category("recovered", "Session recovered"),
         Category("cooldown", "Ability ready"), Category("health", "Low health", low: 30),
-        Category("mana", "Low mana", enabled: false, low: 20), Category("threat", "Low threat"),
+        Category("mana", "Low mana", enabled: false, low: 20),
+        Category("levelUp", "Level reached"), Category("threat", "Low threat"),
         Category("catch", "Confirmed catch"), Category("milestone", "Fishing milestone", enabled: false)
     ];
 

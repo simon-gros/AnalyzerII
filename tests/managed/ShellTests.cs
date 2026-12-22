@@ -65,6 +65,12 @@ internal static class ShellTests
         public Dictionary<string, AlertPolicy> Policies { get; } = [];
         public List<(PlayerResource Resource, ushort Bp)> Lows { get; } = [];
         public AlertPolicy Policy(string id) => Policies.GetValueOrDefault(id, AlertSettings.Default(id));
+        public List<int> Levels { get; } = [];
+        public Task<AlertResult> SendLevelAsync(int level, AlertPolicy policy, CancellationToken stop)
+        {
+            Levels.Add(level);
+            return Task.FromResult(AlertResult.Submitted);
+        }
         public Task<AlertResult> SendLowAsync(PlayerResource resource, ushort bp, AlertPolicy policy, CancellationToken stop)
         {
             Lows.Add((resource, bp));
@@ -515,6 +521,9 @@ internal static class ShellTests
                 && live.Preview == null && HudValue("health") == "90%" && HudValue("mana") == "80%" && HudValue("level") == "56"
                 && HudValue("combat") == "In combat" && HudValue("target-health") == "60%" && HudValue("fight-xp") == null,
                 "combat approval reads real HUD plan into live cards, no preview and no invented XP");
+            Check(live.Overview.Timeline.Any(e => e.Text == "Level 56 at watch start (baseline)") && alerts.Levels.Count == 0
+                && live.Overview.Tiles.Single(c => c.Id == "level").Detail == "Baseline at watch start",
+                "the first badge of a combat watch is a baseline in Activity, never a level alert");
             var xpArea = monitor.Crop()!;
             var pixels = new byte[xpArea.Region.Width * xpArea.Region.Height * 4];
             var line = AwardTests.Canvas(2, (100, 80));

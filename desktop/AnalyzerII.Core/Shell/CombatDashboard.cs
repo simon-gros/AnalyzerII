@@ -40,7 +40,7 @@ internal sealed class CombatDashboard
     }
 
     public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh,
-        PlayerResourceWatch? resources = null, LedgerSummary? awards = null)
+        PlayerResourceWatch? resources = null, LedgerSummary? awards = null, IEnumerable<(ulong At, string Text)>? notes = null)
     {
         // Totals are replaced once per settlement. Keep the same WPF chart during HUD refreshes.
         if (!ReferenceEquals(displayed, tracker.Totals))
@@ -68,13 +68,22 @@ internal sealed class CombatDashboard
         // Low and recovered bars interleave with settled fights by capture time.
         var lows = (resources?.Log ?? Array.Empty<ResourceChange>()).TakeLast(8).Select(c => (At: c.AtNs, Entry: new TimelineEntry(0,
             PlayerResourceWatch.Describe(c), ElapsedNs: c.AtNs >= origin ? c.AtNs - origin : 0)));
-        var timeline = fights.Concat(lows).OrderByDescending(e => e.At).Take(8).Select(e => e.Entry).ToArray();
+        var other = (notes ?? []).TakeLast(8).Select(n => (n.At, Entry: new TimelineEntry(0, n.Text, ElapsedNs: n.At >= origin ? n.At - origin : 0)));
+        var timeline = fights.Concat(lows).Concat(other).OrderByDescending(e => e.At).Take(8).Select(e => e.Entry).ToArray();
+        var levelDetail = tracker.LastLevelKind switch
+        {
+            LevelKind.Reached => "Reached during this watch",
+            LevelKind.Baseline => "Baseline at watch start",
+            LevelKind.Rebaseline => "New baseline after a gap",
+            LevelKind.Correction => "Badge reread",
+            _ => "Last confirmed badge"
+        };
         return new(Provenance.Live, $"LIVE | Combat · {phase} · Read hits only; damage and DPS may undercount. Missing XP is unknown.",
         [
             Card("combat", "Combat", s?.PlayerInCombat switch { true => "In combat", false => "Idle", _ => null }, $"{tracker.Totals.Count} settled fights"),
             Card("health", "Health", Percent(s?.PlayerHealthBp), Bar(PlayerResource.Health)),
             Card("mana", "Mana", Percent(s?.PlayerManaBp), Bar(PlayerResource.Mana)),
-            Card("level", "Level", s?.PlayerHealthBp != null ? tracker.PlayerLevel?.ToString() : null, "Last confirmed badge"),
+            Card("level", "Level", s?.PlayerHealthBp != null ? tracker.PlayerLevel?.ToString() : null, levelDetail),
             Card("target", "Target (last read)", target, description),
             Card("target-health", "Target health", s?.TargetDead == true ? "Dead" : Percent(s?.TargetHealthBp), "Target bar fill"),
             Card("dealt", "Damage dealt", fight is { HitsDealt: > 0 } ? fight.DamageDealt.ToString() : null,
@@ -106,6 +115,9 @@ public sealed partial class ShellViewModel
         public readonly CombatDashboard Dashboard = new();
         public readonly PlayerResourceWatch Resources = new();
         public ulong AwardSource;
+        /// Level and other typed watch events for Activity, consumed once from each HUD result.
+        public readonly Queue<(ulong At, string Text)> Notes = new();
+        public void Note(ulong at, string text) { Notes.Enqueue((at, text)); if (Notes.Count > 32) Notes.Dequeue(); }
         public readonly CancellationTokenSource Stop = new();
         public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(1);
         public CaptureIdentity? Last;
@@ -208,16 +220,21 @@ public sealed partial class ShellViewModel
                     if (a.Value is uint xp && a.Sequence != 0)
                         SessionLedger.Append(new(session.AwardSource, a.Sequence, a.AtNs, xp, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
                 var awardsRead = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
+                foreach (var level in events.OfType<LevelChanged>())
+                {
+                    session.Note(level.AtNs, Describe(level));
+                    _ = NotifyLevelAsync(session, level, alerts?.Policy("levelUp") ?? AlertSettings.Default("levelUp"), plan.Lifetime);
+                }
                 if (hud.Tracker.Last is { } units) WatchResources(session, units, plan.Lifetime);
                 var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
                 var deadline = stamp + plan.Lifetime;
                 var fresh = NumericPreview.NowNs < deadline;
-                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources, awardsRead);
+                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources, awardsRead, session.Notes);
                 ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
                 expiry?.Cancel();
                 if (fresh)
                 {
-                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources, awardsRead));
+                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources, awardsRead, session.Notes));
                 }
             }
         }
@@ -231,6 +248,14 @@ public sealed partial class ShellViewModel
         }
         finally { session.Stop.Dispose(); }
     }
+
+    internal static string Describe(LevelChanged c) => c.Kind switch
+    {
+        LevelKind.Baseline => $"Level {c.To} at watch start (baseline)",
+        LevelKind.Reached => $"Level {c.To} reached",
+        LevelKind.Rebaseline => $"Level {c.To} after a gap in observation (new baseline, no milestone)",
+        _ => $"Level badge reread: {c.From} to {c.To} (no milestone)"
+    };
 
     // Thresholds come from the saved alert policy on every frame; detection runs even when delivery is off.
     private void WatchResources(CombatSession session, HudSnapshot units, ulong lifetime)

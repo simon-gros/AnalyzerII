@@ -79,7 +79,23 @@ public sealed record FightStarted(ulong AtNs, ulong Frame, bool JoinedInProgress
 public sealed record TargetKilled(ulong AtNs, ulong Frame, FightTarget Target) : CombatEvent(AtNs);
 public sealed record FightEnded(ulong AtNs, FightSummary Summary) : CombatEvent(AtNs);
 public sealed record HitObserved(ulong AtNs, Hit Hit, bool InFight) : CombatEvent(AtNs);
-public sealed record LevelChanged(ulong AtNs, int? From, int To) : CombatEvent(AtNs);
+/// <summary>How a confirmed level reading relates to what this watch saw before.</summary>
+public enum LevelKind
+{
+    /// <summary>First confirmed badge of the watch: the level the player already had.</summary>
+    Baseline,
+    /// <summary>A confirmed increase above every level seen during continuous observation. The only milestone.</summary>
+    Reached,
+    /// <summary>A confirmed lower or already-seen level: a reread, never a milestone.</summary>
+    Correction,
+    /// <summary>First badge after the player frame was out of view longer than the gap limit
+    /// (loading screen, relog, possibly another character): a new baseline, never a milestone.</summary>
+    Rebaseline,
+}
+public sealed record LevelChanged(ulong AtNs, int? From, int To) : CombatEvent(AtNs)
+{
+    public LevelKind Kind { get; init; } = LevelKind.Reached;
+}
 /// <summary>A floating XP award as confirmed by the award watch, before fight attribution. Value null:
 /// seen but unread. Sequence is the award watch's identity (0 when unread).</summary>
 public sealed record AwardRead(ulong AtNs, ulong Sequence, uint? Value) : CombatEvent(AtNs);
@@ -130,8 +146,11 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
     private readonly List<FightSummary> fights = [];
     private ulong lastNs;
     private bool seenAny;
-    private int? level;
+    private int? level, highest;
     private (int Value, int Count)? levelCandidate;
+    // Level continuity: the player frame has been in view without a gap since the last confirmation.
+    private bool levelContinuous;
+    private ulong lastPlayerNs;
 
     public const int HistoryLimit = 64;
     /// Recent settled fights, oldest first; watch totals survive history eviction.
@@ -156,6 +175,11 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
         if (s.CaptureNs <= lastNs) return events;
         lastNs = s.CaptureNs;
         Last = s;
+        if (s.PlayerHealthBp != null)
+        {
+            if (lastPlayerNs != 0 && s.CaptureNs - lastPlayerNs > gapLimitNs) levelContinuous = false;
+            lastPlayerNs = s.CaptureNs;
+        }
         Settle(s.CaptureNs, events);
         // Elapsed time first: whatever the returning flag says, a blind interval longer than the gap
         // limit ends the fight at its last supported instant; a fight still on is joined in progress.
@@ -188,18 +212,28 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
         return events;
     }
 
-    /// <summary>Record a player level reading. A change needs two consecutive equal readings.</summary>
+    /// <summary>Record a player level reading. A change needs two consecutive equal readings; the
+    /// first badge of the watch is a baseline. Only a confirmed increase above every level seen
+    /// during continuous observation is <see cref="LevelKind.Reached"/>.</summary>
     public IReadOnlyList<CombatEvent> ObserveLevel(ulong atNs, int value)
     {
         if (value is < 1 or > 1000) return [];
-        if (level == value) { levelCandidate = null; return []; }
+        if (level == value) { levelCandidate = null; levelContinuous = true; return []; }
         levelCandidate = levelCandidate is { } c && c.Value == value ? (value, c.Count + 1) : (value, 1);
         if (levelCandidate.Value.Count < 2 && level != null) return [];
         var from = level;
+        var kind = from == null ? LevelKind.Baseline : !levelContinuous ? LevelKind.Rebaseline
+            : value > highest ? LevelKind.Reached : LevelKind.Correction;
+        highest = kind is LevelKind.Baseline or LevelKind.Rebaseline ? value : Math.Max(highest ?? value, value);
         level = value;
         levelCandidate = null;
-        return [new LevelChanged(atNs, from, value)];
+        levelContinuous = true;
+        LastLevelKind = kind;
+        return [new LevelChanged(atNs, from, value) { Kind = kind }];
     }
+
+    /// <summary>How the current level badge was confirmed (null before the first reading).</summary>
+    public LevelKind? LastLevelKind { get; private set; }
 
     /// <summary>Name or level read for the current selection. Fills the open fight's target once;
     /// a later selection never renames a fight, and an ended fight is never changed.</summary>

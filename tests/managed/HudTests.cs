@@ -65,6 +65,10 @@ internal static class HudTests
         "states":[{"id":"dead","rgb":[255,210,0],"tolerance":50,"minCoverageBp":800}]}]}
     """;
 
+    internal static ProfileResolution DashboardProfile(LayoutTarget target) => ProfileResolver.Resolve(
+        [new("hud.json", Profile.Replace("\"width\":600,\"height\":300", "\"width\":3840,\"height\":2036"))], "hud-test", target: target);
+    internal static byte[] DashboardPixels(LiveCrop crop) => new Client().Player(true, 90, 80).Target(76, 28, 20, 60).Cut(crop.Region);
+
     private static HudReader? Prepare() =>
         HudReader.Prepare(ProfileResolver.Resolve([new("hud.json", Profile)], "hud-test", target: new(W, H, 100)));
 
@@ -172,6 +176,12 @@ internal static class HudTests
             && f.Target == new FightTarget("Prideclaw", 6, TargetReaction.Hostile) && f.Dps is > 16.3 and < 16.4 && f.Xp == 60,
             $"summary after grace: late kill-shot counted, stray hit not ({f})");
 
+        var dashboard = CombatDashboard.Render(t, null, null, S, true);
+        string? Value(string id) => dashboard.Tiles.Single(c => c.Id == id).Value;
+        check(Value("dealt") == "49" && Value("taken") == null && Value("dps") == f.Dps?.ToString("N1")
+            && Value("kills") == "1" && Value("fight-xp") == "60" && dashboard.Timeline is [{ ElapsedNs: 4 * S }],
+            "settled fight dashboard reports observed numbers and unknown damage taken");
+
         // Evidence lost: combat on, then nothing readable for longer than the gap limit.
         var g = new CombatTracker();
         g.Observe(Snap(S, true));
@@ -235,7 +245,7 @@ internal static class HudTests
         check(watch.TextFrames == 2, "secondary XP field reaches the watch");
         ev = await watch.ObserveAsync(Frame(watch.UnitCrop, new Client().Player(false, 90, 80).Cut(reader.Crop.Region), 5, 3 * S, gen));
         ev = await watch.ObserveAsync(Frame(lower, xp, 6, 3 * S + S / 2, gen));
-        check(ev is [XpAwarded { InFight: true }] && awards.TotalXp == 114,
+        check(ev is [XpAwarded { InFight: true }] && awards.TotalXp == 114 && opened == 1,
             "secondary XP confirmed after combat reaches the ledger and closing fight");
         var ended = watch.End();
         check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0, Xp: 114, HitsDealt: 0 } } && watch.Snapshots == 3,

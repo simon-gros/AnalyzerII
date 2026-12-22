@@ -11,6 +11,12 @@ public sealed partial class ShellViewModel
     public void CancelReading()
     {
         CancelAlerts();
+        combatProposal?.Reader.Dispose();
+        combatProposal = null;
+        var oldCombat = combat;
+        combat = null;
+        oldCombat?.Stop.Cancel();
+        if (oldCombat != null) PreviewNote = "Preview hidden";
         numberProposal = null;
         var oldNumbers = numbers;
         numbers = null;
@@ -25,7 +31,7 @@ public sealed partial class ShellViewModel
             requestedCrop = null;
             PreviewNote = "Preview hidden";
         }
-        if ((bar != null || oldNumbers != null) && Overview.Mode == Provenance.Live)
+        if ((bar != null || oldNumbers != null || oldCombat != null) && Overview.Mode == Provenance.Live)
             Overview = Shell.Overview.Empty with { Banner = "Monitoring stopped. No live reading." };
         bar?.Dispose();
         bar = null;

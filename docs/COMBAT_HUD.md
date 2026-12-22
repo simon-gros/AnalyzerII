@@ -58,7 +58,13 @@ A probe drove `HudWatch` against the running game with the monitor at a 200 ms p
 
 `HudWatch` alternates two analysis crops: unit frames and the floating-text area (the same crop as the award watch), with floating text getting two polls of three during fights. The desktop monitor's poll interval is configurable (`WindowMonitor.Interval`); at 200 ms each crop is read 1.5-3 times per second. Floating numbers are searched and read only during a fight and its grace period, at most 6 OCR reads per frame; level and name reads happen only when they may have changed. Measured offline on this machine: the HUD plan takes about 12 us per frame, the number search about 4 ms for a 1920x1000 crop in two colours, and an OCR read 8-60 ms (Medium, DirectML).
 
-The watch is a library like the award watch; Overview wiring and the live probe are the next step.
+## Combat in Overview (2026-12-22)
+
+Select the local HUD profile, connect the authorized client in Live window status, set UI scale to 100 and choose **Review combat**. The calibrated 3840 x 2036 layout must resolve exactly. Check both rectangles (units and primary floating text) before **Watch without preview**. The detector ID and manually entered level are not used. No secondary XP field is requested. Stop watching or collapse the live controls to revoke both regions and clear the watch.
+
+One local OCR service handles the HUD and awards serially. Combat crop requests use a 200 ms poll delay, not a guaranteed frame rate. While processing, the shell requests status only. Duplicate frames cannot renew unit readings; the shortest enabled HUD detector lifetime governs expiry. Target name and level are last OCR observations, not proof of identity if targets swap without a visible state change. The level card is the last confirmed player badge, not a reference-pack lookup.
+
+The cards show unit state and one fight (current, settling or last). Missing hits and awards are not zero. DPS uses read damage and observed duration; kills are detected transitions. Activity shows the eight latest settled fights in this watch, newest first. No recording, notification or persistent history is enabled. Offline checks cover the shell, native plan and offscreen layout; the installed dashboard still needs a gameplay run.
 
 ## Replay evaluation
 

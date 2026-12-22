@@ -86,6 +86,7 @@ public sealed record WatchSummary(ushort? Fill, string State, long Analyzed, lon
 public sealed record OverviewSnapshot(Provenance Mode, string Banner, OverviewTile[] Tiles, RateChart? Chart, TimelineEntry[] Timeline)
 {
     public WatchSummary? Watch { get; init; }
+    public string? CombatDetail { get; init; }
     public bool IsSample => Mode == Provenance.Sample;
 }
 

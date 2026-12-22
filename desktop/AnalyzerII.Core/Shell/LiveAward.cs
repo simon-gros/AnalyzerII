@@ -67,6 +67,8 @@ public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration c
             throw new ArgumentException("Use distinct analysis fields from one client.", nameof(crops));
         return Array.AsReadOnly(copy);
     }
+    // A combined HUD watch borrows this single serialized service; only the award watch owns it.
+    internal async Task<OcrPreviewClient> ServiceAsync(CancellationToken cancel) => ocr ??= await openOcr(cancel);
     public ulong Source => source;
     public long Readable { get; private set; }
     public long Unreadable { get; private set; }
@@ -126,10 +128,10 @@ public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration c
             uint? value = null;
             if (line.Complete == 1)
             {
-                ocr ??= await openOcr(cancel);
+                var service = await ServiceAsync(cancel);
                 var frame = new FramePixels(id.FrameId, image.CaptureNs, w, h, pixels);
                 var d = line.Digits;
-                var read = await ocr.ReadAsync(frame, (int)d.X, (int)d.Y, (int)d.Width, (int)d.Height, cancel: cancel);
+                var read = await service.ReadAsync(frame, (int)d.X, (int)d.Y, (int)d.Width, (int)d.Height, cancel: cancel);
                 DigitReads++;
                 if (read is { Ok: true, Number: decimal n, MinConfidence: double c } && c * 10000 >= calibration.ConfidenceFloorBp
                     && n == decimal.Truncate(n) && n is >= 1 and <= 9_999_999) value = (uint)n;

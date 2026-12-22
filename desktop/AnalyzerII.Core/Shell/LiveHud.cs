@@ -449,6 +449,8 @@ public sealed class HudWatch : IAsyncDisposable
 
     private async Task<OcrPreviewResult?> ReadAsync(FramePixels frame, int x, int y, int w, int h, int scale, CancellationToken cancel)
     {
+        if (award != null)
+            return await (await award.ServiceAsync(cancel)).ReadAsync(frame, x, y, w, h, scale, cancel);
         ocr ??= await openOcr(cancel);
         try { return await ocr.ReadAsync(frame, x, y, w, h, scale, cancel); }
         catch (OcrPreviewException) { ocr = null; return null; }

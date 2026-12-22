@@ -480,6 +480,46 @@ internal static class ShellTests
             Until(() => live.OcrRetirement.IsCompleted);
             Check(live.CurrentNumber == null && live.Overview.Watch == null && monitor.Crop() == null, "hide retires numeric watch");
 
+            var reviewCombat = live.ReviewCombatAsync("100", (t, _) => HudTests.DashboardProfile(t), stop =>
+            {
+                starts++;
+                return OcrPreviewClient.StartAsync(Path.Combine(AppContext.BaseDirectory, "AnalyzerII.Smoke.exe"),
+                    Path.GetTempPath(), stop, ["--fake-ocr", "award"]);
+            });
+            Until(() => reviewCombat.IsCompleted);
+            Check(live.CanApproveBar && starts == 1 && monitor.Crop() == null && live.ReadingNote.Contains("damage and XP"),
+                $"combat review lists both fields before OCR or capture ({live.ReadingNote})");
+            live.ApproveBar();
+            Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            var unit = monitor.Crop()!;
+            var combatFrame = new WindowStatus(true, "combat") { Width = 3840, Height = 2036, Crop = unit,
+                Pixels = HudTests.DashboardPixels(unit), Identity = new(Guid.NewGuid(), 1), CaptureNs = NumericPreview.NowNs };
+            monitor.Report(combatFrame); ui.Take()();
+            Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            string? HudValue(string id) => live.Overview.Tiles.Single(c => c.Id == id).Value;
+            Check(unit.AnalysisOnly && unit.CombatPoll && monitor.Crop() is { AnalysisOnly: true, CombatPoll: true } floating && floating != unit
+                && live.Preview == null && HudValue("health") == "90%" && HudValue("mana") == "80%" && HudValue("level") == "56"
+                && HudValue("combat") == "In combat" && HudValue("target-health") == "60%" && HudValue("fight-xp") == null,
+                "combat approval reads real HUD plan into live cards, no preview and no invented XP");
+            var xpArea = monitor.Crop()!;
+            var pixels = new byte[xpArea.Region.Width * xpArea.Region.Height * 4];
+            var line = AwardTests.Canvas(2, (100, 80));
+            for (var y = 0; y < 300; y++) Array.Copy(line, y * 600 * 4, pixels, y * xpArea.Region.Width * 4, 600 * 4);
+            for (ulong i = 2; i <= 3; i++)
+            {
+                monitor.Report(combatFrame with { Crop = xpArea, Pixels = pixels, CaptureNs = NumericPreview.NowNs,
+                    Identity = new(combatFrame.Identity!.Value.Generation, i) });
+                ui.Take()();
+                Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            }
+            Check(HudValue("fight-xp") == "114" && live.Overview.CombatDetail != null && monitor.Crop() == unit
+                && starts == 2 && live.Preview == null, "two XP reads share the HUD service and update one fight without preview");
+            Until(() => HudValue("health") == null);
+            Check(HudValue("combat") == null && HudValue("target") == null, "unit evidence expires without more frames");
+            live.HidePreview();
+            Until(() => live.OcrRetirement.IsCompleted);
+            Check(starts == 2 && monitor.Crop() == null && live.Overview.Mode != Provenance.Live, "combat hide retires one worker and clears cards");
+
             // Review finding 2: 750 ms inference, 500 ms frames, 2 s lifetime must still make progress.
             var slowDoc = new ProfileDocument("test/number-slow.json", """
                 {"schemaVersion":2,"id":"test-number-slow","extends":"starter",

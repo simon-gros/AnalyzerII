@@ -1,0 +1,189 @@
+using System.Threading.Channels;
+using AnalyzerII.Core.Ocr;
+using AnalyzerII.Core.Profiles;
+
+namespace AnalyzerII.Core.Shell;
+
+internal static class CombatDashboard
+{
+    public static OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh)
+    {
+        var s = fresh ? tracker.Last : null;
+        var fight = tracker.DisplayFight;
+        var phase = tracker.InFight ? "Current fight" : tracker.Settling ? "Settling fight" : "Last fight";
+        if (tracker.InFight && s?.PlayerInCombat != true) fight = null;
+        static string? Percent(ushort? bp) => bp is null ? null : $"{bp / 100m:0.##}%";
+        static OverviewTile Card(string id, string title, string? value, string detail) =>
+            new(id, title, value, detail, Provenance.Live, "P17");
+        var target = s?.TargetShown switch { false => "None", true => name ?? "Selected", _ => null };
+        var description = s?.TargetShown == true ? $"{s.Reaction?.ToString() ?? "Unknown"} · Lv {level?.ToString() ?? "?"}" : "Target frame";
+        var timeline = tracker.Fights.TakeLast(8).Reverse().Select(f => new TimelineEntry(0,
+            $"{f.Target.Name ?? "Fight"} · {f.DurationSeconds:0.#} s · {f.Kills} kills · " +
+            $"{(f.HitsDealt > 0 ? f.DamageDealt.ToString() : "—")} dealt · {(f.Xp > 0 ? f.Xp.ToString() : "—")} XP" +
+            (f.JoinedInProgress ? " · joined late" : "") + (f.End == FightEnd.EvidenceLost ? " · lost signal" : ""),
+            ElapsedNs: f.EndNs >= origin ? f.EndNs - origin : 0)).ToArray();
+        return new(Provenance.Live, $"LIVE | Combat · {phase} · Read hits only; damage and DPS may undercount. Missing XP is unknown.",
+        [
+            Card("combat", "Combat", s?.PlayerInCombat switch { true => "In combat", false => "Idle", _ => null }, $"{tracker.Fights.Count} settled fights"),
+            Card("health", "Health", Percent(s?.PlayerHealthBp), "Player bar fill"),
+            Card("mana", "Mana", Percent(s?.PlayerManaBp), "Player bar fill"),
+            Card("level", "Level", s?.PlayerHealthBp != null ? tracker.PlayerLevel?.ToString() : null, "Last confirmed badge"),
+            Card("target", "Target ? last name read", target, description),
+            Card("target-health", "Target health", s?.TargetDead == true ? "Dead" : Percent(s?.TargetHealthBp), "Target bar fill"),
+            Card("dealt", "Damage dealt", fight is { HitsDealt: > 0 } ? fight.DamageDealt.ToString() : null,
+                fight == null ? phase : $"{fight.HitsDealt} hits · {fight.Crits} crits"),
+            Card("taken", "Damage taken", fight is { HitsTaken: > 0 } ? fight.DamageTaken.ToString() : null, phase),
+            Card("dps", "Observed DPS", fight is { HitsDealt: > 0 } ? fight.Dps?.ToString("N1") : null,
+                fight == null ? phase : $"{fight.DurationSeconds:0.#} s · {fight.UnreadHits} unread"),
+            Card("kills", "Kills seen", fight?.Kills.ToString(), phase),
+            Card("fight-xp", "XP observed", fight is { Xp: > 0 } ? fight.Xp.ToString() : null, phase)
+        ], null, timeline)
+        {
+            CombatDetail = (s == null ? "Waiting for fresh unit frames." : "Health and mana are bar percentages, not points.")
+                + "\n\n" + (fight == null ? "No confirmed fight to display." :
+                    $"{phase}: {fight.Target.Name ?? "unknown target"} ? {fight.DurationSeconds:0.#} s" +
+                    (fight.JoinedInProgress ? " ? joined in progress" : "") +
+                    $"\n{fight.HitsDealt} hits dealt ? {fight.Crits} critical ? {fight.HitsTaken} hits taken ? {fight.UnreadHits} unread")
+                + "\n\nLate hits and XP may update the fight for eight seconds. Activity lists up to eight settled fights."
+        };
+    }
+}
+
+public sealed partial class ShellViewModel
+{
+    private sealed record CombatPlan(HudReader Reader, LiveCrop Text, ulong Lifetime, Func<CancellationToken, Task<OcrPreviewClient>> Start);
+    private sealed class CombatSession
+    {
+        public readonly CancellationTokenSource Stop = new();
+        public readonly Channel<WindowStatus> Frames = Channel.CreateBounded<WindowStatus>(1);
+        public CaptureIdentity? Last;
+        public ulong Stamp;
+    }
+    private CombatPlan? combatProposal;
+    private CombatSession? combat;
+
+    public async Task ReviewCombatAsync(string scale, Func<LayoutTarget, string, ProfileResolution> resolve,
+        Func<CancellationToken, Task<OcrPreviewClient>> start)
+    {
+        HidePreview();
+        if (!CanPreview || SelectedSection.Id != "overview" || SelectedProfile is not string profile
+            || clientWidth != 3840 || clientHeight != 2036 || scale != "100")
+        {
+            ReadingNote = "Combat needs an exact 3840 x 2036 HUD profile at 100% UI scale.";
+            return;
+        }
+        using var job = reading = new CancellationTokenSource();
+        var target = new LayoutTarget(3840, 2036, 100);
+        HudReader? reader = null;
+        try
+        {
+            ReadingNote = "Checking combat calibration...";
+            var resolved = await Task.Run(() => resolve(target, profile), job.Token);
+            if (job != reading || closed || !CanPreview) return;
+            ReadingNote = "Choose an exact live HUD profile with enabled player and target detectors.";
+            if (resolved.Layout?.Target != target || resolved.Profile is not { } json) return;
+            var detectors = json.GetProperty("detectors").EnumerateArray().Where(d => d.GetProperty("enabled").GetBoolean()
+                && HudReader.Known.Contains(d.GetProperty("id").GetString())).ToArray();
+            if (detectors.Length != HudReader.Known.Length) return;
+            var lifetime = detectors.Min(d => d.GetProperty("staleAfterMs").GetUInt64()) * 1_000_000UL;
+            reader = await Task.Run(() => HudReader.Prepare(resolved), job.Token);
+            if (reader == null || job != reading || closed || !CanPreview) return;
+            var text = LiveCrop.AnalysisField(HudCalibration.Measured4K.DealtArea, clientWidth, clientHeight)!;
+            static string Bounds(LiveCrop c) => $"{c.Region.Width} x {c.Region.Height} px at {c.Region.X}, {c.Region.Y}";
+            ReadingNote = $"{profile}: units {Bounds(reader.Crop)}; damage and XP {Bounds(text)}. Local OCR: levels, target name and floating numbers. Not capturing yet.";
+            combatProposal = new(reader, text, lifetime, start);
+            reader = null;
+            Raise(nameof(CanApproveBar));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (job == reading) ReadingNote = "Could not prepare combat profile.";
+        }
+        finally { reader?.Dispose(); if (job == reading) reading = null; }
+    }
+
+    private void StartCombat(CombatPlan plan)
+    {
+        combatProposal = null;
+        Raise(nameof(CanApproveBar));
+        plan.Reader.Crop.CombatPoll = plan.Text.CombatPoll = true;
+        var session = combat = new CombatSession();
+        ReadingNote = "Starting local combat OCR...";
+        Overview = CombatDashboard.Render(new(), null, null, 0, false);
+        OcrRetirement = RunCombatAsync(session, plan, OcrRetirement);
+    }
+
+    private void OfferCombat(WindowStatus frame)
+    {
+        if (combat is not { } session || frame.Identity is not { FrameId: > 0 } id || id.Generation == Guid.Empty) return;
+        if (session.Last is { } last)
+        {
+            if (id.Generation != last.Generation) { HidePreview(); return; }
+            if (id.FrameId <= last.FrameId || frame.CaptureNs <= session.Stamp) return;
+        }
+        if (frame.CaptureNs > NumericPreview.NowNs) return;
+        session.Last = id;
+        session.Stamp = frame.CaptureNs;
+        requestedCrop = null; // No more pixels until this observation has been analyzed.
+        session.Frames.Writer.TryWrite(frame);
+    }
+
+    private async Task RunCombatAsync(CombatSession session, CombatPlan plan, Task previous)
+    {
+        var stop = session.Stop.Token;
+        using var reader = plan.Reader;
+        try
+        {
+            await previous;
+            stop.ThrowIfCancellationRequested();
+            await using var awards = new AwardWatch(plan.Text, new(0x800870, 32, 56), new(), plan.Start);
+            await using var hud = new HudWatch(reader, HudCalibration.Measured4K, plan.Start, awards);
+            await Task.Run(() => awards.ServiceAsync(stop), stop);
+            stop.ThrowIfCancellationRequested();
+            approvedAfterNs = NumericPreview.NowNs;
+            PreviewNote = "Watching combat without preview.";
+            ReadingNote = "Waiting for unit frames.";
+            while (true)
+            {
+                requestedCrop = hud.NextCrop();
+                var frame = await session.Frames.Reader.ReadAsync(stop);
+                if (NumericPreview.NowNs - frame.CaptureNs >= plan.Lifetime) continue;
+                await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
+                stop.ThrowIfCancellationRequested();
+                if (combat != session || closed) return;
+                var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
+                var deadline = stamp + plan.Lifetime;
+                var fresh = NumericPreview.NowNs < deadline;
+                Overview = CombatDashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh);
+                ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
+                expiry?.Cancel();
+                if (fresh)
+                {
+                    _ = ExpireCombatAsync(session, deadline, CombatDashboard.Render(hud.Tracker, null, null, approvedAfterNs, false));
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            if (combat == session)
+            {
+                CancelReading();
+                ReadingNote = "Combat stopped. Check local OCR and calibration, then review again.";
+            }
+        }
+        finally { session.Stop.Dispose(); }
+    }
+
+    private async Task ExpireCombatAsync(CombatSession session, ulong deadline, OverviewSnapshot stale)
+    {
+        using var timer = expiry = new CancellationTokenSource();
+        try
+        {
+            while (NumericPreview.NowNs is var now && now < deadline)
+                await Task.Delay((int)((deadline - now + 999_999) / 1_000_000), timer.Token);
+            if (combat == session && expiry == timer) Overview = stale;
+        }
+        catch (OperationCanceledException) when (timer.IsCancellationRequested) { }
+        finally { if (expiry == timer) expiry = null; }
+    }
+}

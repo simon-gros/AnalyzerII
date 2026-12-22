@@ -38,7 +38,7 @@ internal sealed class WindowMonitor : IWindowMonitor
                 stop.ThrowIfCancellationRequested();
                 report(status);
                 if (!status.Receiving) break;
-                await Task.Delay(Interval, stop);
+                await Task.Delay(crop?.CombatPoll == true ? TimeSpan.FromMilliseconds(200) : Interval, stop);
             }
         }
         finally

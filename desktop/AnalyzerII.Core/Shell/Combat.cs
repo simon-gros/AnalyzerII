@@ -116,6 +116,9 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
 
     public IReadOnlyList<FightSummary> Fights => fights;
     public bool InFight => open != null;
+    internal bool Settling => open == null && closing != null;
+    internal FightSummary? DisplayFight => open is { } active ? Summary(active, active.LastCombatNs, FightEnd.Stopped)
+        : closing is { } pending ? Summary(pending.Fight, pending.EndNs, pending.End) : fights.LastOrDefault();
     public int? PlayerLevel => level;
     public FightTarget? CurrentTarget => open?.Target;
     public HudSnapshot? Last { get; private set; }
@@ -253,10 +256,13 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
         if (closing is not { } c || (nowNs != ulong.MaxValue && nowNs <= c.EndNs + Math.Max(settleNs, graceNs))) return;
         closing = null;
         var f = c.Fight;
-        var summary = new FightSummary(f.StartFrame, f.StartNs, c.EndNs, c.End, f.Joined, f.Target, f.Kills,
-            f.Dealt, f.HitsDealt, f.Crits, f.Taken, f.HitsTaken, f.Unread,
-            f.HealthStart, f.HealthEnd, f.ManaStart, f.ManaEnd, f.Xp);
+        var summary = Summary(f, c.EndNs, c.End);
         fights.Add(summary);
         events.Add(new FightEnded(c.EndNs, summary));
     }
+
+    private static FightSummary Summary(Open f, ulong endNs, FightEnd end) =>
+        new(f.StartFrame, f.StartNs, endNs, end, f.Joined, f.Target, f.Kills,
+            f.Dealt, f.HitsDealt, f.Crits, f.Taken, f.HitsTaken, f.Unread,
+            f.HealthStart, f.HealthEnd, f.ManaStart, f.ManaEnd, f.Xp);
 }

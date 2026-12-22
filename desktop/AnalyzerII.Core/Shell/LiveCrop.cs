@@ -7,6 +7,7 @@ namespace AnalyzerII.Core.Shell;
 /// One authorization for one physical rectangle. Identity, not rectangle equality, gates publication.
 public sealed class LiveCrop
 {
+    public bool CombatPoll { get; internal set; }
     public bool AnalysisOnly { get; private init; }
     public bool IsBarStrip { get; private init; }
     public PreviewRegion Region { get; }
@@ -151,6 +152,7 @@ public sealed partial class ShellViewModel
         if (crop.AnalysisOnly)
         {
             if (status.CaptureNs <= approvedAfterNs) return;
+            if (combat != null) { OfferCombat(status); return; }
             if (!crop.IsBarStrip) { numbers?.Offer(status); return; }
             if (bar == null) return;
             latestBarIdentity = status.Identity;

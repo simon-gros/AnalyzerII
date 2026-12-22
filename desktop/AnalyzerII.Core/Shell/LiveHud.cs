@@ -497,10 +497,14 @@ public sealed class HudWatch : IAsyncDisposable
         return events;
     }
 
-    /// <summary>Stop: end every floating number and the open fight.</summary>
+    /// <summary>Stop: end every floating number, every unconfirmed award (unread, never zero) and
+    /// the open fight (stopped, partial), and settle pending fights. Call once per watch.</summary>
     public IReadOnlyList<CombatEvent> End()
     {
         var events = EndNumbers();
+        if (award != null)
+            foreach (var xp in award.End())
+                events.Add(new AwardRead(xp.FirstNs, xp.Sequence, xp.Value));
         events.AddRange(Tracker.Finish());
         return events;
     }

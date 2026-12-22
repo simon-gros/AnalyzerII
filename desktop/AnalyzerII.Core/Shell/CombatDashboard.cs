@@ -10,9 +10,10 @@ internal sealed class CombatDashboard
     private CombatTotals? displayed;
     private RateChart? history;
 
-    private static string Session(CombatTotals t, LedgerSummary? awards)
+    private static string Session(CombatTotals t, LedgerSummary? awards, bool awardsComplete)
     {
-        var read = awards is { } a ? $"\nXP read this watch: {(a.Events > 0 ? a.Total.ToString("N0") : "\u2014")} in {a.Events} awards, in or out of fights." : "";
+        var read = awards is { } a ? $"\nXP read this watch: {(a.Events > 0 ? a.Total.ToString("N0") : "\u2014")} in {a.Events} awards, in or out of fights."
+            + (awardsComplete ? "" : " Incomplete: the session ledger is full, later awards were not recorded.") : "";
         if (t.Count == 0) return "Watch totals start once a fight settles." + read;
         static string Read(long amount) => amount > 0 ? amount.ToString("N0") : "\u2014";
         return $"Settled this watch: {t.Count} fights ({t.Partial} joined late or interrupted), {t.DurationNs / 1e9:0.#} s in combat."
@@ -40,7 +41,7 @@ internal sealed class CombatDashboard
     }
 
     public OverviewSnapshot Render(CombatTracker tracker, string? name, int? level, ulong origin, bool fresh,
-        PlayerResourceWatch? resources = null, LedgerSummary? awards = null, IEnumerable<(ulong At, string Text)>? notes = null)
+        PlayerResourceWatch? resources = null, LedgerSummary? awards = null, IEnumerable<(ulong At, string Text)>? notes = null, bool awardsComplete = true)
     {
         // Totals are replaced once per settlement. Keep the same WPF chart during HUD refreshes.
         if (!ReferenceEquals(displayed, tracker.Totals))
@@ -101,7 +102,7 @@ internal sealed class CombatDashboard
                     $"{phase}: {fight.Target.Name ?? "unknown target"} | {fight.DurationSeconds:0.#} s" +
                     (fight.JoinedInProgress ? " | joined in progress" : "") +
                     $"\n{fight.HitsDealt} hits dealt | {fight.Crits} critical | {fight.HitsTaken} hits taken | {fight.UnreadHits} unread")
-                + "\n\n" + Session(tracker.Totals, awards)
+                + "\n\n" + Session(tracker.Totals, awards, awardsComplete)
                 + "\n\nLate hits and XP may update the fight for eight seconds. Activity lists up to eight settled fights."
         };
     }
@@ -115,6 +116,7 @@ public sealed partial class ShellViewModel
         public readonly CombatDashboard Dashboard = new();
         public readonly PlayerResourceWatch Resources = new();
         public ulong AwardSource;
+        public bool Finished;
         /// Level and other typed watch events for Activity, consumed once from each HUD result.
         public readonly Queue<(ulong At, string Text)> Notes = new();
         public void Note(ulong at, string text) { Notes.Enqueue((at, text)); if (Notes.Count > 32) Notes.Dequeue(); }
@@ -207,36 +209,41 @@ public sealed partial class ShellViewModel
             approvedAfterNs = NumericPreview.NowNs;
             PreviewNote = "Watching combat without preview.";
             ReadingNote = "Waiting for unit frames.";
-            while (true)
+            try
             {
-                requestedCrop = hud.NextCrop();
-                var frame = await session.Frames.Reader.ReadAsync(stop);
-                if (NumericPreview.NowNs - frame.CaptureNs >= plan.Lifetime) continue;
-                var events = await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
-                stop.ThrowIfCancellationRequested();
-                if (combat != session || closed) return;
-                // Dispatcher-owned session ledger: the worker never touches it.
-                foreach (var a in events.OfType<AwardRead>())
-                    if (a.Value is uint xp && a.Sequence != 0)
-                        SessionLedger.Append(new(session.AwardSource, a.Sequence, a.AtNs, xp, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
-                var awardsRead = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
-                foreach (var level in events.OfType<LevelChanged>())
+                while (true)
                 {
-                    session.Note(level.AtNs, Describe(level));
-                    _ = NotifyLevelAsync(session, level, alerts?.Policy("levelUp") ?? AlertSettings.Default("levelUp"), plan.Lifetime);
-                }
-                if (hud.Tracker.Last is { } units) WatchResources(session, units, plan.Lifetime);
-                var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
-                var deadline = stamp + plan.Lifetime;
-                var fresh = NumericPreview.NowNs < deadline;
-                Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources, awardsRead, session.Notes);
-                ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
-                expiry?.Cancel();
-                if (fresh)
-                {
-                    _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources, awardsRead, session.Notes));
+                    requestedCrop = hud.NextCrop();
+                    var frame = await session.Frames.Reader.ReadAsync(stop);
+                    if (NumericPreview.NowNs - frame.CaptureNs >= plan.Lifetime) continue;
+                    var events = await Task.Run(() => hud.ObserveAsync(frame, stop), stop);
+                    stop.ThrowIfCancellationRequested();
+                    if (combat != session || closed) return;
+                    // Dispatcher-owned session ledger: the worker never touches it.
+                    foreach (var a in events.OfType<AwardRead>())
+                        if (a.Value is uint xp && a.Sequence != 0)
+                            SessionLedger.Append(new(session.AwardSource, a.Sequence, a.AtNs, xp, LedgerSignal.XpAwardPoints, LedgerKind.Gain));
+                    var awardsRead = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
+                    foreach (var level in events.OfType<LevelChanged>())
+                    {
+                        session.Note(level.AtNs, Describe(level));
+                        _ = NotifyLevelAsync(session, level, alerts?.Policy("levelUp") ?? AlertSettings.Default("levelUp"), plan.Lifetime);
+                    }
+                    if (hud.Tracker.Last is { } units) WatchResources(session, units, plan.Lifetime);
+                    var stamp = hud.Tracker.Last?.CaptureNs ?? 0;
+                    var deadline = stamp + plan.Lifetime;
+                    var fresh = NumericPreview.NowNs < deadline;
+                    Overview = session.Dashboard.Render(hud.Tracker, hud.TargetName, hud.TargetLevel, approvedAfterNs, fresh, session.Resources, awardsRead, session.Notes, !SessionLedger.Overflowed);
+                    ReadingNote = $"Units: {hud.Snapshots} · Floating fields: {hud.TextFrames} · Unread awards: {awards.Unreadable}";
+                    expiry?.Cancel();
+                    if (fresh)
+                    {
+                        _ = ExpireCombatAsync(session, deadline, session.Dashboard.Render(hud.Tracker, null, null, approvedAfterNs, false, session.Resources, awardsRead, session.Notes, !SessionLedger.Overflowed));
+                    }
                 }
             }
+            // Every exit (stop, switch, failure) closes this watch once, while its state is still in scope.
+            finally { FinishCombat(session, hud, awards); }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -247,6 +254,23 @@ public sealed partial class ShellViewModel
             }
         }
         finally { session.Stop.Dispose(); }
+    }
+
+    private CombatWatchResult? lastCombatWatch;
+    /// <summary>The previous combat watch, closed when it stopped. Never shown as live; a later
+    /// watch replaces it only when that watch stops.</summary>
+    public CombatWatchResult? LastCombatWatch { get => lastCombatWatch; private set => Set(ref lastCombatWatch, value); }
+
+    private void FinishCombat(CombatSession session, HudWatch hud, AwardWatch awards)
+    {
+        if (session.Finished) return;
+        session.Finished = true;
+        // Readable awards were already appended when confirmed; End adds only unread ones and the
+        // stopped fight. The old watch never republishes Overview.
+        hud.End();
+        var read = SessionLedger.Summary(LedgerSignal.XpAwardPoints, session.AwardSource);
+        LastCombatWatch = new(hud.Tracker.Totals, [.. hud.Tracker.Fights], read.Total, read.Events, awards.Unreadable,
+            !SessionLedger.Overflowed, NumericPreview.NowNs);
     }
 
     internal static string Describe(LevelChanged c) => c.Kind switch

@@ -74,6 +74,12 @@ public sealed record CombatTotals(long Count = 0, long Partial = 0, long Kills =
         Crits + f.Crits, Unread + f.UnreadHits, Xp + f.Xp, DurationNs + (f.EndNs - f.StartNs));
 }
 
+/// <summary>One finished combat watch, closed once when it stopped: settled fights (an open one
+/// ends as stopped and counts as partial), XP read into the session ledger and unread awards.
+/// AwardsComplete is false when the session ledger refused entries, so XP read is a lower bound.</summary>
+public sealed record CombatWatchResult(CombatTotals Totals, IReadOnlyList<FightSummary> Fights, long XpRead, ulong Awards,
+    long UnreadAwards, bool AwardsComplete, ulong EndedNs);
+
 public abstract record CombatEvent(ulong AtNs);
 public sealed record FightStarted(ulong AtNs, ulong Frame, bool JoinedInProgress, FightTarget Target) : CombatEvent(AtNs);
 public sealed record TargetKilled(ulong AtNs, ulong Frame, FightTarget Target) : CombatEvent(AtNs);

@@ -242,6 +242,11 @@ internal static class HudTests
             && shown.Timeline.Select(e => e.Text).SequenceEqual(["Health recovered: 90%", "Low health: 24% (at or below 30%)", "Low mana: 15% (at or below 20%)"])
             && shown.Timeline[0].TimeLabel == "0:03",
             "cards flag Low; Activity lists changes newest first with watch time");
+        var full = new AnalyzerII.Core.Ledger.LedgerSummary(3, 0, 0, 0, 0, 180, 180);
+        check(panel.Render(tracker, null, null, 0, true, awards: full, awardsComplete: false).CombatDetail!
+                .Contains("XP read this watch: 180 in 3 awards, in or out of fights. Incomplete: the session ledger is full")
+            && !panel.Render(tracker, null, null, 0, true, awards: full).CombatDetail!.Contains("Incomplete"),
+            "a full session ledger marks XP read as a lower bound");
         check(!panel.Render(tracker, null, null, 0, false, watch).Tiles.Single(t => t.Id == "mana").Detail.StartsWith("LOW")
             && panel.Render(tracker, null, null, 0, true).Tiles.Single(t => t.Id == "health").Detail == "Player bar fill",
             "expired readings never claim Low; no watch keeps the plain card");
@@ -513,6 +518,13 @@ internal static class HudTests
         var ended = watch.End();
         check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0, Xp: 114, HitsDealt: 0 } } && watch.Snapshots == 3,
             "End publishes the closed fight");
+        // A single read of an award that never confirmed: stopping ends it as unread, not zero, once.
+        var pending = AwardTests.Canvas(2, (300, 40))[..text.Length];
+        await watch.ObserveAsync(Frame(lower, pending, 20, 30 * S, gen));
+        var unread = awards.Unreadable;
+        var stopped = watch.End();
+        check(stopped.OfType<AwardRead>().SingleOrDefault() is { Value: null, Sequence: 0 } && awards.Unreadable == unread + 1
+            && awards.TotalXp == 114 && awards.End().Count == 0, "stopping ends an unconfirmed award once as unread");
     }
 
     // Replay of measured readings (derived values only) from four live recordings.

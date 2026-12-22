@@ -558,6 +558,12 @@ internal static class ShellTests
             live.HidePreview();
             Until(() => live.OcrRetirement.IsCompleted);
             Check(starts == 2 && monitor.Crop() == null && live.Overview.Mode != Provenance.Live, "combat hide retires one worker and clears cards");
+            var finished = live.LastCombatWatch;
+            Check(finished is { Totals: { Count: 1, Partial: 1, Xp: 114 }, Fights: [{ End: FightEnd.Stopped, Xp: 114 }], XpRead: 114, Awards: 1, AwardsComplete: true }
+                && live.Overview.CombatDetail == null,
+                $"stopping closes the watch once: open fight stopped and partial, awards kept, nothing republished ({finished})");
+            live.HidePreview();
+            Check(ReferenceEquals(finished, live.LastCombatWatch), "a second stop does not close the watch again");
 
             // Review finding 2: 750 ms inference, 500 ms frames, 2 s lifetime must still make progress.
             var slowDoc = new ProfileDocument("test/number-slow.json", """

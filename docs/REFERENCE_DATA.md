@@ -1,8 +1,8 @@
 # External reference data and live contextual intelligence
 
-Status: partial (P33). Offline curated packs and builder are present; managed runtime lookup/enrichment is planned. AnalyzerII's OCR measurements are the source of truth for observed activity. External reference data enriches that activity with item metadata, acquisition context and statistical estimates. It must not change observed counts, EXP, gold or measured rates.
+P33 is partially implemented. [Four curated packs](GAME_DATABASE.md) feed the offline database. The desktop reads the progression pack for labelled XP estimates based on a level entered by the player. Keep estimates separate from observed awards, gold and measured rates.
 
-Implementation checkpoint (2026-12-14): curated Hunter and starting-region packs, SQLite schema and offline builder/query tooling are committed; runtime tests, compatible managed reader and live enrichment remain pending. No provider adapter, OCR entity trigger, edition-safe cache, request path or contextual detail view is implemented. P32 sample rates and manual numeric OCR snapshots are not item identities or reference enrichment.
+As of December 22, 2026, general build-aware lookup, provider adapters, observed-entity triggers, runtime caching and contextual detail views remain open. The [Hunter rank validation finding](AUDIT_2026-12-22.md#7-malformed-hunter-ranks-can-change-trainer-recommendations) concerns imported trainer candidates. The progression reader handles a separate table.
 
 ## 1. Preferred provider and on-demand lookup scope
 

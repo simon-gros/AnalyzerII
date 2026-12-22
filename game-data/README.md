@@ -1,6 +1,6 @@
 # Game reference database
 
-As of 2026-12-21, four offline packs build with Python and SQLite. All five existing tests pass. Additional [validation cases](../docs/SOURCE_AUDIT.md#database-validation) remain open. The generated database is separate from character observations and the planned runtime cache. Desktop integration is pending. See [Game Database](../docs/GAME_DATABASE.md).
+As of December 22, 2026, all four packs build with Python and SQLite. Eight tests pass. Progression import checks exact integer values and distinct supporting sources. Four [malformed Hunter rank cases](../docs/AUDIT_2026-12-22.md#7-malformed-hunter-ranks-can-change-trainer-recommendations) still pass through the builder. The desktop reads progression JSON directly. General [database integration](../docs/GAME_DATABASE.md) remains open.
 
 - `packs/hunter-2026-12-12-v1.json`: normalized versioned Hunter data, 71 ability definitions, 277 rank/level records (31 companion definitions), 3 rank-specific factual mechanic records, 7 explicit uncertainty/conflict records. Partial, not a complete class catalog.
 - `schema.sql`: SQLite reference schema with sources, class/ability/rank definitions, typed entity and relation extension tables.
@@ -42,7 +42,9 @@ The [supplemental NPC pack](packs/zephras-combat-reference-2026-12-14-v1.json) a
 `packs/forever-progression-2026-12-21-v1.json`: XP required to advance from each character level 1-59 to the next (level 60 is the cap); 4,084,700 XP in total, the Classic Era curve. Character-independent reference values in the typed `level_experience` table with per-level corroboration. Three published tables agree on all 59 values: [WoW Forever Leveling XP table](https://wowforeverleveling.com/guides/wow-forever-xp-table) (primary; states game-file values cross-checked against Warcraft Tavern), [Get Forever Level experience](https://getforeverlevel.com/experience/) and [The Forever Guides XP calculator](https://theforeverguides.com/tools/levelling-xp/), all retrieved 2026-12-21. Blizzard has not published a Forever list, so the pack stays `reference_only_until_build_review` until one value is confirmed against the live XP bar tooltip. Kill and quest XP amounts are excluded; Forever retuned them.
 
 ```powershell
-python game-data/build_database.py --output game-data/reference-v3.sqlite --pack-id forever-progression-2026-12-21-v1 --xp-level 3
+python game-data/build_database.py --pack-id forever-progression-2026-12-21-v1 --xp-level 3
 ```
 
-The desktop app reads this pack read-only (`AnalyzerII.Core.Reference.LevelExperienceTable`, same validation) and shows a labelled reference estimate for a level the player enters. The value says what a level costs, not which level the character is: the runtime still needs an observed (or explicitly user-entered, labelled) current level before converting bar basis points to absolute XP.
+This example uses the default database built at the top of the guide. If you built a different file, specify its path with `--output`. The XP query requires an explicit progression pack and returns 1,400 reference XP for level 3.
+
+The desktop reads the shipped JSON through `LevelExperienceTable`. It estimates XP remaining and XP/hour for a manually entered level. The pack provides the requirement only. The level and character identity remain unverified.

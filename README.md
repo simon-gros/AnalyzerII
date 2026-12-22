@@ -13,7 +13,7 @@
 </div>
 
 > [!IMPORTANT]
-> AnalyzerII is a **Windows 11 prototype**. It can watch one calibrated bar or numeric field at a time. Live XP bar movement and estimated Time to Level have been observed in gameplay. Exact XP awards, gold and item rates are still in development.
+> AnalyzerII is a **Windows 11 prototype**. Overview runs one approved watch at a time. Choose a bar, a numeric field or the experimental combat HUD. XP bar movement and estimated Time to Level have been observed in gameplay. Combat XP coverage is incomplete.
 
 ## Meet AnalyzerII
 
@@ -117,20 +117,21 @@ The [Thendal Grove grinding profile](docs/COMBAT_PROFILES.md) links an enemy, lo
 
 ## Where the project stands
 
-As of **December 21, 2026**, the desktop starts maximized and idle. You can try the bundled replay immediately after building. Live monitoring requires an authorized window and a calibrated local profile.
+As of **December 22, 2026**, the desktop starts maximized and idle. You can try the bundled replay immediately after building. Live monitoring requires an authorized window and a calibrated local profile.
 
 | Area | Available today | What still needs work |
 | --- | --- | --- |
-| Overview | One continuous watch, coverage, frame age and recent XP rise evidence | Concurrent Health, Mana, Threat and Cooldown monitoring |
-| Leveling | XP bar fill, confirmed rises, percentage of a level per active hour and estimated Time to Level | Exact XP awards, absolute EXP/hour and measured earnings charts |
+| Overview | One active watch and recent Activity in the maximized desktop | Concurrent monitoring across workspaces, Threat and Cooldowns |
+| Leveling | [Bar pace, recent pace and estimated Time to Level](docs/EARNINGS_DASHBOARD.md#current-implementation). Enter a level for estimated XP remaining and XP/hour. | Reliable award-based EXP/hour, gold and item rates |
+| [Combat HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22) | Health, mana, target, damage, kills, attributed XP and a chart of settled fights | The reader ran live. The integrated panel needs a gameplay run. Target changes, gaps and late XP can distort totals. |
 | Numeric OCR | Manual snapshots and a persistent local worker tested with synthetic fields | Verification on a real numeric game field |
-| Windows alerts | Optional XP rise rule, mute, cooldown and a verified silent test in Windows history | End-to-end gameplay delivery and Do Not Disturb checks |
-| Replay and calibration | Offline Health, Threat and Cooldowns tools, calibration editor and demo export | Integrated live combat panels |
-| Reference data | Four offline packs and five passing database tests | Stronger validation, desktop lookup and build compatibility |
+| Windows alerts | XP rises and [low health or mana](docs/COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22), mute, cooldown and a silent test in Windows history | Verify gameplay delivery, recovery and Do Not Disturb |
+| Replay and calibration | Offline Health, Threat and Cooldowns tools, calibration editor with draft protection and demo export | Live Threat and Cooldown panels, interactive editor checks |
+| Reference data | Four offline packs, eight passing database tests and a desktop progression reader | Hunter rank validation, build compatibility and observed entity lookup |
 
 The live estimate uses confirmed changes in the XP bar after five active minutes. The game can award different amounts of XP at different levels. A percentage change alone cannot establish the exact award. The multi-series EXP, gold and drops chart still uses labeled sample data.
 
-[Evidence and limitations](docs/DEVELOPMENT_STATUS.md#current-checkpoint) · [Roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) · [Source audit](docs/SOURCE_AUDIT.md#review-findings) · [GUI review](docs/GUI_REVIEW.md)
+[Evidence and limitations](docs/DEVELOPMENT_STATUS.md#current-checkpoint) · [Roadmap](docs/MASTER_ROADMAP.md#immediate-queue--live-first) · [December 22 audit](docs/AUDIT_2026-12-22.md) · [Earlier audits](docs/SOURCE_AUDIT.md) · [GUI review](docs/GUI_REVIEW.md)
 
 ## Try the prototype
 
@@ -145,7 +146,13 @@ AnalyzerII currently targets **Windows 11 x64**. There is no finished consumer i
 dotnet run --project desktop/AnalyzerII.Desktop/AnalyzerII.Desktop.csproj -c Release
 ```
 
-Select **Start demo** in Overview to explore the synthetic health replay without running the game. The tracked detectors start disabled. For live use, [calibrate a local profile](docs/CALIBRATION.md#editor-wpf), then [connect an authorized window](docs/CAPTURE.md#overview-live-window-status-p0806). Choose **Review strip** for a [calibrated bar](docs/CAPTURE.md#continuous-bar-measurement) or **Review number** for [local OCR](docs/OCR.md#continuous-numeric-watch). Check the proposed region before selecting **Watch without preview**. Leaving Overview ends the watch. [Windows alerts](docs/CAPTURE.md#optional-windows-alerts) are optional and off by default.
+Select **Start demo** in Overview to explore the synthetic health replay without running the game. The tracked detectors start disabled. For live use, [calibrate a local profile](docs/CALIBRATION.md#editor-wpf), then [connect an authorized window](docs/CAPTURE.md#overview-live-window-status-p0806).
+
+- Choose **Review strip** for a [calibrated bar](docs/CAPTURE.md#continuous-bar-measurement). For XP, **Your level** enables a reference estimate. The level is entered manually.
+- Choose **Review number** for a [numeric field](docs/OCR.md#continuous-numeric-watch) using the local OCR service.
+- Choose **Review combat** for the [experimental HUD](docs/COMBAT_HUD.md#combat-in-overview-2026-12-22). It requires a matching local HUD profile, a 3840 × 2036 client, 100% game UI scale and the local Medium OCR service and models. Review both the unit frames and the floating-text region.
+
+Check the proposed regions before selecting **Watch without preview**. Leaving Overview ends the watch. Register [Windows alerts](docs/CAPTURE.md#optional-windows-alerts) in Settings for desktop notifications. Low health defaults to enabled at 30%. Low mana (20%) and XP rises are opt-in.
 
 To experiment with the reference database independently, install Python 3.11+ and follow the [database guide](game-data/README.md).
 

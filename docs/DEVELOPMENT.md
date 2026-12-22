@@ -66,7 +66,19 @@ The native build runs cargo to build the Rust analysis core (`rust/analyzer-ffi`
 
 Replay a fixture directory with `build\native\analyzer-replay.exe tests\fixtures\replay\basic`; regenerate synthetic replay fixtures with `dotnet run --project tools/FixtureGen -- tests/fixtures/replay/basic` (see [Offline replay](REPLAY.md)).
 
-The shell starts idle. [Live monitoring](CAPTURE.md#overview-live-window-status-p0806) supports one reviewed bar or [numeric field](OCR.md#continuous-numeric-watch) at a time. Bar measurement and bundled replay checks need no OCR models. Numeric monitoring requires the optional Medium service and local model files. The [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records verification limits.
+The shell starts idle. [Live monitoring](CAPTURE.md#overview-live-window-status-p0806) supports one approved watch at a time. **Review strip** and bundled replay need no OCR models. **Review number** and [**Review combat**](COMBAT_HUD.md#combat-in-overview-2026-12-22) require the [Medium service and local models](OCR.md#preview-service). Combat also requires an exact local HUD profile for a 3840 × 2036 client at 100% game UI scale. The [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) distinguishes probe results from integrated gameplay acceptance.
+
+## Release verification
+
+Run `.\scripts\check.ps1 -Configuration Release` from a clean Windows checkout. Native must produce the matching `analyzer_ffi.dll` before the managed smoke and desktop builds. A separate managed runner needs the same build or a transfer of those artifacts. The [current workflow](../.github/workflows/ci.yml) lacks that transfer. This is separate from the hosted CI waiver.
+
+Run the [reference tests](../game-data/README.md) separately with Python 3.11+ and SQLite JSON support. The Windows script does not invoke them.
+
+```powershell
+python -B -m unittest discover -s game-data -p test_database.py -v
+```
+
+Record both results alongside the applicable [release gates](ROADMAP_TASKS_RELEASE.md). Model-free checks do not establish OCR readiness or live acceptance.
 
 ## Fast development workflow
 

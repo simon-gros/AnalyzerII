@@ -621,3 +621,27 @@ The entries below were moved from [Development Status](DEVELOPMENT_STATUS.md) at
 **Verification.** Full `scripts/check.ps1` Release exited 0 (8/8; 171 shell, 75 Overview, 26 reference checks). Reference checks: 59 rows summing to 4,084,700, level 3 provenance, cap, 15 malformed-row probes matching the Python suite, conversion arithmetic and card labels. Shell: no table, out-of-range level, cap, 75% of level 3 leaves about 350 XP, unconfirmed drop keeps the level, confirmed restart clears it. A mutant that keeps the level after a restart fails. The WPF level box was built, not exercised interactively.
 
 **Next eligible work.** With game access: confirm one requirement against the XP tooltip (then the pack can be marked verified for the build), rollover and isolated low frames, floating kill XP, Health and Mana. Offline: rolling 60-second rate (P16.03) and an Activity entry for confirmed restarts.
+
+## December 22 implementation checks
+
+### A3 / P32.01–02 · Optional second XP field
+
+Release scripts/check.ps1 exited 0 (8/8; 15 award and 48 HUD checks). Synthetic fields verified cross-region identity, grant and resize rejection, and one 114 XP ledger gain attributed to the closing fight. The 226-row HUD replay still passes. No new capture; live acceptance blocked offline. Next: compare award recovery and damage coverage with an explicitly reviewed second region; [limits](COMBAT_HUD.md#optional-second-xp-field-offline-2026-12-22).
+
+### A3 / P17 · Combat dashboard
+
+[Review combat](COMBAT_HUD.md#combat-in-overview-2026-12-22) now connects Overview to the HUD and primary award field. Release scripts/check.ps1 exited 0 (8/8; 178 shell, 49 HUD, 15 award checks). Synthetic frames exercised approval, one shared worker, 114 XP confirmed once, expiry and hide. The 226-row replay passed. A local offscreen WPF probe resolved all eight HUD detectors and laid out 11 tiles at widths 760 and 1180. No gameplay or capture. Next: verify end-to-end live timing, target swaps, missed damage and XP attribution; the optional secondary field remains outside this UI.
+
+### A3 / P17.04–05 · Combat totals and fight comparison
+
+[Settled combat statistics](COMBAT_HUD.md#settled-combat-statistics) passed scripts/check.ps1 -Configuration Release (exit 0, 8/8; 57 HUD checks). K2 replay: 212 dealt, 16 taken, two kills; 70 synthetic fights retained all totals after history eviction. Offscreen WPF at 760 and 1180 verified the chart panel collapsed before settlement, visible afterward with the expected series. No live capture. Next: verify attribution and missed hits during gameplay; low-health alert qualification remains independent offline work.
+
+**2026-12-22 · P16.03 rolling recent pace.** Pure Rust `rolling_rate` (additive `analyzer_rolling_rate`, [ABI](ABI.md)) computes one trailing-window rate from covered spans and credited gains, with two labelled denominators: covered (active) time, and wall time since the window start with gaps included. `BarPaceTracker.Recent` keeps only a 15-minute working window of coverage and of the gains it appended to the ledger; totals stay in the ledger. Defaults: 60-second window and 10 seconds of covered time before a value, selectable up to 15 minutes. The window is clamped to the watch start or the last confirmed restart, so two levels never mix. A pending lower reading pauses it. An overflowed ledger, or coverage that aged out of the window, shows unavailable, never an old value. Overview appends a `Recent pace (60 s)` tile after the XP reference card (existing indices unchanged). Activity now records a confirmed bar restart (`XP bar restarted: a% to b% (level-up or reset)`) without counting it as a rise. The five-minute warm-up of the whole-watch Level pace is unchanged. The rolling rate remains bar-relative. The separate XP reference card can estimate XP/hour for a manually entered level.
+
+**Verification.** Full `scripts/check.ps1` Release exited 0 (8/8; 173 shell, 86 Overview, 26 reference checks). Rust: window edges, scope clamp, active vs elapsed denominators, warm-up on covered time, aged-out coverage, measured zero, unordered/overlapping/future input, saturation, ABI layout and null/size/version checks. Managed: 1% in 30 s, a 10-second gap (7200 vs 6000 bp/h), a gain leaving the window, the 15-minute window, pending drop, restart scoping, overflow, tile labels and the shell Activity restart entry. A mutant without the level scope fails three checks. Not run live; the 15-minute chart (P32.03) is not drawn yet.
+
+**Next eligible work.** With game access: confirm one requirement against the XP tooltip, rollover and isolated low frames (now visible in Activity), floating kill XP, Health and Mana, and watch Recent pace during real kills. Offline: P32.03 measured 15-minute recent-pace chart from the same tracker, then P16.04 session goals.
+
+### A3 · Low health and mana warnings (P09/P11 slice)
+
+[Low health and mana](COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22) passed scripts/check.ps1 -Configuration Release. Two-frame confirmation, inclusive threshold, 5-point reset gap, latch across unknown frames, stale restart and 10 s forget are covered by synthetic checks; a mutant clearing the latch on unknown frames fails five. Shell test: two 20% unit frames through the real HUD plan produce one low-health alert, a LOW card and an Activity entry. Settings: threshold row, validation and ui.json round trip. No live capture. Next: observe a real low-health dip in gameplay and confirm Windows delivery.

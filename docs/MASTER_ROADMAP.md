@@ -10,14 +10,14 @@ The complete feature scope is unchanged: all P00–P40 phases (P10 final release
 
 ## Immediate queue — live-first
 
-Start with the first unmet, eligible requirement. A1–A3 have partial implementations. Check [current evidence](DEVELOPMENT_STATUS.md#current-checkpoint) and the [December 21 review](SOURCE_AUDIT.md#review-findings) before starting work. Preserve the acceptance gates below. If a live check is blocked, work on the next independent item. The [GUI review](GUI_REVIEW.md) describes the integrated dashboard.
+Start with the first unmet, eligible requirement. A1–A4 have partial implementations. Check [current evidence](DEVELOPMENT_STATUS.md#current-checkpoint) and the [December 22 audit](AUDIT_2026-12-22.md) before starting work. Preserve the acceptance gates below. If a live check is blocked, work on the next independent item. The [GUI review](GUI_REVIEW.md) describes the integrated dashboard.
 
 | Slice | Reuse now | Next evidence or change |
 | --- | --- | --- |
-| A1 | Existing XP calibration, observed rises and health inventory | Confirm normal/rested switching and damage/recovery. Calibrate Mana and a real numeric field when available. Protect unsaved calibration edits. |
-| A2 | Identified WGC crops, reviewed watches, persistent numeric OCR, Overview Activity and XP alert sink | Exercise slow inference and actual gameplay-to-Windows notification delivery. Keep authority to monitor explicit across any navigation changes. |
-| A3 | Session ledger, confirmed bar movements, bar-relative pace and ETA | Guard against isolated drops, avoid repeated full reconciliation and distinguish equal awards from repeated frames. Establish exact XP from evidence before publishing absolute EXP/hour. |
-| A4 | Four offline packs, tested builder and grinding-profile inspector | Strengthen validation and add a managed read-only lookup. Display reference compatibility and distinguish observed from user-entered levels. |
+| A1 | XP calibration, draft protection, profile refresh and observed combat HUD transitions | Confirm normal/rested switching, calibrate a real numeric field and collect remaining representative scenarios. Exercise the draft prompts interactively. |
+| A2 | Reviewed WGC crops, ordered numeric OCR, combat review, Overview Activity, XP and resource alerts | Check slow OCR on a real field, interruptions and end-to-end Windows delivery. Ensure a rebound cannot trigger a false XP alert. |
+| A3 | Cached bar ledger, confirmed restarts, recent pace, time estimates, floating awards and fight summaries | Reconcile simultaneous and late awards in the session ledger. Protect fight identity, duration and critical counts during swaps, gaps and rapid fights. Measure live coverage before using awards for EXP/hour. |
+| A4 | Four offline packs, builder, grinding-profile inspector and managed progression reader | Validate Hunter ranks and corroboration. Verify build compatibility and connect a qualified observed entity to a sourced local result. |
 
 ### Delivery requirements
 

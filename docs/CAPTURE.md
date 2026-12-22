@@ -116,7 +116,7 @@ Stop any demo, expand Live window status (WGC), enter the current process ID of 
 
 The managed worker runs the adjacent analyzer-capture.exe monitor-v1 PID without a shell. Each ASCII p on stdin requests one status. Native selection rejects missing or ambiguous matches and pins HWND, PID and class. Revalidate before and after each WGC grab. The Windows capture indicator is retained. For status-only requests a 1 x 1 client region is read back. No pixels are sent to WPF in that mode. Neither mode writes images to disk or transmits window titles to WPF.
 
-Each status line is v1 frame WIDTH HEIGHT or v1 unchanged WIDTH HEIGHT, or v1 followed by missing, ambiguous, lost, minimized, hidden or unavailable (terminal). The worker waits 500 ms between samples, bounds each reply to six seconds and treats malformed replies as failure. Stop closes stdin; the worker allows 2.5 seconds for exit before terminating its own helper. Dispatcher callbacks from obsolete sessions are ignored. Replay, samples and export are disabled during monitoring.
+Each status line is v1 frame WIDTH HEIGHT or v1 unchanged WIDTH HEIGHT, or v1 followed by missing, ambiguous, lost, minimized, hidden or unavailable (terminal). The worker waits 500 ms by default or 200 ms after a combat crop request. It bounds each reply to six seconds and treats malformed replies as failure. Stop closes stdin; the worker allows 2.5 seconds for exit before terminating its own helper. Dispatcher callbacks from obsolete sessions are ignored. Replay, samples and export are disabled during monitoring.
 
 ### Opt-in live region (P08.06)
 
@@ -142,7 +142,7 @@ In Overview, select a calibrated live profile, connect the authorized window and
 
 For visible diagnostics instead, choose Show bar strip with all calibrated rows and anchors. Enter the enabled colorCoverage detector ID and application scale, then choose Watch bar once. The existing monitor supplies identified strips; the shell resolves calibration at start and runs at most one measurement at a time off the dispatcher. It drops busy or superseded frames. Duplicate frames cannot renew the capture-time staleAfterMs deadline. Expiry clears CurrentBar even in capture silence. Missing anchors, unclear endpoints or stale evidence display unknown, not zero.
 
-Hide, edit, change profile, choose Read number, navigate away or stop to cancel. Restart Watch bar after changing calibration on disk. A generic strip measures physical fill only. Dual-colour XP watches can also produce [confirmed rises](#xp-bar-activity), [bar-relative pace](EARNINGS_DASHBOARD.md#current-implementation) and [optional Windows alerts](#optional-windows-alerts). A reading alone cannot identify an award or a level change. To watch a number instead, follow [continuous numeric OCR](OCR.md#continuous-numeric-watch).
+Hide, edit, change profile, choose Read number, navigate away or stop to cancel. Restart Watch bar after changing calibration on disk. A generic strip measures physical fill only. Dual-colour XP watches can also produce [confirmed rises](#xp-bar-activity), [bar-relative pace](EARNINGS_DASHBOARD.md#current-implementation) and [optional Windows alerts](#optional-windows-alerts). A reading alone cannot identify an award or a level change. For another watch, see [continuous numeric OCR](OCR.md#continuous-numeric-watch) or [combat in Overview](COMBAT_HUD.md#combat-in-overview-2026-12-22).
 
 ### Pause and stop (P08.09)
 
@@ -158,6 +158,12 @@ During a watch the Live watch panel replaces the earnings chart. Missing or expi
 
 For dual-color XP watches, Overview Activity shows the eight latest confirmed bar rises, newest first. Live timestamps are minutes:seconds from the first analyzed frame. Expand an entry to inspect the XP mode and four positions with capture offsets from the first supporting observation and source frame numbers. No pixel history is needed. A rise requires two matching fresh positions, then two matching higher positions in the same mode. Unknown evidence, expired intervals and dropped analysis interrupt confirmation; repeated surfaces cannot confirm it. A drop, a mode change or one isolated high reading never establishes a rise. Rapid changes without stable pairs may be missed intentionally. Activity is historical even if current fill expires; stopping or pausing clears it. Positions are not XP awards, character totals or level changes.
 
+The pace tracker can reject a rebound that still appears in Activity and reaches the alert rule. The [December 22 audit](AUDIT_2026-12-22.md#4-a-rebound-can-generate-a-false-xp-notification) gives the six-frame example. See [pace and restart rules](EARNINGS_DASHBOARD.md#current-implementation) for the distinction between bar progress and awarded XP.
+
 ### Optional Windows alerts
 
-In Settings > Alert preferences, choose **Register Windows alerts** for the current Windows user. **Send silent test toast** sends a real test, independently of saved rules. Check Win+N. Preview is text only. Enable **XP bar rise**, select sound, priority and cooldown (15 seconds by default), then choose **Save alerts** before starting your watch. Only new confirmed rises qualify. Overview's **Mute Windows alerts** lasts until unchecked or app exit and keeps Activity running. Windows may suppress banners; check Activity for recorded rises. No game controls are invoked.
+In Settings > Alert preferences, choose **Register Windows alerts** for the current Windows user. **Send silent test toast** sends a real test, independently of saved rules. Check Win+N. Preview is text only.
+
+**XP bar rise** is opt-in. For the [combat watch](COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22), **Low health** defaults to enabled at 30% and **Low mana** defaults to disabled at 20%. Two distinct low readings confirm entry. A recovery five percentage points above the threshold resets the warning. Detection and Activity continue when Windows alerts are muted.
+
+Set sound, priority and cooldown (15 seconds by default), then choose **Save alerts** before starting your watch. **Mute Windows alerts** lasts until unchecked or app exit. Windows may suppress banners. Check Activity for recorded events. No game controls are invoked.

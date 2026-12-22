@@ -2,6 +2,12 @@
 
 Date: 2026-12-14. Source reviewed at [172e559](https://github.com/simon-gros/AnalyzerII/commit/172e5592249238ff01cbdde183de362c8f963b54). Scope: static inspection of WPF XAML, shell/navigation and presentation models, replay tool windows, shared theme/chart controls and existing tests. No actual rendered screenshots or Windows usability test. Owner direction: large information-rich dashboard, maximized by default; Health and Threat should be monitoring modules integrated into the dashboard, not distracting standalone pop-ups. Apply this direction to Cooldowns and future live modules too; optional explicitly opened offline diagnostic tools may remain during migration. The existing active queue and feature scope remain unchanged.
 
+## December 22 follow-up
+
+The [combat watch](COMBAT_HUD.md#combat-in-overview-2026-12-22) adds 11 Overview tiles, including Health and Mana, and a comparison of up to 12 settled fights. The integrated layout has offscreen checks. Activity combines settled fights with [resource warnings and recoveries](COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22). The recorded live sessions used a probe. The separate Combat grinding workspace and concurrent Threat and Cooldown monitoring remain planned.
+
+The XP watch adds [recent pace and reference estimates](EARNINGS_DASHBOARD.md#current-implementation). Calibration now protects unsaved drafts and refreshes the shell profile list. Verify the prompt interactively and check target swaps, gaps and rebound alerts against the [new audit](AUDIT_2026-12-22.md).
+
 ## December 21 follow-up
 
 The [reviewed desktop](../desktop/AnalyzerII.Desktop/MainWindow.xaml) now starts maximized, has 20 navigation entries including Combat, and displays one live watch with coverage and age. An XP watch adds Activity, level pace and estimated Time to Level. Settings supports registration, a silent Windows test and an opt-in XP rise rule. Health, Threat and Cooldowns still open offline tools.

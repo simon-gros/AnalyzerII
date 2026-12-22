@@ -1,6 +1,6 @@
 # Game Database — offline reference knowledge and live enrichment
 
-P33.07/P33.08 · 2026-12-21. The [offline tools](../game-data/README.md) build four packs covering Hunter abilities, the starting region, a supplemental combat NPC and level progression. Five tests pass. [Malformed-pack probes](SOURCE_AUDIT.md#database-validation) exposed validation gaps. Current-build compatibility, complete coverage and P33.09 managed integration remain open.
+P33.07–09 · December 22, 2026. The [offline tools](../game-data/README.md) build four packs covering Hunter abilities, the starting region, a supplemental combat NPC and level progression. Eight database tests pass. Progression import now validates integer values and corroborating sources. The [December 22 audit](AUDIT_2026-12-22.md#7-malformed-hunter-ranks-can-change-trainer-recommendations) reproduced four malformed Hunter rank imports. Review required levels, rank types and supporting sources before relying on imported candidates.
 
 ## Purpose
 
@@ -40,7 +40,9 @@ P33.09: integrate the offline reference reader into existing managed P33/P37/P35
 
 ## Progression reference
 
-The progression pack contains XP requirements from level 1 through 59, with per-level source records. Supply `--pack-id forever-progression-2026-12-21-v1` with `--xp-level`. Omitting the pack selects Hunter and can return null. An absent row cannot establish the player's level or cap. Verify compatibility against the running build and identify the level source before displaying any absolute estimate. The current [bar pace](EARNINGS_DASHBOARD.md) uses no level table.
+The progression pack contains XP requirements from levels 1 through 59, with per-level source records. The CLI requires `--pack-id forever-progression-2026-12-21-v1` with `--xp-level`. Omitting the pack or selecting one without progression data raises an error. An absent row cannot establish the player's level.
+
+The desktop [reads the shipped JSON](../desktop/AnalyzerII.Core/Reference/LevelExperienceTable.cs) without a generated database or network request. A manually entered level and a fresh XP bar enable a [reference estimate](EARNINGS_DASHBOARD.md#current-implementation). A confirmed restart clears the entry. The separate combat badge does not populate this field. Verify the requirement against the live XP tooltip before treating the table as build-compatible.
 
 ## Incremental integration priority
 

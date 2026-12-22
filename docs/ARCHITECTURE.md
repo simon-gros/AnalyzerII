@@ -75,7 +75,7 @@ P21 defines reusable C++ capture/replay, Rust analysis and .NET session/infrastr
 
 The managed shell owns optional ui.json v1 field alerts, keyed by AlertSettings category ID. Each entry requires enabled, sound and highPriority booleans and cooldownSeconds (integer 0-3600). Missing categories use defaults: 15 seconds, sound only for connection loss, high priority for connection loss and sign-in required, fishing milestones, XP bar rises and low mana off. Low health and low mana also take an optional whole `lowPercent` (1-95; defaults 30 and 20); other categories reject it. Invalid documents use the existing diagnostic/default path.
 
-WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. Only a newly confirmed live XP bar rise routes to Windows (P11); other categories remain preview-only. Activity records the event first. Per-watch deduplication and cooldown use the confirming frame identity and capture time, including failed attempts. One outstanding request, no retries or backlog. Mute or watch cancellation cancels pending submission; an already submitted toast cannot be recalled. No replay or sample delivery.
+WPF edits dispatcher-local drafts; Reset changes only the draft. Save validates every row before applying an immutable snapshot and atomically replacing the preferences file. A disk error leaves the change in memory and shows a warning. Preview illustrates a same-category repeat five seconds later using text only. Confirmed XP bar rises and new [low health or mana entries](COMBAT_HUD.md#low-health-and-mana-offline-2026-12-22) can route to Windows (P11). Other categories remain preview-only. Activity records the event first. Per-watch deduplication and cooldown use the confirming frame identity and capture time, including failed attempts. One outstanding request, no retries or backlog. Mute or watch cancellation cancels pending submission; an already submitted toast cannot be recalled. No replay or sample delivery.
 
 The unpackaged WPF sink uses Windows.UI.Notifications. Explicit registration adds DisplayName under HKCU\Software\Classes\AppUserModelId\AnalyzerII.Desktop. Startup, preview, test and rule evaluation never create this key. XP notifications contain only fixed copy and two percentages; no selectors or profile text. Submission is not proof of display or sound. The OS controls notification settings and Do Not Disturb. This slice does not implement click activation, custom icon or packaged registration.
 
@@ -95,23 +95,24 @@ JSON carries schemaVersion (1), provenance (synthetic-health-replay), complete (
 
 ## Live desktop integration
 
-The [December 21 checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records the evidence for each path.
+The [current checkpoint](DEVELOPMENT_STATUS.md#current-checkpoint) records the evidence for each path.
 
 | Component | Current responsibility |
 | --- | --- |
 | [WindowMonitor](../desktop/AnalyzerII.Desktop/WindowMonitor.cs) and [LiveCrop](../desktop/AnalyzerII.Core/Shell/LiveCrop.cs) | Pin the selected window, bound crop requests and preserve the helper generation, frame ID and original QPC timestamp. A reviewed analysis-only rectangle never becomes an image preview. |
 | [LiveBar](../desktop/AnalyzerII.Core/Shell/LiveBar.cs) and [Rust bar plan](../rust/analyzer-core/src/profile/bar.rs) | Compile one exact-layout plan, validate anchors and measure geometric fill. For dual-colour XP, [Rust](../rust/analyzer-core/src/progression.rs) requires two stable samples at each position in one mode to confirm a rise. |
 | [LiveNumber](../desktop/AnalyzerII.Core/Shell/LiveNumber.cs) and [NumericPreview](../desktop/AnalyzerII.Core/Ocr/NumericPreview.cs) | Use one persistent local service per numeric watch, one pending field and capture-time expiry. The [manual snapshot](OCR.md#live-numeric-snapshot-p0806) remains separate. |
-| [ObservedLedger](../desktop/AnalyzerII.Core/Ledger/ObservedLedger.cs) and [Rust reconciliation](../rust/analyzer-core/src/ledger.rs) | The shell holds up to 65,536 entries in memory, scoped by watch source. The only current signal is XP bar basis points. A baseline restarts the running total. Gaps preserve totals. Overflow suppresses pace. |
+| [ObservedLedger](../desktop/AnalyzerII.Core/Ledger/ObservedLedger.cs) and [Rust reconciliation](../rust/analyzer-core/src/ledger.rs) | Cache summaries by signal, source and append count. The shell ledger holds up to 65,536 entries. XP bar basis points and floating XP amounts have distinct signal IDs and units. A baseline restarts the scoped total. Gaps preserve totals. Overflow suppresses bar pace. |
+| [Combat dashboard](../desktop/AnalyzerII.Core/Shell/CombatDashboard.cs), [HUD watch](../desktop/AnalyzerII.Core/Shell/LiveHud.cs) and [fight tracker](../desktop/AnalyzerII.Core/Shell/Combat.cs) | Rotate unit and primary floating-text crops through one local OCR service. Project unit readings, pending and settled fights, cumulative watch totals and damage history into Overview. |
 | [Overview](../desktop/AnalyzerII.Core/Shell/Overview.cs) and [LiveAlerts](../desktop/AnalyzerII.Core/Shell/LiveAlerts.cs) | Display one active watch, freshness, coverage and recent evidence. The XP watch adds pace and ETA. A confirmed rise reaches Activity before optional Windows submission. |
 
 Switching sections, closing the live panel, pausing or editing the grant clears the watch. Pause retains status checks. Resume needs fresh approval. Stop waits for capture retirement. See [Capture](CAPTURE.md#pause-and-stop-p0809) and [continuous numeric OCR](OCR.md#continuous-numeric-watch).
 
-The ledger lives for the shell lifetime and assigns a new source to each XP watch. The rate uses that source only. Exact XP, gold and named items, the measured multi-series chart, general live event routing, P19 persistence and P34 recovery remain open. The [source review](SOURCE_AUDIT.md#review-findings) details reset, throughput and lifecycle risks.
+The dispatcher owns the shell ledger for the lifetime of the shell. Each XP bar watch gets its own source. The combat worker currently creates a separate ledger for [floating awards](../desktop/AnalyzerII.Core/Shell/LiveAward.cs) and delivers readable amounts directly to the fight tracker. This can leave session and fight totals inconsistent. The [December 22 audit](AUDIT_2026-12-22.md#high-priority) describes the required reconciliation and thread ownership. Gold, named items, the measured earnings chart, general live routing, P19 persistence and P34 recovery remain open.
 
 ## Offline Game Database
 
-Four curated packs feed an offline SQLite projection. The progression table stores reference XP requirements for levels 1–59. The planned P33.09 managed reader must check pack scope and compatibility before any reference-assisted forecast. Keep P19 observations, P33 cache and P35 learned evidence separate. See [Game Database](GAME_DATABASE.md).
+Four curated packs feed an offline SQLite projection. The desktop [progression reader](../desktop/AnalyzerII.Core/Reference/LevelExperienceTable.cs) reads the shipped JSON directly. An entered level and bar fill provide a reference estimate, with build compatibility shown separately. General build-aware lookup and matching to observed entities remain open. Keep P19 observations, P33 cache and P35 learned evidence separate. See [Game Database](GAME_DATABASE.md).
 
 ## Implementation economy
 
@@ -119,11 +120,11 @@ One logical owner for each state: native capture owns frames, Rust owns qualifie
 
 ## Prototype-to-live implementation audit
 
-Consult the [current source review](SOURCE_AUDIT.md#review-findings) before the historical SA01–SA10 findings. Extend the existing contracts, watch lifecycle and ledger for new observations. Keep replay processing outside the live loop.
+Consult the [current source review](AUDIT_2026-12-22.md) before the historical SA01–SA10 findings. Extend the existing contracts, watch lifecycle and ledger for new observations. Keep replay processing outside the live loop.
 
 ## Integrated monitoring workspace
 
-The desktop starts maximized. The [GUI review](GUI_REVIEW.md) describes the planned embedded Health, Threat and Cooldown panels. These tools currently use separate offline replay windows. Session-wide monitoring across navigation will require explicit authorization and a visible stop control.
+The desktop starts maximized. [Combat in Overview](COMBAT_HUD.md#combat-in-overview-2026-12-22) includes live health and mana percentages. The dedicated Health, Threat and Cooldown tools still use offline replay windows. The [GUI review](GUI_REVIEW.md) describes the remaining integration. Monitoring across navigation requires explicit authorization and a visible stop control.
 
 ## Combat profiles
 

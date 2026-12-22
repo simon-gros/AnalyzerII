@@ -33,8 +33,8 @@ Discovery covered every recorded frame. Two sessions from 2026-12-14 at one fram
 `CombatTracker` turns readings into events:
 
 - **Fight start**: the first red player ring. Combat already on at the first reading is marked *joined in progress*.
-- **Fight end**: the first gold ring. Unknown frames never end a fight; no combat reading for 10 s ends it as *evidence lost*; stopping the watch ends it as *stopped*.
-- **Kill**: the target seen alive (health above zero, no Dead text), then Dead, within the fight or just after the ring turns gold. One kill per transition.
+- **Fight end** — The first gold ring closes a fight. The tracker marks evidence lost when an unknown ring reading arrives more than 10 seconds after the last combat reading. A readable return after a long gap can currently merge fights or include unobserved time. The tracker supports a stopped outcome. Ending the Overview watch clears the display.
+- **Kill** — An alive target followed by Dead during combat or settlement counts once per transition. A target change can break that inference. See [attribution limits](#attribution-limits).
 - **Damage**: floating numbers first seen during the fight or within 2.5 s after it (kill shots are still rising when the ring turns gold). Dealt and taken totals cover only numbers that were read; unread ones are counted separately, so totals are a lower bound.
 - **Target**: name and level are read by OCR when a target appears or changes reaction, and at fight start.
 - **Level**: read at start, after every fight or kill, and every 30 s; a change needs two equal readings.
@@ -56,7 +56,9 @@ A probe drove `HudWatch` against the running game with the monitor at a 200 ms p
 
 ## Live operation
 
-`HudWatch` alternates two analysis crops: unit frames and the floating-text area (the same crop as the award watch), with floating text getting two polls of three during fights. The desktop monitor's poll interval is configurable (`WindowMonitor.Interval`); at 200 ms each crop is read 1.5-3 times per second. Floating numbers are searched and read only during a fight and its grace period, at most 6 OCR reads per frame; level and name reads happen only when they may have changed. Measured offline on this machine: the HUD plan takes about 12 us per frame, the number search about 4 ms for a 1920x1000 crop in two colours, and an OCR read 8-60 ms (Medium, DirectML).
+`HudWatch` alternates unit frames and floating text. Two of every three polls during combat request floating text. At a 200 ms poll delay, processing time also affects the achieved rate. Damage detection runs around fights. The [damage reader](../desktop/AnalyzerII.Core/Shell/LiveHud.cs) allows six OCR calls **per colour**. White and yellow together can request up to 12 damage reads on a primary floating-text frame, plus separate XP reads. Portrait damage, names and levels use unit frames.
+
+Offline measurements on the development machine were about 12 µs for the HUD plan, 4 ms for a two-colour search of a 1920 × 1000 crop and 8–60 ms per Medium OCR read using DirectML.
 
 ## Combat in Overview (2026-12-22)
 
@@ -64,7 +66,7 @@ Select the local HUD profile, connect the authorized client in Live window statu
 
 One local OCR service handles the HUD and awards serially. Combat crop requests use a 200 ms poll delay, not a guaranteed frame rate. While processing, the shell requests status only. Duplicate frames cannot renew unit readings; the shortest enabled HUD detector lifetime governs expiry. Target name and level are last OCR observations, not proof of identity if targets swap without a visible state change. The level card is the last confirmed player badge, not a reference-pack lookup.
 
-The cards show unit state and one fight (current, settling or last). Missing hits and awards are not zero. DPS uses read damage and observed duration; kills are detected transitions. Activity shows the eight latest settled fights in this watch, newest first. No recording, notification or persistent history is enabled. Offline checks cover the shell, native plan and offscreen layout; the installed dashboard still needs a gameplay run.
+The cards show unit state and one fight (current, settling or last). Missing hits and awards are not zero. DPS uses read damage and observed duration; kills are detected transitions. Activity combines settled fights with low-resource and recovery entries, keeping the eight most recent by capture time. Low health and mana can trigger configured Windows alerts. The panel does not record images or persist history. Offline checks cover the shell, native plan and offscreen layout; the installed dashboard still needs a gameplay run.
 
 ## Replay evaluation
 
@@ -97,7 +99,7 @@ OCR and diagnostic boxes stay crop-relative. The shared tracker compares client 
 
 The watch accumulates observed damage dealt and taken, hits, criticals, unread hits, kills, attributed XP and observed fight duration once per settled fight. An open or settling fight stays on the individual cards until late evidence has been folded in. Joined or interrupted fights contribute only their observed portions and count once as partial. No damage or XP read means a dash, not a measured zero. These are watch totals, not a complete log or character history.
 
-The tracker keeps the latest 64 summaries, Activity shows eight, and the chart compares the latest 12 in watch order. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
+The tracker keeps the latest 64 summaries. The chart compares the latest 12 in watch order, independently of the eight shared Activity rows. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
 
 ## Low health and mana (offline, 2026-12-22)
 
@@ -106,6 +108,16 @@ The combat watch checks the player health and mana bar fills on every new unit f
 Thresholds live with the alert categories in Settings: **Low health** (on, 30%) and **Low mana** (opt in, 20%), whole percent 1-95, saved as `lowPercent` in ui.json. Detection always runs: the Health or Mana card shows `LOW` while fresh, and Activity interleaves low and recovered entries with settled fights. Windows delivery happens on entry only, when the category is enabled, alerts are not muted, the per-resource cooldown (by capture time) has passed, no other alert is in flight and the reading is still fresh. Percentages are bar fills, never points.
 
 Offline only: synthetic monitor rules, dashboard rendering and a shell run through the real HUD plan with a 20% bar (one alert, card and Activity updated, fight XP unchanged). Not yet observed in gameplay; check regeneration ticks and the bar's empty colour against the calibrated range before trusting a 0%.
+
+## Attribution limits
+
+The [December 22 audit](AUDIT_2026-12-22.md) identifies cases that can change totals even when OCR reads the text correctly.
+
+- A target change during settlement can replace the prior target or carry alive evidence to a different target. Post-fight recovery can change the stored ending health and mana.
+- A readable return after a gap can extend the duration used for DPS. Only one fight can await settlement. Closing the next fight can shorten the previous eight-second XP window.
+- Two hits of the same colour first seen together can share critical-hit metadata. Simultaneous XP awards or reversed confirmation order can produce different fight and ledger totals.
+
+The two [live probes](#live-sessions-2026-12-22) attributed XP in one of four fights. On the next authorized run, record visible awards, readable amounts, confirmations, ledger gains and fight assignments separately. Preserve unknown amounts and report unattributed awards separately.
 
 ## Known limits
 

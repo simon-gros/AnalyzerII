@@ -2,11 +2,18 @@
 
 ## Current implementation
 
-As of 2026-12-21, Overview shows a live **Level pace** and **Time to level** for dual-colour XP watches. The rate measures the percentage of the current level covered per active hour. The numerator is the sum of confirmed geometric rises since the last baseline. The denominator is eligible time in that watch. Five accumulated active minutes are required. At 60% fill and 10 percentage points per active hour, the estimate is four active hours.
+Overview distinguishes bar movement, reference estimates and observed awards. Each watch has its own measurement scope.
 
-A gap or mode switch interrupts rise confirmation and contributes no time across the boundary. Earlier active time and confirmed gains remain. Any lower fresh reading resets the baseline, including a drop across a gap. [Review findings](SOURCE_AUDIT.md#review-findings) explain the risk of a spurious drop. A missing current position suppresses ETA. Ledger overflow suppresses pace. The latest eight Activity rows are a display limit only.
+| Display | Inputs and timing | Interpretation |
+| --- | --- | --- |
+| Level pace and Time to Level | Confirmed XP bar gains and five accumulated active minutes since the last baseline | Percentage points of the current level per active hour and active time remaining. At 60% fill and 10 percentage points per hour, four active hours remain. A missing position hides the estimate. |
+| Recent pace (60 s) | At least ten covered seconds in the trailing minute, limited to this watch and level | Shows the rate per covered hour and the rate per elapsed hour including gaps. The tracker supports windows up to 15 minutes. The measured 15-minute chart remains open. |
+| XP to level | Fresh bar fill, a level entered by the player and the [progression table](GAME_DATABASE.md#progression-reference) | Estimates remaining XP and, when pace is available, XP/hour. At level 3, 75% of a 1,400 XP requirement leaves about 350 XP. Current-build compatibility is unverified. |
+| Combat XP | Confirmed floating text attributed to a fight by the [combat watch](COMBAT_HUD.md#settled-combat-statistics) | Partial observed awards only. Missing XP is unknown. The earnings chart still uses sample data. |
 
-The [offline progression table](GAME_DATABASE.md#progression-reference) is independent of the live calculation. Exact XP awards, rolling EXP/hour, gold, individual drops, historical persistence and the measured multi-series chart remain planned. The sample chart is synthetic. The P16/P17/P19/P32 requirements below describe the target workflow.
+A gap or mode change interrupts rise confirmation. Time across that boundary is excluded. A lower reading suspends pace. Three consecutive non-decreasing readings below the trusted position confirm a restart, including after a gap. A further decline starts the check again. A return to the trusted position cancels the pending drop. Only progress above the credited high counts toward pace. A confirmed restart clears the entered level and adds an Activity entry. Ledger overflow suppresses pace.
+
+The [December 22 audit](AUDIT_2026-12-22.md#high-priority) describes a rebound that can still produce an Activity row and alert without a credited gain. Award reconciliation and live coverage remain open. Keep reference estimates separate from measured EXP/hour. Gold, named drops, persistent history and a measured multi-series chart remain planned.
 
 ## Data acquisition
 

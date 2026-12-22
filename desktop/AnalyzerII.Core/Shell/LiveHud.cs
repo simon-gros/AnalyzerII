@@ -262,10 +262,10 @@ internal sealed class NumberTracks(NumberCalibration calibration)
 }
 
 /// <summary>
-/// Live combat HUD: alternates two analysis crops (unit frames, floating-text area), reads the unit
-/// frames natively every frame, levels and the target name by OCR when they may have changed,
-/// damage numbers by OCR only around fights, and feeds a <see cref="CombatTracker"/>. An optional
-/// <see cref="AwardWatch"/> on the same floating-text crop attributes XP awards to fights.
+/// Live combat HUD: rotates analysis crops (unit frames and the floating-text areas), reads the unit
+/// frames natively, levels and the target name by OCR when they may have changed, damage numbers by
+/// OCR only around fights, and feeds a <see cref="CombatTracker"/>. The primary area reads hits and XP;
+/// an optional second award field reads XP only, never action-bar numbers as damage.
 /// Not thread-safe: call ObserveAsync sequentially.
 /// </summary>
 public sealed class HudWatch : IAsyncDisposable
@@ -294,7 +294,8 @@ public sealed class HudWatch : IAsyncDisposable
 
     public CombatTracker Tracker { get; }
     public LiveCrop UnitCrop => reader.Crop;
-    public LiveCrop TextCrop { get; }
+    public IReadOnlyList<LiveCrop> TextCrops { get; }
+    public LiveCrop TextCrop => TextCrops[0];
     public long Snapshots { get; private set; }
     public long TextFrames { get; private set; }
     public long DigitReads { get; private set; }
@@ -307,10 +308,11 @@ public sealed class HudWatch : IAsyncDisposable
     {
         (this.reader, this.calibration, this.openOcr, this.award) = (reader, calibration, openOcr, award);
         Tracker = tracker ?? new();
-        TextCrop = award?.Crop ?? LiveCrop.AnalysisField(calibration.DealtArea, reader.Crop.ClientWidth, reader.Crop.ClientHeight)
-            ?? throw new ArgumentException("The floating-text area is outside the client.", nameof(calibration));
-        if (award != null && award.Crop.Region != calibration.DealtArea)
-            throw new ArgumentException("The award watch must use the floating-text area.", nameof(award));
+        TextCrops = award?.Crops ?? Array.AsReadOnly(new[] { LiveCrop.AnalysisField(calibration.DealtArea,
+            reader.Crop.ClientWidth, reader.Crop.ClientHeight) ?? throw new ArgumentException("Invalid damage field.", nameof(calibration)) });
+        if (TextCrop.Region != calibration.DealtArea || TextCrop.ClientWidth != reader.Crop.ClientWidth
+            || TextCrop.ClientHeight != reader.Crop.ClientHeight)
+            throw new ArgumentException("The first award field must match the client's damage field.", nameof(award));
         dealt = [.. calibration.Dealt.Select(c => new NumberTracks(c))];
         taken = new(calibration.Taken);
     }
@@ -321,13 +323,18 @@ public sealed class HudWatch : IAsyncDisposable
     public LiveCrop NextCrop()
     {
         var turn = polls++;
-        return NearFight(lastUnitNs) ? (turn % 3 == 0 ? reader.Crop : TextCrop) : (turn % 2 == 0 ? reader.Crop : TextCrop);
+        if (NearFight(lastUnitNs))
+            return turn % 3 == 0 ? reader.Crop : TextCrops[(int)((turn % 3 - 1) % TextCrops.Count)];
+        return turn % 2 == 0 ? reader.Crop : TextCrops[(int)(turn / 2 % TextCrops.Count)];
     }
 
     public async Task<IReadOnlyList<CombatEvent>> ObserveAsync(WindowStatus image, CancellationToken cancel = default)
     {
         var events = new List<CombatEvent>();
-        if (image is not { Identity: { } id }) return events;
+        if (image is not { Receiving: true, Identity: { } id, Crop: { } field, Pixels: { } data }
+            || (field != reader.Crop && !TextCrops.Contains(field)) || id.Generation == Guid.Empty || id.FrameId == 0
+            || image.CaptureNs == 0 || image.Width != field.ClientWidth || image.Height != field.ClientHeight
+            || data.Length != field.Region.Width * field.Region.Height * 4) return events;
         if (generation != id.Generation)
         {
             // A new capture helper: floating numbers from the old one cannot continue.
@@ -336,7 +343,7 @@ public sealed class HudWatch : IAsyncDisposable
             lastCentreFrame = 0;
         }
         if (image.Crop == reader.Crop) await UnitAsync(image, events, cancel);
-        else if (image.Crop == TextCrop) await FloatingAsync(image, events, cancel);
+        else await FloatingAsync(image, field, events, cancel);
         return events;
     }
 
@@ -377,15 +384,16 @@ public sealed class HudWatch : IAsyncDisposable
         else Hits(taken, [], s.FrameId, s.CaptureNs, events);
     }
 
-    private async Task FloatingAsync(WindowStatus image, List<CombatEvent> events, CancellationToken cancel)
+    private async Task FloatingAsync(WindowStatus image, LiveCrop crop, List<CombatEvent> events, CancellationToken cancel)
     {
         if (image is not { Receiving: true, Identity: { } id, Pixels: { } pixels } || id.FrameId <= lastCentreFrame
-            || pixels.Length != TextCrop.Region.Width * TextCrop.Region.Height * 4) return;
+            || pixels.Length != crop.Region.Width * crop.Region.Height * 4) return;
         lastCentreFrame = id.FrameId;
         TextFrames++;
         if (award != null)
             foreach (var xp in await award.ObserveAsync(image, cancel))
                 if (xp.Value is { } v) events.AddRange(Tracker.ObserveXp(xp.FirstNs, v));
+        if (crop != TextCrop) return; // Secondary field is for awards only.
         var frame = new FramePixels(id.FrameId, image.CaptureNs, TextCrop.Region.Width, TextCrop.Region.Height, pixels);
         var whole = new PreviewRegion(0, 0, TextCrop.Region.Width, TextCrop.Region.Height);
         var active = NearFight(image.CaptureNs);

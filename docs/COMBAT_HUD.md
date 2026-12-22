@@ -81,6 +81,12 @@ Its rows (derived values only) are the regression fixture `tests/fixtures/hud/li
 
 Every player level, target level and target name in the recordings was read correctly; the overlay panel and the resized frame read unknown.
 
+## Optional second XP field (offline, 2026-12-22)
+
+Pass two explicitly approved LiveCrop.AnalysisField instances to AwardWatch, primary damage field first, then supply that watch to HudWatch. The second field is XP-only: action-bar digits there cannot become hits. No extra region is enabled by default. In combat each three polls cover units, primary and secondary once; this halves primary damage sampling versus the single-field schedule. Outside combat units alternate with successive fields.
+
+OCR and diagnostic boxes stay crop-relative. The shared tracker compares client positions; synthetic tests confirm one moving award across both fields and late confirmation into a closing fight. The camera hand-off heuristic can still conflate distinct awards close in time. Compare per-kill XP and missed hits in a separately authorized live session before adopting a second field.
+
 ## Known limits
 
 - One white hit drawn behind the nameplate was not seen (glyphs split by the occluder). Hits fading below the white or yellow tolerance before their first read, and numbers OCR could not read, are missing from totals; they appear as unread hits when seen at all.

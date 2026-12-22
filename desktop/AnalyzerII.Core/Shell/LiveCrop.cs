@@ -23,7 +23,7 @@ public sealed class LiveCrop
         PreviewRegion.Parse(x, y, w, h, width, height) is { Width: <= 4096, Height: <= 32 } region
             ? new(region, width, height) { IsBarStrip = true } : null;
 
-    internal static LiveCrop? AnalysisField(PreviewRegion region, int width, int height) =>
+    public static LiveCrop? AnalysisField(PreviewRegion region, int width, int height) =>
         region is { Width: > 0 and <= 1920, Height: > 0 and <= 1080, X: >= 0, Y: >= 0 }
         && width is > 0 and <= 16384 && height is > 0 and <= 16384
         && region.X <= width - region.Width && region.Y <= height - region.Height

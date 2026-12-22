@@ -209,10 +209,13 @@ internal static class HudTests
             return OcrPreviewClient.StartAsync(exe, Path.GetTempPath(), stop, ["--fake-ocr", "award"]);
         }
         var calibration = new HudCalibration(new(0, 0, W, 140), HudCalibration.Measured4K.Dealt, HudCalibration.Measured4K.Taken);
-        await using var watch = new HudWatch(reader, calibration, Open);
+        var primary = LiveCrop.AnalysisField(calibration.DealtArea, W, H)!;
+        var lower = LiveCrop.AnalysisField(new(0, 140, W, 140), W, H)!;
+        await using var awards = new AwardWatch([primary, lower], new(0x800070, 24, 56), new(), Open);
+        await using var watch = new HudWatch(reader, calibration, Open, award: awards);
         check(watch.NextCrop() == watch.UnitCrop && watch.NextCrop() == watch.TextCrop && watch.NextCrop() == watch.UnitCrop,
             "outside fights crops alternate between unit frames and floating text");
-        watch.NextCrop();
+        check(watch.NextCrop() == lower, "the second idle text poll uses the approved XP field");
         var gen = Guid.NewGuid();
         var unit = new Client().Player(false, 100, 100).Cut(reader.Crop.Region);
         var ev = await watch.ObserveAsync(Frame(watch.UnitCrop, unit, 1, S, gen));
@@ -224,11 +227,18 @@ internal static class HudTests
         ev = await watch.ObserveAsync(Frame(watch.UnitCrop, fight, 3, 2 * S, gen));
         check(ev.OfType<FightStarted>().SingleOrDefault() is { Target: { Name: not null, Level: 50, Reaction: TargetReaction.Hostile } },
             $"a fight start reads the target name and level ({string.Join(", ", ev)})");
-        var schedule = Enumerable.Range(0, 6).Select(_ => watch.NextCrop() == watch.TextCrop ? 'T' : 'U').ToArray();
-        check(schedule.Count(c => c == 'T') == 4, $"during a fight floating text gets two polls of three ({string.Concat(schedule)})");
-        ev = await watch.ObserveAsync(Frame(watch.UnitCrop, new Client().Player(false, 90, 80).Cut(reader.Crop.Region), 4, 3 * S, gen));
+        var schedule = Enumerable.Range(0, 6).Select(_ => watch.NextCrop()).ToArray();
+        check(schedule.Count(c => c == primary) == 2 && schedule.Count(c => c == lower) == 2
+            && schedule.Count(c => c == reader.Crop) == 2, "fight polls cover both fields and units twice per six polls");
+        var xp = AwardTests.Canvas(2, (100, 40))[..text.Length];
+        await watch.ObserveAsync(Frame(lower, xp, 4, 2 * S + S / 2, gen));
+        check(watch.TextFrames == 2, "secondary XP field reaches the watch");
+        ev = await watch.ObserveAsync(Frame(watch.UnitCrop, new Client().Player(false, 90, 80).Cut(reader.Crop.Region), 5, 3 * S, gen));
+        ev = await watch.ObserveAsync(Frame(lower, xp, 6, 3 * S + S / 2, gen));
+        check(ev is [XpAwarded { InFight: true }] && awards.TotalXp == 114,
+            "secondary XP confirmed after combat reaches the ledger and closing fight");
         var ended = watch.End();
-        check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0 } } && watch.Snapshots == 3,
+        check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0, Xp: 114, HitsDealt: 0 } } && watch.Snapshots == 3,
             "End publishes the closed fight");
     }
 

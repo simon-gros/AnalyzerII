@@ -33,15 +33,20 @@ internal readonly record struct AwardSighting(TextBox Line, uint Value, uint Has
 internal readonly record struct AwardEvent(ulong FirstFrame, ulong FirstNs, uint Value, uint Readable);
 
 /// <summary>
-/// P32.01/.02 floating XP awards from one identified analysis crop. Lines and identity across frames
+/// P32.01/.02 floating XP awards from one or more identified analysis crops of one client. Tracks
+/// use client coordinates, so a text that drifts from one crop into another stays one award. Lines and identity across frames
 /// are pure Rust (analyzer_award_*); digits are read by the persistent local OCR worker; each
 /// readable award is one ledger gain in exact XP under this watch's source, identified by the frame
 /// where it first appeared. Not thread-safe: call ObserveAsync sequentially.
 /// </summary>
-public sealed class AwardWatch(LiveCrop crop, AwardCalibration calibration, ObservedLedger ledger,
+public sealed class AwardWatch(IReadOnlyList<LiveCrop> crops, AwardCalibration calibration, ObservedLedger ledger,
     Func<CancellationToken, Task<OcrPreviewClient>> openOcr, ulong maxLifeNs = AwardWatch.DefaultMaxLifeNs,
     uint confirmReads = 2) : IAsyncDisposable
 {
+    public AwardWatch(LiveCrop crop, AwardCalibration calibration, ObservedLedger ledger,
+        Func<CancellationToken, Task<OcrPreviewClient>> openOcr, ulong maxLifeNs = DefaultMaxLifeNs, uint confirmReads = 2)
+        : this([crop], calibration, ledger, openOcr, maxLifeNs, confirmReads) { }
+
     /// Measured life of `XP: n` is about 4 s at 2 Hz; 5 s keeps an occluded text one award.
     public const ulong DefaultMaxLifeNs = 5_000_000_000UL;
     private const int MaxTracks = 8, MaxLines = 16;
@@ -50,7 +55,18 @@ public sealed class AwardWatch(LiveCrop crop, AwardCalibration calibration, Obse
     private Guid? generation;
     private ulong lastFrame;
     private OcrPreviewClient? ocr;
-    public LiveCrop Crop => crop;
+    public LiveCrop Crop => Crops[0];
+    public IReadOnlyList<LiveCrop> Crops { get; } = Snapshot(crops);
+
+    private static IReadOnlyList<LiveCrop> Snapshot(IReadOnlyList<LiveCrop> crops)
+    {
+        if (crops.Count is < 1 or > 2) throw new ArgumentException("Expected one or two award regions.", nameof(crops));
+        var copy = crops.ToArray();
+        if (copy.Length == 2 && (copy[0].Region == copy[1].Region || copy.Any(c => !c.AnalysisOnly || c.IsBarStrip
+            || c.ClientWidth != copy[0].ClientWidth || c.ClientHeight != copy[0].ClientHeight)))
+            throw new ArgumentException("Use distinct analysis fields from one client.", nameof(crops));
+        return Array.AsReadOnly(copy);
+    }
     public ulong Source => source;
     public long Readable { get; private set; }
     public long Unreadable { get; private set; }
@@ -79,7 +95,8 @@ public sealed class AwardWatch(LiveCrop crop, AwardCalibration calibration, Obse
     /// </summary>
     public async Task<IReadOnlyList<AwardSeen>> ObserveAsync(WindowStatus image, CancellationToken cancel = default)
     {
-        if (image is not { Receiving: true, Identity: { } id, Pixels: { } pixels } || image.Crop != crop
+        if (image is not { Receiving: true, Identity: { } id, Pixels: { } pixels, Crop: { } crop } || !Crops.Contains(crop)
+            || image.Width != crop.ClientWidth || image.Height != crop.ClientHeight || id.FrameId == 0
             || id.Generation == Guid.Empty || image.CaptureNs == 0
             || pixels.Length != crop.Region.Width * crop.Region.Height * 4) return [];
         var done = new List<AwardSeen>();
@@ -120,6 +137,9 @@ public sealed class AwardWatch(LiveCrop crop, AwardCalibration calibration, Obse
             sightings[i] = new(line.Line, value ?? 0, value == null ? 0u : 1u);
         }
         LastSightings = [.. sightings.Select((s, i) => new AwardSighted((int)s.Line.X, (int)s.Line.Y, lines[i].Complete == 1, s.HasValue == 1 ? s.Value : null))];
+        // Track in client coordinates: one text seen through several crops is one award.
+        for (var i = 0; i < sightings.Length; i++)
+            sightings[i] = sightings[i] with { Line = sightings[i].Line with { X = sightings[i].Line.X + (uint)crop.Region.X, Y = sightings[i].Line.Y + (uint)crop.Region.Y } };
         var events = new AwardEvent[MaxTracks + sightings.Length];
         status = Advance(ProfileResolver.AbiVersion, tracks, id.FrameId, image.CaptureNs, sightings, (nuint)sightings.Length,
             (uint)calibration.GlyphHeight, maxLifeNs, confirmReads, events, (nuint)events.Length, out var written);

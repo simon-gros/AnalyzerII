@@ -2,6 +2,10 @@
 
 Reviewed on 2026-12-21 against [9ef6c39](https://github.com/simon-gros/AnalyzerII/commit/9ef6c39b07c3dd2011320912f3f8e9b9c8403f94). This page records implementation and evidence. The [Master Roadmap](MASTER_ROADMAP.md#immediate-queue--live-first) owns delivery order. The [implementation log](DEVELOPMENT_HISTORY.md#december-1421-implementation-log) preserves individual runs, limitations and earlier handoffs.
 
+## 2026-12-22 ? A3 / P32.01?02 ? Optional second XP field
+
+Release scripts/check.ps1 exited 0 (8/8; 15 award and 48 HUD checks). Synthetic fields verified cross-region identity, grant and resize rejection, and one 114 XP ledger gain attributed to the closing fight. The 226-row HUD replay still passes. No new capture; live acceptance blocked offline. Next: compare award recovery and damage coverage with an explicitly reviewed second region; [limits](COMBAT_HUD.md#optional-second-xp-field-offline-2026-12-22).
+
 ## Current checkpoint
 
 | Capability | Evidence at this revision | Remaining work |

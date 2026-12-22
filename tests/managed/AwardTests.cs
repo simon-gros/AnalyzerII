@@ -72,6 +72,21 @@ internal static class AwardTests
             await watch.ObserveAsync(Frame(51, 41 * S, award) with { Crop = LiveCrop.Create("0", "0", $"{W}", $"{H}", 3840, 2036) });
             Check(watch.Analyzed == before, "wrong pixel size or another crop is never analysed");
 
+            // The same text at client x=410, beyond the camera hand-off interval.
+            var left = LiveCrop.AnalysisField(new(100, 100, W, H), 3840, 2036)!;
+            var right = LiveCrop.AnalysisField(new(400, 100, W, H), 3840, 2036)!;
+            LiveCrop[] grants = [left, right];
+            await using var pair = new AwardWatch(grants, calibration, new(), Open);
+            grants[1] = LiveCrop.AnalysisField(right.Region, 3840, 2036)!;
+            await pair.ObserveAsync(Frame(1, S, Canvas(2, (310, 80))) with { Crop = left });
+            var moved = Frame(2, 3 * S, Canvas(2, (10, 70))) with { Crop = right };
+            await pair.ObserveAsync(moved with { Crop = grants[1], Identity = new(Guid.NewGuid(), 2) });
+            await pair.ObserveAsync(moved with { Width = 3800 });
+            Check(pair.Analyzed == 1, "replacement grants and resized clients cannot reset a pending award");
+            var confirmed = await pair.ObserveAsync(moved);
+            Check(confirmed is [{ FirstFrame: 1, Value: 114 }] && pair.TotalXp == 114 && pair.End().Count == 0,
+                "one drifting award confirmed across two fields in client coordinates");
+
             // More glyph-sized blobs than the work limit: the frame is rejected, not read.
             await using var greedy = new AwardWatch(crop, new(0x800070, 24, 8), new ObservedLedger(), Open);
             var many = Canvas(0, (0, 0));
@@ -83,7 +98,7 @@ internal static class AwardTests
     }
 
     // Solid stand-ins with the measured 4K glyph boxes, in rgb(128, 0, 112): X, P, colon, digits.
-    private static byte[] Canvas(int digits, (int X, int Y) at)
+    internal static byte[] Canvas(int digits, (int X, int Y) at)
     {
         var px = new byte[W * H * 4];
         for (var i = 0; i < px.Length; i += 4) { px[i] = 30; px[i + 1] = 90; px[i + 2] = 40; px[i + 3] = 255; }

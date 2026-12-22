@@ -69,66 +69,9 @@ pub fn find_lines(
     if !(8..=512).contains(&glyph_height) {
         return Err(Error::InvalidGlyphHeight);
     }
-    let matches = |p: &[u8]| {
-        color
-            .rgb
-            .iter()
-            .zip(p[..3].iter().rev())
-            .all(|(&a, &b)| a.abs_diff(b) <= color.tolerance)
-    };
-    let mut mask = vec![false; w * h];
-    for y in 0..h {
-        for (x, p) in data[y * s..][..w * 4].chunks_exact(4).enumerate() {
-            mask[y * w + x] = matches(p);
-        }
-    }
     let gh = glyph_height;
     // A colon dot is about a fifth of the glyph height on each side.
-    let min_pixels = (gh * gh / 64).max(4) as usize;
-    let mut blobs: Vec<TextBox> = Vec::new();
-    let mut stack = Vec::new();
-    for start in 0..w * h {
-        if !mask[start] {
-            continue;
-        }
-        mask[start] = false;
-        stack.push(start);
-        let (mut x0, mut y0, mut x1, mut y1, mut n) = (w, h, 0, 0, 0usize);
-        while let Some(p) = stack.pop() {
-            let (px, py) = (p % w, p / w);
-            n += 1;
-            (x0, y0, x1, y1) = (x0.min(px), y0.min(py), x1.max(px), y1.max(py));
-            let mut visit = |q: usize| {
-                if mask[q] {
-                    mask[q] = false;
-                    stack.push(q);
-                }
-            };
-            if px > 0 {
-                visit(p - 1);
-            }
-            if px + 1 < w {
-                visit(p + 1);
-            }
-            if py > 0 {
-                visit(p - w);
-            }
-            if py + 1 < h {
-                visit(p + w);
-            }
-        }
-        if n >= min_pixels {
-            if blobs.len() == MAX_BLOBS {
-                return Err(Error::WorkLimit);
-            }
-            blobs.push(TextBox {
-                x: x0 as u32,
-                y: y0 as u32,
-                width: (x1 - x0 + 1) as u32,
-                height: (y1 - y0 + 1) as u32,
-            });
-        }
-    }
+    let blobs = blobs(data, (w, h, s), color, (gh * gh / 64).max(4) as usize)?;
     let tall =
         |b: &&TextBox| b.height * 10 >= gh * 6 && b.height * 10 <= gh * 13 && b.width <= gh * 2;
     let size = gh / 10..=gh * 3 / 10;
@@ -222,6 +165,170 @@ pub fn find_lines(
     Ok(out)
 }
 
+/// Connected components of pixels within `color` of at least `min_pixels`, as boxes.
+/// The view was validated by the caller. More than MAX_BLOBS components is a work-limit error.
+fn blobs(
+    data: &[u8],
+    (w, h, s): (usize, usize, usize),
+    color: TextColor,
+    min_pixels: usize,
+) -> Result<Vec<TextBox>, Error> {
+    let matches = |p: &[u8]| {
+        color
+            .rgb
+            .iter()
+            .zip(p[..3].iter().rev())
+            .all(|(&a, &b)| a.abs_diff(b) <= color.tolerance)
+    };
+    let mut mask = vec![false; w * h];
+    for y in 0..h {
+        for (x, p) in data[y * s..][..w * 4].chunks_exact(4).enumerate() {
+            mask[y * w + x] = matches(p);
+        }
+    }
+    let mut blobs: Vec<TextBox> = Vec::new();
+    let mut stack = Vec::new();
+    for start in 0..w * h {
+        if !mask[start] {
+            continue;
+        }
+        mask[start] = false;
+        stack.push(start);
+        let (mut x0, mut y0, mut x1, mut y1, mut n) = (w, h, 0, 0, 0usize);
+        while let Some(p) = stack.pop() {
+            let (px, py) = (p % w, p / w);
+            n += 1;
+            (x0, y0, x1, y1) = (x0.min(px), y0.min(py), x1.max(px), y1.max(py));
+            let mut visit = |q: usize| {
+                if mask[q] {
+                    mask[q] = false;
+                    stack.push(q);
+                }
+            };
+            if px > 0 {
+                visit(p - 1);
+            }
+            if px + 1 < w {
+                visit(p + 1);
+            }
+            if py > 0 {
+                visit(p - w);
+            }
+            if py + 1 < h {
+                visit(p + w);
+            }
+        }
+        if n >= min_pixels {
+            if blobs.len() == MAX_BLOBS {
+                return Err(Error::WorkLimit);
+            }
+            blobs.push(TextBox {
+                x: x0 as u32,
+                y: y0 as u32,
+                width: (x1 - x0 + 1) as u32,
+                height: (y1 - y0 + 1) as u32,
+            });
+        }
+    }
+    Ok(blobs)
+}
+
+/// One floating number (damage, healing): 1..=7 digit-sized glyphs on one baseline, no prefix.
+/// `digits` is the padded box to read; `glyph_height` is the tallest glyph, so a caller can tell
+/// a calibrated normal hit from an enlarged one (critical). Layout matches analyzer_number_line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(C)]
+pub struct NumberLine {
+    pub line: TextBox,
+    pub digits: TextBox,
+    pub digit_count: u32,
+    pub glyph_height: u32,
+}
+
+/// Find floating numbers of one colour. `glyph_height` is the calibrated normal digit height;
+/// glyphs from 0.6x to 1.8x of it count, so pop-in and enlarged (critical) text is kept while
+/// small labels and large shapes are not. Glyphs of one number share a baseline within a quarter
+/// of their height and sit less than 0.6 heights apart; a narrow "1" down to 0.6x the tallest joins. Lines with more than 7 glyphs are words,
+/// not numbers, and are dropped. Ordered top to bottom, then left to right.
+pub fn find_numbers(
+    data: &[u8],
+    width: u32,
+    height: u32,
+    stride: u32,
+    color: TextColor,
+    glyph_height: u32,
+) -> Result<Vec<NumberLine>, Error> {
+    let (w, h, s) = (width as usize, height as usize, stride as usize);
+    if w == 0 || h == 0 || s < w * 4 || w * h > MAX_PIXELS || data.len() < s * (h - 1) + w * 4 {
+        return Err(Error::InvalidView);
+    }
+    if !(8..=512).contains(&glyph_height) {
+        return Err(Error::InvalidGlyphHeight);
+    }
+    let gh = glyph_height;
+    let blobs = blobs(data, (w, h, s), color, (gh * gh / 64).max(4) as usize)?;
+    let mut glyphs: Vec<TextBox> = blobs
+        .into_iter()
+        .filter(|b| {
+            b.height * 10 >= gh * 6 && b.height * 10 <= gh * 18 && b.width * 10 <= b.height * 13
+        })
+        .collect();
+    glyphs.sort_by_key(|b| (b.x, b.y));
+    let mut lines: Vec<Vec<TextBox>> = Vec::new();
+    for g in glyphs {
+        let joined = lines.iter_mut().find(|line| {
+            let last = line[line.len() - 1];
+            let size = last.height.max(g.height);
+            // Same size class: a normal digit never joins an enlarged one (56 vs 86 px). A thin
+            // "1" measures 15x40 px beside a 56 px "7" (its flag is antialiased), so a narrow
+            // glyph down to 0.6 of the height still joins.
+            let short = if last.height < g.height { last } else { g };
+            let similar = short.height * 4 >= size * 3
+                || (short.height * 10 >= size * 6 && short.width * 20 <= short.height * 9);
+            similar
+                && last.bottom().abs_diff(g.bottom()) * 4 <= size
+                && g.x >= last.right()
+                && g.x - last.right() <= size * 3 / 5
+        });
+        match joined {
+            Some(line) => line.push(g),
+            None => lines.push(vec![g]),
+        }
+    }
+    let mut out = Vec::new();
+    for line in lines.into_iter().filter(|l| l.len() <= 7) {
+        if out.len() == MAX_LINES {
+            return Err(Error::WorkLimit);
+        }
+        let x0 = line[0].x;
+        let y0 = line.iter().map(|b| b.y).min().unwrap_or(0);
+        let x1 = line.iter().map(|b| b.right()).max().unwrap_or(x0);
+        let y1 = line.iter().map(|b| b.bottom()).max().unwrap_or(y0);
+        let tallest = line.iter().map(|b| b.height).max().unwrap_or(0);
+        let pad = tallest / 6;
+        let (dx0, dy0) = (x0.saturating_sub(pad), y0.saturating_sub(pad));
+        let (dx1, dy1) = ((x1 + pad).min(width), (y1 + pad).min(height));
+        out.push(NumberLine {
+            line: TextBox {
+                x: x0,
+                y: y0,
+                width: x1 - x0,
+                height: y1 - y0,
+            },
+            digits: TextBox {
+                x: dx0,
+                y: dy0,
+                width: dx1 - dx0,
+                height: dy1 - dy0,
+            },
+            digit_count: line.len() as u32,
+            glyph_height: tallest,
+        });
+    }
+    out.sort_by_key(|n| (n.line.y, n.line.x));
+    Ok(out)
+}
+
 /// Tracks per caller. More simultaneous award lines than this is a work-limit error.
 pub const MAX_TRACKS: usize = 8;
 
@@ -271,6 +378,10 @@ pub struct TrackRules {
     pub max_life_ns: u64,
     /// Matching reads needed before the value is published; each disagreeing read adds one.
     pub confirm_reads: u32,
+    /// Short-lived texts that respawn at one spot (damage numbers): a read continues only a track
+    /// that already holds the same value, so neither a different number nor an unread candidate
+    /// (spell sparkle) can absorb it, and there is no camera hand-off.
+    pub value_gate: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -308,6 +419,7 @@ pub fn advance(
         glyph_height: gh,
         max_life_ns,
         confirm_reads,
+        value_gate,
     } = rules;
     if gh == 0 || max_life_ns == 0 || confirm_reads == 0 {
         return Err(TrackError::InvalidRules);
@@ -339,6 +451,7 @@ pub fn advance(
                     && !used[*i]
                     && t.x.abs_diff(s.line.x) <= gh * 3
                     && t.y.abs_diff(s.line.y) <= gh * 6
+                    && !(value_gate && s.has_value != 0 && (t.agree == 0 || t.value != s.value))
             })
             .min_by_key(|(_, t)| t.x.abs_diff(s.line.x) + t.y.abs_diff(s.line.y))
             .map(|(i, _)| i);
@@ -350,7 +463,7 @@ pub fn advance(
     // from its spot within the last quarter life continues at the unmatched line. A new kill
     // appears while the old text is still visible or after it is past 70% of its life.
     for (k, s) in seen.iter().enumerate() {
-        if slots[k].is_some() {
+        if slots[k].is_some() || value_gate {
             continue;
         }
         let handoff = next
@@ -476,6 +589,84 @@ mod tests {
         fn find(&self) -> Vec<AwardLine> {
             find_lines(&self.px, self.w, self.h, self.w * 4, COLOR, 56).unwrap()
         }
+    }
+
+    /// Solid digit stand-ins of height h, measured spacing (glyph 0.8h wide, 0.15h apart).
+    fn number(c: &mut Canvas, x: u32, y: u32, h: u32, digits: u32) {
+        for d in 0..digits {
+            c.rect(x + d * (h * 19 / 20), y, h * 4 / 5, h);
+        }
+    }
+    fn numbers(c: &Canvas) -> Vec<NumberLine> {
+        find_numbers(&c.px, c.w, c.h, c.w * 4, COLOR, 56).unwrap()
+    }
+
+    #[test]
+    fn finds_normal_and_enlarged_numbers_separately() {
+        let mut c = Canvas::new(800, 400);
+        number(&mut c, 100, 60, 56, 2); // a normal hit
+        number(&mut c, 400, 40, 86, 2); // an enlarged (critical) hit
+        number(&mut c, 100, 250, 57, 1); // a one-digit tick
+        let found = numbers(&c);
+        assert_eq!(found.len(), 3);
+        let crit = found.iter().find(|n| n.line.x == 400).unwrap();
+        assert_eq!((crit.digit_count, crit.glyph_height), (2, 86));
+        let hit = found
+            .iter()
+            .find(|n| n.line.x == 100 && n.line.y == 60)
+            .unwrap();
+        assert_eq!((hit.digit_count, hit.glyph_height), (2, 56));
+        // Padded read box: a sixth of the glyph height on each side.
+        assert_eq!(
+            hit.digits,
+            TextBox {
+                x: 91,
+                y: 51,
+                // Digits span x 100..197; 9 px of padding each side.
+                width: 197 + 9 - 91,
+                height: 56 + 18,
+            }
+        );
+        assert_eq!(found.iter().filter(|n| n.digit_count == 1).count(), 1);
+    }
+
+    #[test]
+    fn labels_words_bars_and_mixed_sizes_are_not_numbers() {
+        let mut c = Canvas::new(900, 400);
+        number(&mut c, 20, 20, 20, 3); // nameplate-sized label: too small
+        c.rect(20, 100, 300, 40); // a bar or border: too wide
+        number(&mut c, 20, 200, 56, 9); // nine glyphs: a word
+        let found = numbers(&c);
+        assert!(found.is_empty(), "{found:?}");
+        // A thin "1" (40 px, flag antialiased away) beside a 56 px "7" on one baseline is "17".
+        let mut c = Canvas::new(600, 300);
+        c.rect(100, 116, 15, 40);
+        c.rect(136, 100, 30, 56);
+        let one = numbers(&c);
+        assert_eq!(one.len(), 1, "{one:?}");
+        assert_eq!((one[0].digit_count, one[0].glyph_height), (2, 56));
+        // A normal digit beside an enlarged one is two numbers, not one.
+        let mut c = Canvas::new(600, 300);
+        number(&mut c, 100, 100, 86, 1);
+        number(&mut c, 100 + 82, 100 + 30, 56, 1);
+        assert_eq!(numbers(&c).len(), 2);
+        // The award prefix glyphs are not digits of a number, but its digits are.
+        let mut c = Canvas::new(600, 300);
+        c.award(100, 80, 2);
+        assert!(numbers(&c).iter().all(|n| n.digit_count <= 3));
+    }
+
+    #[test]
+    fn number_views_are_validated() {
+        let c = Canvas::new(10, 10);
+        assert_eq!(
+            find_numbers(&c.px, 10, 10, 39, COLOR, 56),
+            Err(Error::InvalidView)
+        );
+        assert_eq!(
+            find_numbers(&c.px, 10, 10, 40, COLOR, 7),
+            Err(Error::InvalidGlyphHeight)
+        );
     }
 
     #[test]
@@ -627,6 +818,7 @@ mod tracker_tests {
         glyph_height: 56,
         max_life_ns: 5_000_000_000,
         confirm_reads: 2,
+        value_gate: false,
     };
     const S: u64 = 1_000_000_000;
 
@@ -656,6 +848,95 @@ mod tracker_tests {
         ev: &mut Vec<AwardEvent>,
     ) {
         advance(tracks, frame, ns, seen, RULES, ev).unwrap();
+    }
+
+    #[test]
+    fn value_gate_separates_different_hits_at_one_spot() {
+        let gate = TrackRules {
+            confirm_reads: 1,
+            max_life_ns: 2 * S,
+            value_gate: true,
+            ..RULES
+        };
+        let mut tracks = [AwardTrack::default(); MAX_TRACKS];
+        let mut ev = Vec::new();
+        let ms = S / 1000;
+        // 17 appears, then 25 spawns at the same spot while 17 has faded: two hits.
+        advance(&mut tracks, 1, S, &[at(500, 400, Some(17))], gate, &mut ev).unwrap();
+        advance(
+            &mut tracks,
+            2,
+            S + 500 * ms,
+            &[at(505, 380, Some(25))],
+            gate,
+            &mut ev,
+        )
+        .unwrap();
+        // An unread sighting continues the nearest text without a value.
+        advance(&mut tracks, 3, 2 * S, &[at(505, 350, None)], gate, &mut ev).unwrap();
+        let values: Vec<_> = ev.iter().map(|e| (e.first_frame, e.value)).collect();
+        assert_eq!(values, [(1, 17), (2, 25)]);
+        // A read never adopts an unread candidate: the number is identified by its own first frame.
+        let mut tracks = [AwardTrack::default(); MAX_TRACKS];
+        let mut ev = Vec::new();
+        advance(
+            &mut tracks,
+            10,
+            10 * S,
+            &[at(900, 800, None)],
+            gate,
+            &mut ev,
+        )
+        .unwrap();
+        advance(
+            &mut tracks,
+            11,
+            11 * S,
+            &[at(880, 700, Some(17))],
+            gate,
+            &mut ev,
+        )
+        .unwrap();
+        assert_eq!(ev.iter().map(|e| e.first_frame).collect::<Vec<_>>(), [11]);
+        // Without the gate the same reads are one text whose value is still disputed.
+        let mut tracks = [AwardTrack::default(); MAX_TRACKS];
+        let mut ev = Vec::new();
+        let loose = TrackRules {
+            value_gate: false,
+            ..gate
+        };
+        advance(&mut tracks, 1, S, &[at(500, 400, Some(17))], loose, &mut ev).unwrap();
+        advance(
+            &mut tracks,
+            2,
+            S + 500 * ms,
+            &[at(505, 380, Some(25))],
+            loose,
+            &mut ev,
+        )
+        .unwrap();
+        assert_eq!(ev.len(), 1);
+    }
+
+    #[test]
+    fn value_gate_has_no_camera_hand_off() {
+        let gate = TrackRules {
+            value_gate: true,
+            ..RULES
+        };
+        let mut tracks = [AwardTrack::default(); MAX_TRACKS];
+        let mut ev = Vec::new();
+        advance(&mut tracks, 1, S, &[at(100, 100, Some(9))], gate, &mut ev).unwrap();
+        advance(
+            &mut tracks,
+            2,
+            2 * S,
+            &[at(1500, 900, Some(9))],
+            gate,
+            &mut ev,
+        )
+        .unwrap();
+        assert_eq!(tracks.iter().filter(|t| t.first_frame != 0).count(), 2);
     }
 
     #[test]

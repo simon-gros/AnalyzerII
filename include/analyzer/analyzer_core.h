@@ -162,6 +162,28 @@ analyzer_status analyzer_award_advance(uint32_t abi_version, analyzer_award_trac
 analyzer_status analyzer_award_finish(uint32_t abi_version, analyzer_award_track tracks[8], analyzer_award_event* events,
     size_t capacity, size_t* count);
 
+/* Floating numbers such as damage (additive v1): digits-only lines; value-gated tracks reuse award tracks and events. */
+typedef struct analyzer_number_line {
+    analyzer_text_box line, digits;
+    uint32_t digit_count, glyph_height;
+} analyzer_number_line;
+analyzer_status analyzer_number_lines(uint32_t abi_version, const uint8_t* pixels, size_t len, uint32_t width, uint32_t height,
+    uint32_t stride, uint32_t rgb, uint32_t tolerance, uint32_t glyph_height, analyzer_number_line* lines, size_t capacity,
+    size_t* count);
+analyzer_status analyzer_number_advance(uint32_t abi_version, analyzer_award_track tracks[8], uint64_t frame, uint64_t now_ns,
+    const analyzer_award_sighting* sightings, size_t sighting_count, uint32_t glyph_height, uint64_t max_life_ns,
+    uint32_t confirm_reads, analyzer_award_event* events, size_t capacity, size_t* count);
+
+/* Combat HUD plan (additive v1): named colorCoverage and colorState detectors read together from one crop.
+ * kind: 0 unknown, 1 fill (value = basis points), 2 no fill, 3 state (value = state index), 4 no state. */
+typedef struct analyzer_hud_plan analyzer_hud_plan;
+typedef struct analyzer_hud_reading { uint32_t kind, value, coverage_bp; } analyzer_hud_reading;
+analyzer_status analyzer_hud_prepare(uint32_t abi_version, const uint8_t* request, size_t request_len,
+    analyzer_hud_plan** out_plan);
+analyzer_status analyzer_hud_read(const analyzer_hud_plan* plan, uint64_t frame_id, uint64_t monotonic_ns,
+    const uint8_t* pixels, size_t pixels_len, analyzer_hud_reading* readings, size_t capacity, size_t* count);
+analyzer_status analyzer_hud_release(analyzer_hud_plan* plan);
+
 /* Pure offline health replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

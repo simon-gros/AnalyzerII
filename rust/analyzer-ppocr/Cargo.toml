@@ -35,6 +35,10 @@ name = "award_scan"
 required-features = ["medium"]
 
 [[example]]
+name = "hud_scan"
+required-features = ["medium"]
+
+[[example]]
 name = "representative"
 required-features = ["medium"]
 

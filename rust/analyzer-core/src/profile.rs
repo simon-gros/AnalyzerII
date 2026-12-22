@@ -5,6 +5,8 @@ use std::collections::HashSet;
 
 mod bar;
 pub use bar::{BarFill, BarPlan, FillDirection, NormalXp};
+mod hud;
+pub use hud::{HudPlan, HudReading, HudValue, StateColor};
 mod layers;
 mod layout;
 pub use layers::{Document, MAX_DEPTH, Resolved, digest, resolve};
@@ -122,6 +124,8 @@ pub enum Kind {
     OcrNumber,
     ColorCoverage,
     IconPresence,
+    /// Which of up to eight calibrated colours covers the region; the value is the state index.
+    ColorState,
 }
 #[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -145,6 +149,8 @@ pub struct Detector {
     pub hysteresis: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill: Option<BarFill>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub states: Option<Vec<StateColor>>,
 }
 
 fn check(ok: bool, path: &str, msg: &str) -> Result<(), Error> {
@@ -334,6 +340,7 @@ impl Profile {
                         Unit::Count | Unit::Milliseconds | Unit::BasisPoints
                     ) | (Kind::ColorCoverage, Unit::BasisPoints)
                         | (Kind::IconPresence, Unit::Boolean)
+                        | (Kind::ColorState, Unit::Count)
                 ),
                 "unit",
                 "incompatible detector unit",
@@ -351,6 +358,20 @@ impl Profile {
                     !d.enabled || d.kind != Kind::ColorCoverage,
                     "fill",
                     "enabled colorCoverage needs calibration",
+                )?;
+            }
+            if let Some(states) = &d.states {
+                test(
+                    d.kind == Kind::ColorState,
+                    "states",
+                    "only colorState accepts states",
+                )?;
+                hud::validate_states(states, &format!("detectors[{i}].states"))?;
+            } else {
+                test(
+                    !d.enabled || d.kind != Kind::ColorState,
+                    "states",
+                    "enabled colorState needs calibrated states",
                 )?;
             }
             test(

@@ -842,6 +842,74 @@ pub unsafe extern "C" fn analyzer_award_advance(
     capacity: usize,
     count: *mut usize,
 ) -> AnalyzerStatus {
+    // SAFETY: the caller's contract is forwarded unchanged.
+    unsafe {
+        advance_tracks(
+            version,
+            tracks,
+            (frame, now_ns),
+            sightings,
+            sighting_count,
+            (glyph_height, max_life_ns, confirm_reads, false),
+            events,
+            capacity,
+            count,
+        )
+    }
+}
+
+/// As analyzer_award_advance for floating numbers (damage, healing): a read that disagrees with a
+/// track's value starts a new number, and there is no camera hand-off. Same tracks and events;
+/// end them with analyzer_award_finish.
+///
+/// # Safety
+/// Same contract as analyzer_award_advance.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_number_advance(
+    version: u32,
+    tracks: *mut analyzer_core::award::AwardTrack,
+    frame: u64,
+    now_ns: u64,
+    sightings: *const analyzer_core::award::AwardSighting,
+    sighting_count: usize,
+    glyph_height: u32,
+    max_life_ns: u64,
+    confirm_reads: u32,
+    events: *mut analyzer_core::award::AwardEvent,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    // SAFETY: the caller's contract is forwarded unchanged.
+    unsafe {
+        advance_tracks(
+            version,
+            tracks,
+            (frame, now_ns),
+            sightings,
+            sighting_count,
+            (glyph_height, max_life_ns, confirm_reads, true),
+            events,
+            capacity,
+            count,
+        )
+    }
+}
+
+/// # Safety
+/// As analyzer_award_advance.
+#[allow(clippy::too_many_arguments)]
+unsafe fn advance_tracks(
+    version: u32,
+    tracks: *mut analyzer_core::award::AwardTrack,
+    (frame, now_ns): (u64, u64),
+    sightings: *const analyzer_core::award::AwardSighting,
+    sighting_count: usize,
+    (glyph_height, max_life_ns, confirm_reads, value_gate): (u32, u64, u32, bool),
+    events: *mut analyzer_core::award::AwardEvent,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
     use analyzer_core::award::{MAX_TRACKS, TrackError, TrackRules, advance};
     guarded(|| {
         if version != ANALYZER_ABI_VERSION {
@@ -873,6 +941,7 @@ pub unsafe extern "C" fn analyzer_award_advance(
             glyph_height,
             max_life_ns,
             confirm_reads,
+            value_gate,
         };
         let mut out = Vec::new();
         match advance(state, frame, now_ns, seen, rules, &mut out) {
@@ -889,6 +958,223 @@ pub unsafe extern "C" fn analyzer_award_advance(
                 ANALYZER_OK
             }
         }
+    })
+}
+
+/// Floating numbers of one colour in one BGRA region (see analyzer_award_lines for statuses).
+///
+/// # Safety
+/// pixels must point to len readable bytes; lines to capacity writable values; count must be writable.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_number_lines(
+    version: u32,
+    pixels: *const u8,
+    len: usize,
+    width: u32,
+    height: u32,
+    stride: u32,
+    rgb: u32,
+    tolerance: u32,
+    glyph_height: u32,
+    lines: *mut analyzer_core::award::NumberLine,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    use analyzer_core::award::{Error, TextColor, find_numbers};
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if pixels.is_null() || count.is_null() || (lines.is_null() && capacity != 0) {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if rgb > 0xff_ffff || tolerance > 255 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: len readable bytes per the contract.
+        let data = unsafe { std::slice::from_raw_parts(pixels, len) };
+        let color = TextColor {
+            rgb: [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8],
+            tolerance: tolerance as u8,
+        };
+        match find_numbers(data, width, height, stride, color, glyph_height) {
+            Err(Error::InvalidView) => ANALYZER_ERR_INVALID_FRAME,
+            Err(Error::InvalidGlyphHeight) => ANALYZER_ERR_INVALID_ARGUMENT,
+            Err(Error::WorkLimit) => ANALYZER_ERR_QUEUE_FULL,
+            Ok(found) => {
+                // SAFETY: count was checked above.
+                unsafe { *count = found.len() };
+                if found.len() > capacity {
+                    return ANALYZER_ERR_BUFFER_TOO_SMALL;
+                }
+                for (i, line) in found.into_iter().enumerate() {
+                    // SAFETY: i < capacity writable values.
+                    unsafe { *lines.add(i) = line };
+                }
+                ANALYZER_OK
+            }
+        }
+    })
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct HudRequest {
+    profile: String,
+    detectors: Vec<String>,
+    target: analyzer_core::profile::Target,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+pub struct AnalyzerHudPlan {
+    width: u32,
+    height: u32,
+    plan: analyzer_core::profile::HudPlan,
+}
+
+/// One HUD reading. kind: 0 unknown, 1 fill (value = basis points), 2 no fill, 3 state (value =
+/// state index), 4 no state. coverage_bp: the winning or best state's coverage.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct AnalyzerHudReading {
+    pub kind: u32,
+    pub value: u32,
+    pub coverage_bp: u32,
+}
+
+/// Prepare named bar and state detectors for one crop. NO_EVENT when any detector is not an
+/// enabled, calibrated bar or state that lies with its anchors inside the crop.
+///
+/// # Safety
+/// Request readable for request_len bytes. out must be writable and disjoint.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_hud_prepare(
+    version: u32,
+    request: *const u8,
+    request_len: usize,
+    out: *mut *mut AnalyzerHudPlan,
+) -> AnalyzerStatus {
+    guarded(|| {
+        if version != ANALYZER_ABI_VERSION {
+            return ANALYZER_ERR_VERSION_MISMATCH;
+        }
+        if request.is_null() || out.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        if request_len > 4 << 20 {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        }
+        // SAFETY: the request is borrowed only during preparation.
+        let data = unsafe { std::slice::from_raw_parts(request, request_len) };
+        let Ok(r) = serde_json::from_slice::<HudRequest>(data) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        if !(1..=4096).contains(&r.width) || !(1..=2160).contains(&r.height) {
+            return ANALYZER_ERR_INVALID_FRAME;
+        }
+        let Ok(profile) = analyzer_core::profile::Profile::parse(r.profile.as_bytes()) else {
+            return ANALYZER_ERR_INVALID_ARGUMENT;
+        };
+        let ids: Vec<&str> = r.detectors.iter().map(String::as_str).collect();
+        let Some(plan) = profile.prepare_hud(&ids, r.target, (r.x, r.y), (r.width, r.height))
+        else {
+            return ANALYZER_NO_EVENT;
+        };
+        // SAFETY: transfer sole ownership through caller's output on success only.
+        unsafe {
+            out.write(Box::into_raw(Box::new(AnalyzerHudPlan {
+                width: r.width,
+                height: r.height,
+                plan,
+            })));
+        }
+        ANALYZER_OK
+    })
+}
+
+/// Read every prepared detector from one tightly packed crop, in preparation order.
+///
+/// # Safety
+/// plan must remain live; pixels readable for pixels_len; readings writable for capacity values;
+/// count writable. Buffers must not alias.
+#[unsafe(no_mangle)]
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn analyzer_hud_read(
+    plan: *const AnalyzerHudPlan,
+    frame_id: u64,
+    monotonic_ns: u64,
+    pixels: *const u8,
+    pixels_len: usize,
+    readings: *mut AnalyzerHudReading,
+    capacity: usize,
+    count: *mut usize,
+) -> AnalyzerStatus {
+    use analyzer_core::profile::HudValue;
+    guarded(|| {
+        if plan.is_null() || pixels.is_null() || readings.is_null() || count.is_null() {
+            return ANALYZER_ERR_NULL_ARGUMENT;
+        }
+        // SAFETY: caller holds the immutable plan until return.
+        let plan = unsafe { &*plan };
+        if frame_id == 0
+            || monotonic_ns == 0
+            || pixels_len != (plan.width as usize) * (plan.height as usize) * 4
+        {
+            return ANALYZER_ERR_INVALID_FRAME;
+        }
+        if capacity < plan.plan.len() {
+            return ANALYZER_ERR_BUFFER_TOO_SMALL;
+        }
+        // SAFETY: length validated above.
+        let bgra = unsafe { std::slice::from_raw_parts(pixels, pixels_len) };
+        let frame = FrameDescriptor {
+            frame_id,
+            monotonic_ns,
+            width: plan.width,
+            height: plan.height,
+            stride_bytes: plan.width * 4,
+            format: analyzer_core::frame::PIXEL_FORMAT_BGRA8,
+        };
+        let Some(found) = plan.plan.sample(frame, bgra) else {
+            return ANALYZER_ERR_INVALID_FRAME;
+        };
+        for (i, r) in found.iter().enumerate() {
+            let (kind, value) = match r.value {
+                HudValue::Unknown => (0, 0),
+                HudValue::Fill(Some(bp)) => (1, u32::from(bp)),
+                HudValue::Fill(None) => (2, 0),
+                HudValue::State(Some(s)) => (3, u32::from(s)),
+                HudValue::State(None) => (4, 0),
+            };
+            // SAFETY: i < plan.len() <= capacity writable values.
+            unsafe {
+                *readings.add(i) = AnalyzerHudReading {
+                    kind,
+                    value,
+                    coverage_bp: u32::from(r.coverage_bp),
+                }
+            };
+        }
+        // SAFETY: count was checked above.
+        unsafe { *count = found.len() };
+        ANALYZER_OK
+    })
+}
+
+/// # Safety
+/// Null or a unique prepared handle, exactly once, after all reads finish.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_hud_release(plan: *mut AnalyzerHudPlan) -> AnalyzerStatus {
+    guarded(|| {
+        if !plan.is_null() {
+            // SAFETY: unique ownership returned by analyzer_hud_prepare.
+            drop(unsafe { Box::from_raw(plan) });
+        }
+        ANALYZER_OK
     })
 }
 

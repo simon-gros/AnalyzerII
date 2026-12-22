@@ -195,7 +195,8 @@
             "enum": [
               "ocrNumber",
               "colorCoverage",
-              "iconPresence"
+              "iconPresence",
+              "colorState"
             ]
           },
           "region": {
@@ -232,6 +233,47 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 4294967295
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "rgb",
+                "tolerance",
+                "minCoverageBp"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+                },
+                "rgb": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                },
+                "tolerance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 254
+                },
+                "minCoverageBp": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000
+                }
+              }
+            }
           },
           "fill": {
             "type": "object",
@@ -340,6 +382,41 @@
               "not": {
                 "required": [
                   "fill"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "colorState"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "unit": {
+                  "const": "count"
+                }
+              },
+              "if": {
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "states"
+                ]
+              }
+            },
+            "else": {
+              "not": {
+                "required": [
+                  "states"
                 ]
               }
             }

@@ -578,6 +578,16 @@ The entries below were moved from [Development Status](DEVELOPMENT_STATUS.md) at
 - `python -I -m unittest discover -s game-data -p test_database.py` (UE-bundled Python 3.13.17, SQLite 3.50.4; no system Python on this host): 5/5 OK, previously 4 errors. Full build of all four packs and --xp-level 3 query succeeded. Checks: 59 strictly increasing rows, published cumulative checkpoints at 10/20/30/40/50/60, 118 corroborations, cap returns none, invalid level and unknown pack rejected. No application code changed.
 - Not yet used at runtime: needs an observed (or explicitly user-entered, labelled) character level and a managed reference reader (P33.09). Live gates deferred by owner (not in game): verify one value against the XP bar tooltip; floating kill-XP text as an exact second ledger signal; Health and Mana bars (owner reports both visible for Hunters) as the next bar fields to calibrate. Next without game access: P33.09 managed pack reader for this table and a labelled absolute-XP Time to Level once the level is known.
 
+## A3 - combat HUD discovery and detectors (2026-12-22)
+
+**Discovery.** All 226 frames of four local recordings (two 3 s sessions from 2026-12-14, two 2 Hz kill bursts from 2026-12-22) were inspected and measured. Combat is the player portrait ring (red/gold), not the crossed swords (auto-attack, seen before combat). The target frame's name band gives hostile/neutral/friendly, its bar is replaced by Dead text, and its border shows presence. Health and mana are gradient bars without numbers. Damage dealt floats above the target in white (physical) and yellow (spells, ticks), enlarged for crits; damage taken shows on the portrait. Inventory and semantics: [Combat HUD](COMBAT_HUD.md).
+
+**Implementation.** Profile kind `colorState` (Rust validation, schema, README). `HudPlan` reads named bar and state detectors from one crop; `find_numbers` finds digits-only floating numbers sharing the award blob code; the award tracker gained a value gate. ABI additions: analyzer_hud_prepare/read/release, analyzer_number_lines/advance. Managed: `HudReader`, `NumberTracks`, `CombatTracker` (fights, kills, damage, level changes, XP attribution) and `HudWatch` (alternating unit-frame and floating-text crops, OCR only when needed). User-local profile `hud-v1` holds the measured selectors.
+
+**Evidence.** `hud_scan` over the recordings read every level and target name correctly. The replay fixture reproduces four kill fights with exact read damage (93, 119, 123, 79), crits, damage taken, seven session-A fights with four kills, and the level 1 to 2 change. Replay found and fixed three defects before commit: a thin "1" split from its number, a real number adopting an unread sparkle track (double count), and equal hits 1.9 s apart merging (life 2 s to 1.5 s). Not live-verified: the game was not running.
+
+**Next.** Live probe with the game; wire HudWatch into Overview with a fight panel and alerts (low health, kill, level-up); record fights in the ledger.
+
 ## Handoff log template
 
 - Date / task ID / branch or commit:

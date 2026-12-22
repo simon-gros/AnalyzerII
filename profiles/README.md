@@ -51,6 +51,17 @@ Use a one-pixel-high region at least two pixels wide. RGB tolerance is inclusive
 
 Rust Profile::live_bar_bp uses the exact reference size and app scale only, a physical client crop origin, and the same frame for every anchor and the track. It reports the contiguous fill endpoint divided by the full track width, floored to basis points. Internal masked dividers retain their physical length. An obscured endpoint, detached fill, absent fill, sub-basis-point positive, incomplete crop or failed anchor returns no reading. No fill alone cannot prove zero. This is geometric evidence only, not absolute HP, XP earned or a confidence score. Authorization, freshness, deduplication and event publication remain caller responsibilities.
 
+## Colour states (combat HUD)
+
+A colorState detector classifies a small region by which calibrated colour covers it: unit count, value is the index of the winning state. An enabled one requires 1-8 states; disabled placeholders may omit them, and other kinds cannot use them. Each state has an id, an RGB with inclusive per-channel tolerance (not matching every colour) and minCoverageBp, the share of region pixels that must match. The state with the highest coverage at or above its minimum wins; none reaching it is "no state", two tied winners or a failed anchor is unknown. Example (portrait ring):
+
+~~~json
+{"id":"player.combat","kind":"colorState","region":"player.ring","unit":"count","enabled":true,"confidenceFloorBp":0,"staleAfterMs":3000,"threshold":1,"hysteresis":1,
+ "states":[{"id":"combat","rgb":[220,30,20],"tolerance":45,"minCoverageBp":5000},{"id":"idle","rgb":[215,175,120],"tolerance":55,"minCoverageBp":5000}]}
+~~~
+
+A single-state detector reads presence: "no state" on a visible panel means absent (for example no target frame), so anchor it to a panel that stays visible. The desktop combat HUD reads detectors and state ids by convention; see [Combat HUD](../docs/COMBAT_HUD.md).
+
 ### Optional rested and normal XP colors
 
 Only for a verified two-state XP track, add a normalXp object inside fill. The primary RGB and tolerance then identify rested XP. Example synthetic alternate: {"rgb":[160,40,180],"tolerance":5,"rowOffset":-1}. The signed vertical offset is relative to the primary row; zero means the same row. The two inclusive color ranges must be disjoint. Both rows must fit the reference and authorized strip. They share the horizontal extent, direction, anchors and divider columns.

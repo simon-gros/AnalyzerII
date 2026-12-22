@@ -2,4 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Smoke tests drive internal native wrappers (number tracks) with recorded readings. -->
+    <InternalsVisibleTo Include="AnalyzerII.Smoke" />
+  </ItemGroup>
 </Project>

@@ -33,8 +33,8 @@ Discovery covered every recorded frame. Two sessions from 2026-12-14 at one fram
 `CombatTracker` turns readings into events:
 
 - **Fight start**: the first red player ring. Combat already on at the first reading is marked *joined in progress*.
-- **Fight end** — The first gold ring closes a fight. The tracker marks evidence lost when an unknown ring reading arrives more than 10 seconds after the last combat reading. A readable return after a long gap can currently merge fights or include unobserved time. The tracker supports a stopped outcome. Ending the Overview watch clears the display.
-- **Kill** — An alive target followed by Dead during combat or settlement counts once per transition. A target change can break that inference. See [attribution limits](#attribution-limits).
+- **Fight end** — The first gold ring closes a fight. Elapsed time is checked before the ring: more than 10 s since the last combat reading closes the fight as evidence lost at that reading, whatever the next frame shows, and a return still in combat starts a fight joined in progress. The tracker supports a stopped outcome. Ending the Overview watch clears the display.
+- **Kill** — An alive target followed by Dead, within one continuous selection, counts once per transition. The target frame blinks out for about a second when a unit dies; an absence longer than 1.5 s, a reaction change between live readings, or a different name read on the Dead frame starts a new selection. After the ring turns gold, only the fight's own selection can still die. See [attribution limits](#attribution-limits).
 - **Damage**: floating numbers first seen during the fight or within 2.5 s after it (kill shots are still rising when the ring turns gold). Dealt and taken totals cover only numbers that were read; unread ones are counted separately, so totals are a lower bound.
 - **Target**: name and level are read by OCR when a target appears or changes reaction, and at fight start.
 - **Level**: read at start, after every fight or kill, and every 30 s; a change needs two equal readings.
@@ -111,11 +111,14 @@ Offline only: synthetic monitor rules, dashboard rendering and a shell run throu
 
 ## Attribution limits
 
-The [December 22 audit](AUDIT_2026-12-22.md) identifies cases that can change totals even when OCR reads the text correctly.
+The [December 22 audit](AUDIT_2026-12-22.md#resolution-status) cases are fixed offline:
 
-- A target change during settlement can replace the prior target or carry alive evidence to a different target. Post-fight recovery can change the stored ending health and mana.
-- A readable return after a gap can extend the duration used for DPS. Only one fight can await settlement. Closing the next fight can shorten the previous eight-second XP window.
-- Two hits of the same colour first seen together can share critical-hit metadata. Simultaneous XP awards or reversed confirmation order can produce different fight and ledger totals.
+- A fight keeps the first target name and level read during it; later selections never rename it. Ending health and mana are frozen when the ring turns gold.
+- Up to four ended fights await settlement, each until its own deadline. XP goes to the one fight whose window contains its first sighting; XP that fits several stays out of fight totals.
+- Each confirmed award has its own ledger identity, so simultaneous and out-of-order awards both count. The combat watch writes awards to the shell session ledger, and Combat detail shows XP read this watch beside XP attributed to settled fights.
+- Critical height belongs to one live number track.
+
+Remaining limits: a direct swap between two units of one reaction is detected only when the name read on the Dead frame differs; an unread name keeps the kill. Two pulls within eight seconds of each other can leave kill XP unattributed rather than guessed.
 
 The two [live probes](#live-sessions-2026-12-22) attributed XP in one of four fights. On the next authorized run, record visible awards, readable amounts, confirmations, ledger gains and fight assignments separately. Preserve unknown amounts and report unattributed awards separately.
 

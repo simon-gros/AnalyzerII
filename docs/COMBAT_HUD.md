@@ -1,6 +1,6 @@
 # Combat HUD
 
-Status 2026-12-22: implemented and replay-verified on four local recordings (226 frames, 3840x2036, 100% UI scale). Not yet verified live: the game was not running when this slice was finished. Exact selectors are in the user-local profile `hud-v1`; nothing here identifies the character.
+Status 2026-12-22: implemented, replay-verified on four local recordings (226 frames, 3840x2036, 100% UI scale) and run live in two sessions (below). Exact selectors are in the user-local profile `hud-v1`; nothing here identifies the character.
 
 ## What is on screen
 
@@ -15,7 +15,7 @@ Discovery covered every recorded frame. Two sessions from 2026-12-14 at one fram
 | Crossed swords on the portrait | player frame | Auto-attack toggled; it can be on before combat starts | not used for fight boundaries |
 | Portrait combat text | on the player portrait | **Damage taken**, white digits for about 1 s; words such as Dodge | floating numbers, `player.feedback` |
 | Target frame | right of centre | Present only with a target | colorState `target.present` on its border |
-| Target name band | target frame | **Red hostile, olive-yellow neutral, green friendly** | colorState `target.reaction` |
+| Target name band | target frame | **Red hostile, olive-yellow neutral, green friendly**; while the target is in combat a glow turns hostile pure red and neutral orange. Brightness varies by target, so the band is read on its lowest rows (below the name text) | colorState `target.reaction` with combat variants (`hostile.combat`) |
 | Target name | target frame | Mob or NPC name | OCR `target.name` (scale 2) |
 | Target health bar | target frame | Green fill; replaced by yellow **Dead** text | colorCoverage `target.health`, colorState `target.dead` |
 | Target ring | target frame | Red while the target is in combat | colorState `target.combat` |
@@ -44,9 +44,19 @@ Fight summaries carry duration, kills, damage dealt, hits, crits, DPS (fights of
 
 Floating numbers: `analyzer_number_lines` finds digits-only lines of one colour and size class (a normal digit never joins an enlarged one; a thin "1" whose flag is antialiased away still joins its number). `analyzer_number_advance` follows them with the award tracks plus a value gate: a read continues only a track that already holds the same value, so a new hit spawning where the last one faded, or a spell sparkle read as nothing, never absorbs it. Numbers live 1.5 s (portrait 1.2 s); two equal hits at one spot within that time count once.
 
+## Live sessions (2026-12-22)
+
+A probe drove `HudWatch` against the running game with the monitor at a 200 ms poll interval.
+
+- **Session 1 (4 min):** three fights against Highlands Bandit (7, hostile), three kills, all started, killed and ended at the right moments; 7-11 dealt and 1-3 taken hits read per fight (14-25 per hit, consistent with the recordings), 9-16 numbers per fight seen but unread. Player level 8; health dropped and regenerated, mana fell during casts. Later, idle targeting of quest NPCs read names and levels (10, 20) correctly.
+- **Session 2 (74 s, the game closed):** one fight against Windsong Crawler (9, neutral), kill, 9 dealt and 6 taken hits.
+- **Timing:** unit-frame analysis p50 under 0.1 ms and floating-text analysis p50 3-4 ms; p95 80-140 ms when OCR reads digits or levels; no dropped frames.
+- **Fixed from live evidence:** the target reaction flickered to unknown, because band brightness varies by target and the target's combat glow recolours the band. It is now read on the band's lowest rows with combat variants, and was checked against every recorded frame. Floating text gets two polls of three during fights, a finished fight waits 8 s for its kill XP, and the player level is retried every 2 s until first read.
+- **Open:** kill XP was attributed to one of three fights in session 1 and read for none in session 2 (seen once, unreadable). The probe now saves the floating-text crops after each kill to diagnose this in the next session.
+
 ## Live operation
 
-`HudWatch` alternates two analysis crops per poll: unit frames, then the floating-text area (the same crop as the award watch). At the monitor's 500 ms poll each is read about once per second. Floating numbers are searched and read only during a fight and its grace period, at most 6 OCR reads per frame; level and name reads happen only when they may have changed. Measured offline on this machine: the HUD plan takes about 12 us per frame, the number search about 4 ms for a 1920x1000 crop in two colours, and an OCR read 8-60 ms (Medium, DirectML).
+`HudWatch` alternates two analysis crops: unit frames and the floating-text area (the same crop as the award watch), with floating text getting two polls of three during fights. The desktop monitor's poll interval is configurable (`WindowMonitor.Interval`); at 200 ms each crop is read 1.5-3 times per second. Floating numbers are searched and read only during a fight and its grace period, at most 6 OCR reads per frame; level and name reads happen only when they may have changed. Measured offline on this machine: the HUD plan takes about 12 us per frame, the number search about 4 ms for a 1920x1000 crop in two colours, and an OCR read 8-60 ms (Medium, DirectML).
 
 The watch is a library like the award watch; Overview wiring and the live probe are the next step.
 

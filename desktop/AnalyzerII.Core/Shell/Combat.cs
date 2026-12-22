@@ -69,6 +69,8 @@ public sealed record TargetKilled(ulong AtNs, ulong Frame, FightTarget Target) :
 public sealed record FightEnded(ulong AtNs, FightSummary Summary) : CombatEvent(AtNs);
 public sealed record HitObserved(ulong AtNs, Hit Hit, bool InFight) : CombatEvent(AtNs);
 public sealed record LevelChanged(ulong AtNs, int? From, int To) : CombatEvent(AtNs);
+/// <summary>An XP award; InFight when it was added to the open or just-ended fight.</summary>
+public sealed record XpAwarded(ulong AtNs, uint Value, bool InFight) : CombatEvent(AtNs);
 
 /// <summary>
 /// Turns unit-frame snapshots and floating-number hits into fights, kills and level changes.
@@ -76,8 +78,12 @@ public sealed record LevelChanged(ulong AtNs, int? From, int To) : CombatEvent(A
 /// arrive late (they are confirmed after their first frame) and are attributed by first-seen
 /// time. Not thread-safe.
 /// </summary>
-public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLimitNs, ulong graceNs = CombatTracker.DefaultGraceNs)
+public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLimitNs, ulong graceNs = CombatTracker.DefaultGraceNs,
+    ulong settleNs = CombatTracker.DefaultSettleNs)
 {
+    /// <summary>A finished fight is published this long after it ended. Kill XP text is confirmed
+    /// after two reads at about 1 Hz and can arrive 3-5 s after the portrait turns idle.</summary>
+    public const ulong DefaultSettleNs = 8_000_000_000UL;
     /// <summary>A fight with no combat reading for this long ends as evidence lost.</summary>
     public const ulong DefaultGapLimitNs = 10_000_000_000UL;
     /// <summary>Floating texts outlive the combat flag: a kill shot is still rising after the
@@ -196,11 +202,14 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
         else if (closing is { } c && firstNs <= c.EndNs + graceNs) c.Fight.Unread++;
     }
 
-    /// <summary>Experience awarded (floating XP text) attributed to the open or closing fight.</summary>
-    public void ObserveXp(ulong firstNs, uint xp)
+    /// <summary>Experience awarded (floating XP text), attributed by its first-seen time to the open
+    /// fight, or to the fight that ended at most the settle time before it (kill XP).</summary>
+    public IReadOnlyList<CombatEvent> ObserveXp(ulong firstNs, uint xp)
     {
-        if (open is { } f && firstNs >= f.StartNs) f.Xp += xp;
-        else if (closing is { } c && firstNs <= c.EndNs + graceNs * 2) c.Fight.Xp += xp;
+        var fight = open is { } f && firstNs >= f.StartNs ? f
+            : closing is { } c && firstNs >= c.Fight.StartNs && firstNs <= c.EndNs + settleNs ? c.Fight : null;
+        if (fight != null) fight.Xp += xp;
+        return [new XpAwarded(firstNs, xp, fight != null)];
     }
 
     /// <summary>Close the open fight (watch stopped) and publish anything pending.</summary>
@@ -241,7 +250,7 @@ public sealed class CombatTracker(ulong gapLimitNs = CombatTracker.DefaultGapLim
     // Publish the closing fight once its grace period has passed.
     private void Settle(ulong nowNs, List<CombatEvent> events)
     {
-        if (closing is not { } c || (nowNs != ulong.MaxValue && nowNs <= c.EndNs + graceNs * 2)) return;
+        if (closing is not { } c || (nowNs != ulong.MaxValue && nowNs <= c.EndNs + Math.Max(settleNs, graceNs))) return;
         closing = null;
         var f = c.Fight;
         var summary = new FightSummary(f.StartFrame, f.StartNs, c.EndNs, c.End, f.Joined, f.Target, f.Kills,

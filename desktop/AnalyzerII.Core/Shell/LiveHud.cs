@@ -17,7 +17,8 @@ internal readonly record struct NumberLine(TextBox Line, TextBox Digits, uint Di
 /// (analyzer_hud_*). Detector ids and state ids are a profile convention: player.health,
 /// player.mana (bars), player.combat and target.combat (states combat/idle), target.present
 /// (state shown), target.health (bar), target.reaction (hostile/neutral/friendly) and
-/// target.dead (state dead). Missing detectors read null. The crop is the bounding box of the
+/// target.dead (state dead). State ids may carry a variant after a dot (hostile.combat). Missing
+/// detectors read null. The crop is the bounding box of the
 /// detectors, their anchors and the OCR regions player.level, target.level, target.name and
 /// player.feedback. Not thread-safe.
 /// </summary>
@@ -146,7 +147,9 @@ public sealed class HudReader : IDisposable
         }
         var shown = Flag("target.present", "shown", null);
         var dead = shown == true ? Flag("target.dead", "dead", null) : null;
-        var reaction = shown == true ? State("target.reaction", out _) switch
+        // A state id's first segment is its meaning: "hostile.combat" is the hostile band under the
+        // target's red combat glow.
+        var reaction = shown == true ? State("target.reaction", out _)?.Split('.')[0] switch
         {
             "hostile" => TargetReaction.Hostile,
             "neutral" => TargetReaction.Neutral,
@@ -271,6 +274,8 @@ public sealed class HudWatch : IAsyncDisposable
     public const int MaxReadsPerFrame = 6;
     /// <summary>Re-read the player level at most this often outside level-relevant moments.</summary>
     public const ulong LevelRefreshNs = 30_000_000_000UL;
+    /// <summary>Retry interval until the player level has been read once.</summary>
+    public const ulong LevelRetryNs = 2_000_000_000UL;
 
     private readonly HudReader reader;
     private readonly HudCalibration calibration;
@@ -282,7 +287,8 @@ public sealed class HudWatch : IAsyncDisposable
     private Guid? generation;
     private ulong lastCentreFrame, lastLevelNs;
     private ulong? combatEndNs;
-    private bool next;
+    private long polls;
+    private ulong lastUnitNs;
     private bool? lastShown;
     private TargetReaction? lastReaction;
 
@@ -309,8 +315,14 @@ public sealed class HudWatch : IAsyncDisposable
         taken = new(calibration.Taken);
     }
 
-    /// <summary>The crop to request next: unit frames and floating text alternate.</summary>
-    public LiveCrop NextCrop() => (next = !next) ? reader.Crop : TextCrop;
+    /// <summary>The crop to request next. Outside fights unit frames and floating text alternate;
+    /// during a fight and its grace period floating text gets two polls of every three, because
+    /// numbers live about 1-1.5 s while unit-frame state changes slowly.</summary>
+    public LiveCrop NextCrop()
+    {
+        var turn = polls++;
+        return NearFight(lastUnitNs) ? (turn % 3 == 0 ? reader.Crop : TextCrop) : (turn % 2 == 0 ? reader.Crop : TextCrop);
+    }
 
     public async Task<IReadOnlyList<CombatEvent>> ObserveAsync(WindowStatus image, CancellationToken cancel = default)
     {
@@ -332,6 +344,7 @@ public sealed class HudWatch : IAsyncDisposable
     {
         if (reader.Read(image) is not { } s) return;
         Snapshots++;
+        lastUnitNs = s.CaptureNs;
         var wasInFight = Tracker.InFight;
         events.AddRange(Tracker.Observe(s));
         if (wasInFight && !Tracker.InFight) combatEndNs = s.CaptureNs;
@@ -350,9 +363,10 @@ public sealed class HudWatch : IAsyncDisposable
                 events[start] = (FightStarted)events[start] with { Target = target };
         }
         else if (s.TargetShown == false) (TargetName, TargetLevel) = (null, null);
-        // Player level: first reading, after each fight (a kill can level up) and periodically.
+        // Player level: until the first reading every 2 s, then after each fight or kill (a kill can
+        // level up) and periodically.
         if (s.PlayerHealthBp != null && (lastLevelNs == 0 || events.OfType<FightEnded>().Any() || events.OfType<TargetKilled>().Any()
-            || s.CaptureNs - lastLevelNs >= LevelRefreshNs))
+            || s.CaptureNs - lastLevelNs >= (Tracker.PlayerLevel == null ? LevelRetryNs : LevelRefreshNs)))
         {
             lastLevelNs = s.CaptureNs;
             if (await NumberAsync(frame, "player.level", 3, cancel) is { } level) events.AddRange(Tracker.ObserveLevel(s.CaptureNs, level));
@@ -371,7 +385,7 @@ public sealed class HudWatch : IAsyncDisposable
         TextFrames++;
         if (award != null)
             foreach (var xp in await award.ObserveAsync(image, cancel))
-                if (xp.Value is { } v) Tracker.ObserveXp(xp.FirstNs, v);
+                if (xp.Value is { } v) events.AddRange(Tracker.ObserveXp(xp.FirstNs, v));
         var frame = new FramePixels(id.FrameId, image.CaptureNs, TextCrop.Region.Width, TextCrop.Region.Height, pixels);
         var whole = new PreviewRegion(0, 0, TextCrop.Region.Width, TextCrop.Region.Height);
         var active = NearFight(image.CaptureNs);

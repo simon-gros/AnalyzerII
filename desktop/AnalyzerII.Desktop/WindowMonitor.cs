@@ -7,6 +7,10 @@ namespace AnalyzerII.Desktop;
 
 internal sealed class WindowMonitor : IWindowMonitor
 {
+    /// <summary>Pause between polls. 500 ms for single-field watches; the combat HUD alternates crops
+    /// and uses a shorter pause so floating numbers are seen at least twice in their life.</summary>
+    public TimeSpan Interval { get; init; } = TimeSpan.FromMilliseconds(500);
+
     public Task RunAsync(uint pid, Func<LiveCrop?> getCrop, Action<WindowStatus> report, CancellationToken stop) => Task.Run(async () =>
     {
         var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "analyzer-capture.exe"))
@@ -34,7 +38,7 @@ internal sealed class WindowMonitor : IWindowMonitor
                 stop.ThrowIfCancellationRequested();
                 report(status);
                 if (!status.Receiving) break;
-                await Task.Delay(500, stop);
+                await Task.Delay(Interval, stop);
             }
         }
         finally

@@ -163,10 +163,13 @@ internal static class HudTests
         t.Observe(Dealt(5 * S + S / 2, 6));
         t.Observe(Dealt(9 * S, 50));
         check(t.StrayHits == 1, "a hit long after the fight is stray");
-        ev = t.Observe(Snap(11 * S, false));
+        check(t.ObserveXp(8 * S, 60) is [XpAwarded { InFight: true }], "kill XP confirmed 3 s after the fight joins it");
+        check(t.Observe(Snap(11 * S, false)).Count == 0, "the fight stays open for XP until the settle time");
+        check(t.ObserveXp(14 * S, 40) is [XpAwarded { InFight: false }], "XP long after the fight is not attributed");
+        ev = t.Observe(Snap(14 * S, false));
         var f = t.Fights.Single();
         check(ev is [FightEnded] && f is { StartNs: 2 * S, EndNs: 5 * S, End: FightEnd.LeftCombat, Kills: 1, DamageDealt: 49, HitsDealt: 3, Crits: 1 }
-            && f.Target == new FightTarget("Prideclaw", 6, TargetReaction.Hostile) && f.Dps is > 16.3 and < 16.4,
+            && f.Target == new FightTarget("Prideclaw", 6, TargetReaction.Hostile) && f.Dps is > 16.3 and < 16.4 && f.Xp == 60,
             $"summary after grace: late kill-shot counted, stray hit not ({f})");
 
         // Evidence lost: combat on, then nothing readable for longer than the gap limit.
@@ -175,7 +178,7 @@ internal static class HudTests
         g.Observe(Snap(5 * S, null, null, null));
         g.Observe(Snap(12 * S, null, null, null));
         check(!g.InFight, "a long gap without a combat reading ends the fight");
-        g.Observe(Snap(30 * S, null, null, null));
+        g.Observe(Snap(40 * S, null, null, null));
         check(g.Fights is [{ End: FightEnd.EvidenceLost, EndNs: S }], "evidence-lost fight ends at its last combat reading");
 
         // Joined in progress and stopped.
@@ -208,7 +211,8 @@ internal static class HudTests
         var calibration = new HudCalibration(new(0, 0, W, 140), HudCalibration.Measured4K.Dealt, HudCalibration.Measured4K.Taken);
         await using var watch = new HudWatch(reader, calibration, Open);
         check(watch.NextCrop() == watch.UnitCrop && watch.NextCrop() == watch.TextCrop && watch.NextCrop() == watch.UnitCrop,
-            "crops alternate between unit frames and floating text");
+            "outside fights crops alternate between unit frames and floating text");
+        watch.NextCrop();
         var gen = Guid.NewGuid();
         var unit = new Client().Player(false, 100, 100).Cut(reader.Crop.Region);
         var ev = await watch.ObserveAsync(Frame(watch.UnitCrop, unit, 1, S, gen));
@@ -220,6 +224,8 @@ internal static class HudTests
         ev = await watch.ObserveAsync(Frame(watch.UnitCrop, fight, 3, 2 * S, gen));
         check(ev.OfType<FightStarted>().SingleOrDefault() is { Target: { Name: not null, Level: 50, Reaction: TargetReaction.Hostile } },
             $"a fight start reads the target name and level ({string.Join(", ", ev)})");
+        var schedule = Enumerable.Range(0, 6).Select(_ => watch.NextCrop() == watch.TextCrop ? 'T' : 'U').ToArray();
+        check(schedule.Count(c => c == 'T') == 4, $"during a fight floating text gets two polls of three ({string.Concat(schedule)})");
         ev = await watch.ObserveAsync(Frame(watch.UnitCrop, new Client().Player(false, 90, 80).Cut(reader.Crop.Region), 4, 3 * S, gen));
         var ended = watch.End();
         check(ended.OfType<FightEnded>().SingleOrDefault() is { Summary: { End: FightEnd.LeftCombat, Kills: 0 } } && watch.Snapshots == 3,

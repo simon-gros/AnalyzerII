@@ -101,6 +101,12 @@ The watch accumulates observed damage dealt and taken, hits, criticals, unread h
 
 The tracker keeps the latest 64 summaries. The chart compares the latest 12 in watch order, independently of the eight shared Activity rows. Both lines use the same damage scale. The horizontal axis is fight number, not time; a missing direction breaks its line. Hover or use Left/Right for exact values. New frames reuse the chart until settlement. Ending the watch clears this in-memory view.
 
+## Stopping a watch (offline, 2026-12-22)
+
+Every exit from a combat watch (Stop, collapsing the live controls, a profile switch or a failure) closes it exactly once while its state is still in scope. Floating numbers end, an award seen but never confirmed ends as **unread** (never zero), an open fight ends as **stopped** and counts as partial, and pending fights settle. The result is kept in memory as `LastCombatWatch`: settled totals, fights, XP read into the session ledger, award count, unread awards and whether the ledger accepted every award. The old watch never republishes Overview, so it cannot overwrite a newer watch. Nothing is written to disk yet; this is the input a future history store will persist.
+
+If the session ledger is full, Combat detail marks **XP read this watch** as incomplete (a lower bound) instead of showing a silently short total.
+
 ## Levels reached (offline, 2026-12-22)
 
 The first confirmed badge of a watch is a **baseline**: the level the player already had, never an achievement. A confirmed increase above every level seen while the player frame stayed in view is **reached**, the only milestone. A confirmed lower or already-seen level is a **reread** (3 → 4, misread back to 3, then 4 again gives one milestone). If the player frame is out of view for more than 10 s (loading screen, relog, possibly another character), the next different badge is a **new baseline**; an unchanged badge restores continuity.

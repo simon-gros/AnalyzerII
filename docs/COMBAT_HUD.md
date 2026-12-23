@@ -72,6 +72,15 @@ Kill XP reached its fight in **7 of 7** kills, against 1 of 4 in the December 22
 
 Still weak: damage coverage. Per fight, 4-24 floating numbers were seen but never read, against 5-13 read (17 s Prideclaw fight: 12 read, 24 unread), with no OCR budget skips. Not exercised in this run: low health or mana (lowest health 72.9%), a level-up, a double pull, a target swap after a kill, and an observation gap.
 
+## Live session 4 (2026-12-23)
+
+Ten minutes against level 7-8 mobs (Al'Aketh Stormcaller, Living Lightning, Skypriest Aanders), with low-health pulls. 19 fights (one stopped), 17 kills; 19 awards seen, 17 confirmed and all 17 (1,027 XP) assigned to a fight; 2 seen once and never confirmed. Ledger: 17 gains, no duplicates or rejections. 2,774 frames, none dropped; floating text p95 272 ms.
+
+- **Low health and mana fired live:** health at 28.98%, 28.01% and 26.08% entered Low once each and recovered at 39.13%; mana entered Low at 19.51% and recovered at 34.14%. No repeat announcements during occlusion. Windows delivery was not part of the probe.
+- **Gaps in the reading, not attribution:** one Living Lightning death was not seen (the player selected an NPC right after), so its fight has its XP but no kill; one Al'Aketh kill's XP was read once and never confirmed, so that fight shows no XP. The confirmation rule (two agreeing reads) is the limiting stage.
+- **Unread damage, diagnosed from saved crops** (38 events, 150 local PNGs, not committed): the unread count mixes real misses with non-damage digits. Real misses: numbers spawning behind a ranged target's small nameplate (name text and bars split the glyphs). Not damage: a white digit in a small icon box above a nameplate, and empty frames after a number faded. Unread hits are therefore an upper bound on missed damage, not a count of it.
+- **Player level badge read blank for the whole run** (it read 8 in session 3). Not yet diagnosed; the level card and milestones stay unknown rather than wrong.
+
 ## Live operation
 
 `HudWatch` alternates unit frames and floating text. Two of every three polls during combat request floating text. At a 200 ms poll delay, processing time also affects the achieved rate. Damage detection runs around fights. The [damage reader](../desktop/AnalyzerII.Core/Shell/LiveHud.cs) allows six OCR calls **per colour**. White and yellow together can request up to 12 damage reads on a primary floating-text frame, plus separate XP reads. Portrait damage, names and levels use unit frames.

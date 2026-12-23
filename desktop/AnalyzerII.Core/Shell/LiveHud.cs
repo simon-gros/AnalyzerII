@@ -374,7 +374,7 @@ public sealed class HudWatch : IAsyncDisposable
         // A Dead frame right after a live selection: one name read separates a kill from a swap to
         // another, already dead unit of the same reaction (audit 2026-12-22 #2).
         if (s.TargetDead == true && lastTargetAlive && TargetName != null
-            && await TextAsync(frame, "target.name", 2, cancel) is { Length: > 1 } deadName && deadName != TargetName)
+            && CleanName(await TextAsync(frame, "target.name", 2, cancel)) is { } deadName && deadName != TargetName)
         {
             Tracker.TargetChanged();
             TargetName = deadName;
@@ -387,7 +387,7 @@ public sealed class HudWatch : IAsyncDisposable
         if (s.TargetShown != null) (lastShown, lastReaction) = (s.TargetShown, s.Reaction);
         if (targetChanged || events.OfType<FightStarted>().Any())
         {
-            TargetName = await TextAsync(frame, "target.name", 2, cancel) is { } name && name.Length > 1 ? name : null;
+            TargetName = CleanName(await TextAsync(frame, "target.name", 2, cancel));
             TargetLevel = await NumberAsync(frame, "target.level", 3, cancel);
             Tracker.ObserveTarget(TargetName, TargetLevel);
             // Publish the start with what was just read about the target.
@@ -471,6 +471,19 @@ public sealed class HudWatch : IAsyncDisposable
     private async Task<int?> NumberAsync(FramePixels frame, string region, int scale, CancellationToken cancel) =>
         reader.TextRegion(region) is { } r && await ReadAsync(frame, r.X, r.Y, r.Width, r.Height, scale, cancel) is
         { Ok: true, Number: decimal n, MinConfidence: >= 0.9 } && n == decimal.Truncate(n) && n is >= 1 and <= 1000 ? (int)n : null;
+
+    /// <summary>A unit name as read, or null when the read cannot be a name. Live 2026-12-23: a boss
+    /// read as "/ulgara the Insatiable" stuck to its fight, because a fight keeps its first name.
+    /// Unknown is better than wrong: the first character must be a letter or digit, and the rest
+    /// letters, digits, single spaces, hyphens or apostrophes.</summary>
+    internal static string? CleanName(string? text)
+    {
+        var name = text?.Trim();
+        if (name is not { Length: >= 2 and <= 64 } || !char.IsLetterOrDigit(name[0]) || name.Contains("  ", StringComparison.Ordinal)) return null;
+        foreach (var c in name)
+            if (!(char.IsLetterOrDigit(c) || c is ' ' or '-' or '\'' or '’')) return null;
+        return name;
+    }
 
     private async Task<string?> TextAsync(FramePixels frame, string region, int scale, CancellationToken cancel) =>
         reader.TextRegion(region) is { } r && await ReadAsync(frame, r.X, r.Y, r.Width, r.Height, scale, cancel) is

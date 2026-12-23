@@ -23,6 +23,10 @@ internal static class HudTests
         Tracker(Check);
         Resources(Check);
         Levels(Check);
+        foreach (var (read, expected) in new (string?, string?)[] { ("Prideclaw", "Prideclaw"), (" Galestrider ", "Galestrider"),
+                     ("Teeri Wellwind", "Teeri Wellwind"), ("Gul'gara the Insatiable", "Gul'gara the Insatiable"), ("Blood-Fang", "Blood-Fang"),
+                     ("/ulgara the Insatiable", null), ("|Prideclaw", null), ("Pride:claw", null), ("x", null), ("", null), (null, null), ("Two  spaces", null) })
+            Check(HudWatch.CleanName(read) == expected, $"target name read '{read}' -> '{expected}'");
         AuditFights(Check);
         AuditCrits(Check);
         Watch(Check).GetAwaiter().GetResult();

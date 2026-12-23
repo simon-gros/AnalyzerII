@@ -468,9 +468,20 @@ public sealed class HudWatch : IAsyncDisposable
         return seen;
     }
 
-    private async Task<int?> NumberAsync(FramePixels frame, string region, int scale, CancellationToken cancel) =>
-        reader.TextRegion(region) is { } r && await ReadAsync(frame, r.X, r.Y, r.Width, r.Height, scale, cancel) is
-        { Ok: true, Number: decimal n, MinConfidence: >= 0.9 } && n == decimal.Truncate(n) && n is >= 1 and <= 1000 ? (int)n : null;
+    /// <summary>A level badge as a whole number 1-1000. The badge box touches the portrait ring; when the
+    /// full box does not read as a clean number, one retry 4 px inside it (live 2026-12-23: level 9 read
+    /// as "r 9" on the full box for a whole session, and as 9 at confidence 1.00 inside it).</summary>
+    private async Task<int?> NumberAsync(FramePixels frame, string region, int scale, CancellationToken cancel)
+    {
+        if (reader.TextRegion(region) is not { } r) return null;
+        static int? Whole(OcrPreviewResult? read) => read is { Ok: true, Number: decimal n, MinConfidence: >= 0.9 }
+            && n == decimal.Truncate(n) && n is >= 1 and <= 1000 ? (int)n : null;
+        if (Whole(await ReadAsync(frame, r.X, r.Y, r.Width, r.Height, scale, cancel)) is int full) return full;
+        const int inset = 4;
+        return r.Width > 3 * inset && r.Height > 3 * inset
+            ? Whole(await ReadAsync(frame, r.X + inset, r.Y + inset, r.Width - 2 * inset, r.Height - 2 * inset, scale, cancel))
+            : null;
+    }
 
     /// <summary>A unit name as read, or null when the read cannot be a name. Live 2026-12-23: a boss
     /// read as "/ulgara the Insatiable" stuck to its fight, because a fight keeps its first name.

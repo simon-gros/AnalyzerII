@@ -10,6 +10,8 @@
 //! Known limit: if every line has faded and the next new line repeats the newest faded line
 //! exactly, it is taken for the old line reappearing and missed.
 
+use serde::{Deserialize, Serialize};
+
 /// One classified chat line. Text is normalized: trimmed, single spaces, no trailing period.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ChatLine {
@@ -89,10 +91,13 @@ pub fn classify(text: &str) -> ChatLine {
     ChatLine::Other(line)
 }
 
-/// Seen chat lines (bounded) and recent fishing activity for one watch.
-#[derive(Default)]
+/// Seen chat lines (bounded) and recent fishing activity for one watch. Serializable so a
+/// managed caller can own the state between pure FFI steps.
+#[derive(Default, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ChatTracker {
-    history: Vec<ChatLine>,
+    /// Normalized text of remembered lines, oldest first.
+    history: Vec<String>,
     primed: bool,
     last_cast_ns: Option<u64>,
 }
@@ -119,17 +124,18 @@ impl ChatTracker {
 
     /// Lines of one frame, top to bottom. The first frame only primes history.
     pub fn observe(&mut self, at_ns: u64, lines: &[&str]) -> Vec<FishingEvent> {
-        let lines: Vec<ChatLine> = lines.iter().map(|l| classify(l)).collect();
+        let texts: Vec<String> = lines.iter().map(|l| normalize(l)).collect();
+        let lines: Vec<ChatLine> = texts.iter().map(|l| classify(l)).collect();
         if !self.primed {
             self.primed = true;
-            self.remember(&lines);
+            self.remember(&texts);
             return Vec::new();
         }
         // Longest prefix of this frame that equals the end of the history.
-        let max = lines.len().min(self.history.len());
+        let max = texts.len().min(self.history.len());
         let overlap = (0..=max)
             .rev()
-            .find(|&k| self.history[self.history.len() - k..] == lines[..k])
+            .find(|&k| self.history[self.history.len() - k..] == texts[..k])
             .unwrap_or(0);
         let fresh = &lines[overlap..];
         let fishing_nearby = |i: usize| {
@@ -170,15 +176,110 @@ impl ChatTracker {
             }
         }
         self.history.truncate(self.history.len() - overlap);
-        self.remember(&lines);
+        self.remember(&texts);
         events
     }
 
-    fn remember(&mut self, lines: &[ChatLine]) {
+    fn remember(&mut self, lines: &[String]) {
         self.history.extend_from_slice(lines);
         let excess = self.history.len().saturating_sub(HISTORY_LIMIT);
         self.history.drain(..excess);
     }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct StepRequest {
+    version: u32,
+    #[serde(default)]
+    state: Option<ChatTracker>,
+    at_ns: u64,
+    #[serde(default)]
+    cast_seen: bool,
+    lines: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase",
+    tag = "kind"
+)]
+enum EventOut<'a> {
+    Catch {
+        item: &'a str,
+        quantity: u32,
+        at_ns: u64,
+    },
+    Loot {
+        item: &'a str,
+        quantity: u32,
+        at_ns: u64,
+    },
+    SkillUp {
+        level: u32,
+        at_ns: u64,
+    },
+}
+
+/// Maximum lines per frame and characters per line accepted by `step`.
+pub const MAX_LINES: usize = 32;
+pub const MAX_LINE_CHARS: usize = 256;
+
+/// Pure FFI step: `{"version":1,"state":null|{...},"atNs":n,"castSeen":bool,"lines":[...]}` to
+/// `{"state":{...},"events":[{"kind":"catch","item":..,"quantity":..,"atNs":..},...]}`. The
+/// caller keeps the returned state for the next frame; null state primes a new watch.
+pub fn step(bytes: &[u8]) -> Option<String> {
+    let request: StepRequest = serde_json::from_slice(bytes).ok()?;
+    if request.version != 1
+        || request.at_ns == 0
+        || request.lines.len() > MAX_LINES
+        || request
+            .lines
+            .iter()
+            .any(|l| l.chars().count() > MAX_LINE_CHARS)
+    {
+        return None;
+    }
+    let mut tracker = request.state.unwrap_or_default();
+    if tracker.history.len() > HISTORY_LIMIT
+        || tracker.last_cast_ns.is_some_and(|c| c > request.at_ns)
+    {
+        return None;
+    }
+    if request.cast_seen {
+        tracker.observe_cast(request.at_ns);
+    }
+    let lines: Vec<&str> = request.lines.iter().map(String::as_str).collect();
+    let events = tracker.observe(request.at_ns, &lines);
+    let out: Vec<EventOut> = events
+        .iter()
+        .map(|e| match e {
+            FishingEvent::Catch {
+                item,
+                quantity,
+                at_ns,
+            } => EventOut::Catch {
+                item,
+                quantity: *quantity,
+                at_ns: *at_ns,
+            },
+            FishingEvent::Loot {
+                item,
+                quantity,
+                at_ns,
+            } => EventOut::Loot {
+                item,
+                quantity: *quantity,
+                at_ns: *at_ns,
+            },
+            FishingEvent::SkillUp { level, at_ns } => EventOut::SkillUp {
+                level: *level,
+                at_ns: *at_ns,
+            },
+        })
+        .collect();
+    serde_json::to_string(&serde_json::json!({ "state": tracker, "events": out })).ok()
 }
 
 #[cfg(test)]
@@ -198,6 +299,36 @@ mod tests {
                 _ => None,
             })
             .collect()
+    }
+
+    #[test]
+    fn json_step_round_trips_state_and_rejects_bad_requests() {
+        let first = step(br#"{"version":1,"state":null,"atNs":1,"castSeen":true,"lines":["You receive loot: [Raw Sagefish]"]}"#).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&first).unwrap();
+        assert_eq!(v["events"], serde_json::json!([]), "first frame primes");
+        let state = v["state"].to_string();
+        let second = step(format!(
+            r#"{{"version":1,"state":{state},"atNs":2,"castSeen":false,"lines":["You receive loot: [Raw Sagefish]","You receive loot: [Raw Sagefish]x2"]}}"#
+        ).as_bytes()).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&second).unwrap();
+        assert_eq!(
+            v["events"],
+            serde_json::json!([{"kind":"catch","item":"Raw Sagefish","quantity":2,"atNs":2}])
+        );
+        for bad in [
+            r#"{"version":2,"atNs":1,"lines":[]}"#,
+            r#"{"version":1,"atNs":0,"lines":[]}"#,
+            r#"{"version":1,"atNs":1,"lines":[],"extra":1}"#,
+            r#"{"version":1,"atNs":5,"state":{"history":[],"primed":true,"lastCastNs":9},"lines":[]}"#,
+            "not json",
+        ] {
+            assert!(step(bad.as_bytes()).is_none(), "{bad}");
+        }
+        let many = format!(
+            r#"{{"version":1,"atNs":1,"lines":[{}]}}"#,
+            vec![r#""x""#; MAX_LINES + 1].join(",")
+        );
+        assert!(step(many.as_bytes()).is_none());
     }
 
     #[test]

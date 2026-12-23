@@ -621,6 +621,34 @@ pub unsafe extern "C" fn analyzer_health_replay(
     }
 }
 
+/// One fishing chat step (pure): tracker state and one frame's chat lines in, new state and
+/// events out. Same size negotiation as profile resolution.
+/// # Safety
+/// Request readable for request_len bytes; out_len writable; buffer writable for
+/// buffer_len bytes or null for a zero-length size query. Buffers must not alias.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn analyzer_fishing_step(
+    abi_version: u32,
+    request: *const c_char,
+    request_len: usize,
+    buffer: *mut c_char,
+    buffer_len: usize,
+    out_len: *mut usize,
+) -> AnalyzerStatus {
+    // SAFETY: identical pointer contract to json_call.
+    unsafe {
+        json_call(
+            abi_version,
+            request,
+            request_len,
+            buffer,
+            buffer_len,
+            out_len,
+            |bytes| analyzer_core::fishing::step(bytes).ok_or(()),
+        )
+    }
+}
+
 /// Evaluate an offline threat replay. Same size negotiation as profile resolution.
 /// # Safety
 /// Request readable for request_len bytes; out_len writable; buffer writable for

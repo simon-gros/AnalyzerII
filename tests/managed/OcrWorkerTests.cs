@@ -9,6 +9,7 @@ using AnalyzerII.Core.Replay;
 /// numeric-slow: numeric answers after 750 ms (inference slower than a 500 ms poll);
 /// wrongid: answers with a different id; garbage: answers with a non-JSON line;
 /// award: answers with the crop width, so one floating text reads the same value every frame.
+/// fishing: answers from the crop's colours: blue ink reads as a Fishing skill-up, green as a catch.
 /// </summary>
 internal static class FakeOcrService
 {
@@ -28,6 +29,21 @@ internal static class FakeOcrService
             var provider = mode is "numeric" or "numeric-slow" && request.RootElement.GetProperty("width").GetInt32() == 64
                 && request.RootElement.GetProperty("height").GetInt32() == 24 ? "pp-ocrv6-medium-cpu" : "fake";
             var answer = mode == "wrongid" ? id + 1000 : id;
+            if (mode == "fishing")
+            {
+                var hex = request.RootElement.GetProperty("hex").GetString()!;
+                bool blue = false, green = false;
+                for (var i = 0; i + 8 <= hex.Length; i += 8)
+                {
+                    int b = Convert.ToInt32(hex.Substring(i, 2), 16), g = Convert.ToInt32(hex.Substring(i + 2, 2), 16), r = Convert.ToInt32(hex.Substring(i + 4, 2), 16);
+                    blue |= b > 200 && r < 130 && g < 130;
+                    green |= g > 150 && r < 90 && b < 90;
+                }
+                var text = blue ? "Your skill in Fishing has increased to 2." : green ? "You receive loot: [Raw Sagefish]" : "";
+                output.WriteLine($"{{\"id\":{id},\"ok\":true,\"provider\":\"fake\",\"text\":\"{text}\",\"number\":null,\"minConfidence\":0.99,\"micros\":10}}");
+                output.Flush();
+                continue;
+            }
             if (mode == "award")
             {
                 var width = request.RootElement.GetProperty("width").GetInt32();

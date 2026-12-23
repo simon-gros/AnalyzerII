@@ -188,6 +188,11 @@ analyzer_status analyzer_hud_release(analyzer_hud_plan* plan);
 analyzer_status analyzer_health_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);
 
+/* Pure fishing chat step v1: tracker state and one frame's chat lines in, new state and events
+   out (docs/FISHING.md). Same buffer contract as profile resolution. */
+analyzer_status analyzer_fishing_step(uint32_t abi_version, const char* request, size_t request_len,
+                                       char* buffer, size_t buffer_len, size_t* out_len);
+
 /* Pure offline threat replay v1 (<= 4 MiB); same buffer contract as profile resolution. */
 analyzer_status analyzer_threat_replay(uint32_t abi_version, const char* request, size_t request_len,
                                         char* buffer, size_t buffer_len, size_t* out_len);

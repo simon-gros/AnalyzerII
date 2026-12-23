@@ -104,6 +104,8 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 
 ## Current handoff
 
+**December 23 · Fishing live watch (P13.02-.03).** `analyzer_fishing_step` and a managed `FishingWatch` (chat and cast-bar crops, colour line finder, shared OCR worker) replay all 60 recorded frames with real OCR to the same 6 catches and skill 7, with the cast bar seen on 38 fishing frames. Corrected the cast-bar calibration, which had been measured on a scaled preview. Not yet in the shell UI.
+
 **December 23 · Fishing (P13.01-.03, .05).** [Fishing](FISHING.md): one 3-minute authorized recording calibrated the chat and cast-bar regions locally; OCR read every catch, crafting and skill-up line exactly. A pure Rust recognizer (`analyzer_core::fishing`) classifies lines, deduplicates by alignment with seen history and separates catches from plain loot; it finds exactly the 6 recorded catches in order. Fixture `tests/fixtures/fishing/chat_rows.tsv` keeps only loot, crafting and skill-up text. Next: live chat and cast-bar reading, a Fishing card in Overview, and a live session with mob loot mixed in.
 
 **December 23 · Live session 4.** [Results](COMBAT_HUD.md#live-session-4-2026-12-23): low health (3x) and low mana (1x) entered and recovered correctly in gameplay; 17 of 17 confirmed awards reached their fight; losses were one unseen death and one unconfirmed award. Unread damage is inflated by non-damage digits (icon box above the nameplate) and by numbers drawn behind a distant nameplate. The player level badge read blank all run. Next: exclude nameplate icon and level-box digits from damage candidates; diagnose the blank level badge; consider confirming an award from one high-confidence read when it is the only text in the field.

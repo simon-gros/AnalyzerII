@@ -10,7 +10,7 @@ Status 2026-12-23: calibrated from one authorized recording (60 frames, one per 
 | Catch line | chat | Green `You receive loot:` followed by the white item name in brackets, e.g. `[Raw Longjaw Mud Snapper]` |
 | Skill-up line | chat | Blue `Your skill in Fishing has increased to N.` |
 | Other system lines | chat | `You create: [...]` (crafting, same green), `Your skill in Cooking ...` (blue) |
-| Fishing cast bar | about x 1629-1971, y 1611-1650 | Green channel bar labelled `Fishing` while the line is out |
+| Fishing cast bar | green fill x 1740-2100, y 1722-1738; label `Fishing` just below | Yellow-green channel bar while the line is out |
 
 The exact selectors are in the local calibration file `%LOCALAPPDATA%\AnalyzerII\calibration\fishing-v1.json`; they are specific to this client size and UI scale.
 
@@ -41,4 +41,12 @@ Against the recorded session it finds exactly 6 catches in order (Snapper, Small
 
 Known limit: if every line has faded and the next new line repeats the newest faded line exactly, it is taken as the old line reappearing and missed. Live polling with the cast bar will make this rarer; measure it in a live session.
 
-Next: read the chat region and cast bar live (FFI or managed adapter over the existing OCR worker), a Fishing card in Overview with catches by fish, catches per hour and time since the last catch, and a live session with mob loot mixed in.
+## Live watch (offline-tested, 2026-12-23)
+
+`analyzer_fishing_step` ([ABI](ABI.md)) exposes the tracker as a pure call: state, one frame's lines and whether a cast bar was seen go in; new state and events come out. `FishingTracker` (managed) keeps the state between frames.
+
+`FishingWatch` requests two analysis crops, because each field is limited to 1920 px wide: the chat rectangle (two polls of three) and the cast bar (one). On chat frames it finds text lines by their calibrated colours, reads each line with the shared local OCR worker (lines under 0.9 confidence become `<unread>`, which never matches a real line), and steps the tracker. A cast bar is an unbroken yellow-green run from the bar's left end, at least a tenth of its length, so scattered scenery green does not count. It tracks catches, units by fish, other loot, the Fishing skill level, unread lines and the last catch time for this watch.
+
+Replaying all 60 recorded frames through `FishingWatch` with the real Medium OCR, cut to the two crops as live capture would deliver them: 6 catches (Raw Longjaw Mud Snapper x4, Raw Brilliant Smallfish x2), skill 7, 0 unread lines, no other loot, and the cast bar detected on 38 frames, all while the bar read `Fishing`. Managed checks cover the ABI replay of the fixture, line geometry and noise, cast-bar positives and scenery negatives, and the watch end to end with a colour-keyed fake OCR worker. A cast bar for another channelled spell would also count as evidence; reading the `Fishing` label would remove that.
+
+Next: a **Review fishing** control and Fishing cards in Overview (catches, catches per hour, time since the last catch, by fish), then a live session with mob loot mixed in.

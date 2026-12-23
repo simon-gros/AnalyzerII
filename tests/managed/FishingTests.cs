@@ -81,7 +81,11 @@ internal static class FishingTests
 
     // Chat crop 300 x 180, cast-bar crop 60 x 20, as separate analysis fields.
     private const int CW = 300, CH = 180, BW = 60, BH = 20;
-    private static byte[] Chat(params (int Y, (byte, byte, byte) Colour)[] lines)
+    private static byte[] Chat(params (int Y, (byte, byte, byte) Colour)[] lines) => ChatPixels(CW, CH, lines);
+    internal static readonly (byte, byte, byte) LineBlue = (80, 80, 255), LineGreen = (0, 176, 0);
+
+    /// A chat crop of any size with text-coloured strokes 20 px tall at the given rows.
+    internal static byte[] ChatPixels(int CW, int CH, params (int Y, (byte, byte, byte) Colour)[] lines)
     {
         var px = new byte[CW * CH * 4];
         for (var i = 0; i < px.Length; i += 4) (px[i], px[i + 1], px[i + 2], px[i + 3]) = (60, 70, 40, 255);
@@ -91,7 +95,9 @@ internal static class FishingTests
                     for (var xx = x; xx < x + 3; xx++) { var o = (yy * CW + xx) * 4; (px[o], px[o + 1], px[o + 2]) = (b, g, r); }
         return px;
     }
-    private static byte[] Bar(int filled)
+    private static byte[] Bar(int filled) => BarPixels(BW, BH, filled);
+
+    internal static byte[] BarPixels(int BW, int BH, int filled)
     {
         var px = new byte[BW * BH * 4];
         for (var i = 0; i < px.Length; i += 4) (px[i], px[i + 1], px[i + 2], px[i + 3]) = (30, 30, 30, 255);

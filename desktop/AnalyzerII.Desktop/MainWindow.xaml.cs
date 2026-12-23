@@ -149,6 +149,11 @@ public partial class MainWindow : Window
             await shell.ReviewCombatAsync(OcrScale.Text, LiveOcr.Resolve, LiveOcr.StartWatch);
     }
 
+    private void ReviewFishing(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is ShellViewModel shell) shell.ReviewFishing(OcrScale.Text, LiveOcr.StartWatch);
+    }
+
     private async void ReviewNumber(object sender, RoutedEventArgs e)
     {
         if (DataContext is ShellViewModel shell)

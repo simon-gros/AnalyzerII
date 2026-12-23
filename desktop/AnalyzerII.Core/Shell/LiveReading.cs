@@ -16,6 +16,11 @@ public sealed partial class ShellViewModel
         var oldCombat = combat;
         combat = null;
         oldCombat?.Stop.Cancel();
+        fishingProposal = null;
+        var oldFishing = fishing;
+        fishing = null;
+        oldFishing?.Stop.Cancel();
+        if (oldFishing != null) PreviewNote = "Preview hidden";
         if (oldCombat != null) PreviewNote = "Preview hidden";
         numberProposal = null;
         var oldNumbers = numbers;
@@ -31,7 +36,7 @@ public sealed partial class ShellViewModel
             requestedCrop = null;
             PreviewNote = "Preview hidden";
         }
-        if ((bar != null || oldNumbers != null || oldCombat != null) && Overview.Mode == Provenance.Live)
+        if ((bar != null || oldNumbers != null || oldCombat != null || oldFishing != null) && Overview.Mode == Provenance.Live)
             Overview = Shell.Overview.Empty with { Banner = "Monitoring stopped. No live reading." };
         bar?.Dispose();
         bar = null;

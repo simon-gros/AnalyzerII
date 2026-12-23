@@ -153,6 +153,7 @@ public sealed partial class ShellViewModel
         {
             if (status.CaptureNs <= approvedAfterNs) return;
             if (combat != null) { OfferCombat(status); return; }
+            if (fishing != null) { OfferFishing(status); return; }
             if (!crop.IsBarStrip) { numbers?.Offer(status); return; }
             if (bar == null) return;
             latestBarIdentity = status.Identity;

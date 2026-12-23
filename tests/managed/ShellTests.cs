@@ -580,6 +580,49 @@ internal static class ShellTests
                 $"opted in: the stopped watch is saved once with the label captured at approval ({live.HistoryNote})");
             try { Directory.Delete(historyDir, true); } catch (IOException) { }
 
+            // P13.04 fishing through the shell: review, approve, two fields, cards and Activity.
+            var fishStarts = 0;
+            Task<OcrPreviewClient> OpenFish(CancellationToken stop)
+            {
+                fishStarts++;
+                return OcrPreviewClient.StartAsync(Path.Combine(AppContext.BaseDirectory, "AnalyzerII.Smoke.exe"), Path.GetTempPath(), stop, ["--fake-ocr", "fishing"]);
+            }
+            live.ReviewFishing("125", OpenFish);
+            Check(!live.CanApproveBar && live.ReadingNote.Contains("100% UI scale"), "fishing refuses another UI scale");
+            live.ReviewFishing("100", OpenFish);
+            Check(live.CanApproveBar && monitor.Crop() == null && fishStarts == 0 && live.ReadingNote.Contains("chat 755 x 320"),
+                $"fishing review lists both fields before OCR or capture ({live.ReadingNote})");
+            live.ApproveBar();
+            Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            var fishGen = Guid.NewGuid();
+            ulong fishId = 0;
+            void FishFrame(Func<LiveCrop, byte[]> draw)
+            {
+                var crop = monitor.Crop()!;
+                monitor.Report(new WindowStatus(true, "fish") { Width = 3840, Height = 2036, Crop = crop, Pixels = draw(crop),
+                    Identity = new(fishGen, ++fishId), CaptureNs = NumericPreview.NowNs });
+                ui.Take()();
+                Until(() => monitor.Crop() != null || live.OcrRetirement.IsCompleted);
+            }
+            byte[] Draw(LiveCrop c, bool castBar, params (int, (byte, byte, byte))[] lines) => c.Region.Height == 20
+                ? FishingTests.BarPixels(c.Region.Width, 20, castBar ? 120 : 0)
+                : FishingTests.ChatPixels(c.Region.Width, c.Region.Height, lines);
+            Check(monitor.Crop()!.Region.Height == 20, "a fishing watch requests the cast bar first");
+            FishFrame(c => Draw(c, true));                                                                  // cast bar
+            FishFrame(c => Draw(c, true, (260, FishingTests.LineGreen)));                                   // chat: primes
+            FishFrame(c => Draw(c, true, (228, FishingTests.LineGreen), (260, FishingTests.LineGreen)));    // chat: one new catch
+            FishFrame(c => Draw(c, true));                                                                  // cast bar
+            FishFrame(c => Draw(c, true, (164, FishingTests.LineGreen), (196, FishingTests.LineGreen), (228, FishingTests.LineBlue), (260, FishingTests.LineGreen)));
+            string? FishValue(string id) => live.Overview.Tiles.SingleOrDefault(t => t.Id == id)?.Value;
+            Check(live.Overview.Mode == Provenance.Live && FishValue("fish-catches") == "2" && FishValue("fish-skill") == "2"
+                && live.Overview.Tiles.Single(t => t.Id == "fish-catches").Detail == "Raw Sagefish 2" && FishValue("fish-rate") == null
+                && live.Overview.Timeline.Select(e => e.Text).Take(3).SequenceEqual(["Caught Raw Sagefish", "Fishing skill 2", "Caught Raw Sagefish"])
+                && fishStarts == 1 && live.Preview == null,
+                $"fishing cards and Activity from two chat fields, one OCR worker, no preview ({string.Join(", ", live.Overview.Tiles.Select(t => t.Id + "=" + t.Value))})");
+            live.HidePreview();
+            Until(() => live.OcrRetirement.IsCompleted);
+            Check(monitor.Crop() == null && live.Overview.Mode != Provenance.Live && !live.CanApproveBar, "fishing hide retires the worker and clears cards");
+
             // Review finding 2: 750 ms inference, 500 ms frames, 2 s lifetime must still make progress.
             var slowDoc = new ProfileDocument("test/number-slow.json", """
                 {"schemaVersion":2,"id":"test-number-slow","extends":"starter",

@@ -148,8 +148,9 @@ public sealed class FishingWatch : IAsyncDisposable
     private FishingWatch(LiveCrop chat, LiveCrop cast, FishingCalibration calibration, Func<CancellationToken, Task<OcrPreviewClient>> openOcr)
         => (ChatCrop, CastCrop, this.calibration, this.openOcr) = (chat, cast, calibration, openOcr);
 
-    /// <summary>The crop to request next: chat, chat, cast bar.</summary>
-    public LiveCrop NextCrop() => polls++ % 3 == 2 ? CastCrop : ChatCrop;
+    /// <summary>The crop to request next: cast bar, chat, chat. The cast bar comes first so a catch
+    /// in the first seconds of a watch already has fishing evidence (live shell test, 2026-12-23).</summary>
+    public LiveCrop NextCrop() => polls++ % 3 == 0 ? CastCrop : ChatCrop;
 
     public async Task<IReadOnlyList<FishingEvent>> ObserveAsync(WindowStatus image, CancellationToken cancel = default)
     {

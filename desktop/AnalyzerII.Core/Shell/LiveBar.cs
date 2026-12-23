@@ -420,12 +420,13 @@ public sealed partial class ShellViewModel
     private BarReader? bar, proposal;
     private CaptureIdentity? latestBarIdentity;
     private ulong approvedAfterNs;
-    public bool CanApproveBar => (proposal != null || numberProposal != null || combatProposal != null) && CanPreview;
+    public bool CanApproveBar => (proposal != null || numberProposal != null || combatProposal != null || fishingProposal != null) && CanPreview;
 
     public void ApproveBar()
     {
         if (!CanApproveBar || SelectedSection.Id != "overview") return;
         if (combatProposal is { } hud) { StartCombat(hud); return; }
+        if (fishingProposal is { } fish) { StartFishing(fish); return; }
         if (numberProposal is { } numeric) { StartNumber(numeric); return; }
         if (proposal is not { } reader) return;
         proposal = null;

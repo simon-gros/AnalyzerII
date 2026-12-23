@@ -1,6 +1,6 @@
 # Fishing (P13)
 
-Status 2026-12-23: calibration only. One authorized recording (60 frames, one per 3 s, 3840 x 2036, 100% UI scale) was analysed offline. No catch counter is implemented yet.
+Status 2026-12-23: calibrated from one authorized recording (60 frames, one per 3 s, 3840 x 2036, 100% UI scale) and a pure Rust catch recognizer (`analyzer_core::fishing`) tested offline against it. Not yet connected to live capture or the dashboard.
 
 ## What is on screen
 
@@ -28,4 +28,17 @@ Line segmentation by text colour plus one local Medium OCR read per line read ev
 - **Priming:** lines visible when a watch starts are history, not new catches.
 - **Quantities:** none of the recorded lines carried a quantity; parse `xN` when present, otherwise one.
 
-Next: implement the recognizer and deduplication in Rust against this fixture, requiring exactly the 6 catches above.
+## Catch recognizer (offline, 2026-12-23)
+
+`ChatTracker::observe(at_ns, lines)` takes one frame's chat lines, top to bottom, and returns only what is new:
+
+- **Classification:** `You receive loot: [Item]` with optional `xN` (else 1), `You create: [Item]`, `Your skill in <Skill> has increased to <N>`, or other. Text is normalized (spaces, trailing period). Malformed loot text is never guessed into an item.
+- **Alignment:** the longest prefix of the frame that equals the end of the remembered history is old; the rest is new. This handles scrolling, fading, a faded history reappearing on mouse-over, repeated frames, and two identical catches in a row (two events). When in doubt it assumes fewer new lines (precision first).
+- **Catch versus loot:** new loot is a **catch** when the Fishing cast bar was seen in the last 30 s (`observe_cast`) or a Fishing skill-up line is next to it; otherwise it is plain **loot** (mobs, chests). Crafting never counts.
+- **Priming and reset:** the first frame of a watch, and the first after `reset` (reconnect, layout change), only fills history.
+
+Against the recorded session it finds exactly 6 catches in order (Snapper, Smallfish, Snapper, Snapper, Snapper, Smallfish), Fishing skill-ups 2 to 7 and no plain loot, with the opening cooking lines primed as history. Mutants that take the smallest alignment or drop the skill-up evidence fail.
+
+Known limit: if every line has faded and the next new line repeats the newest faded line exactly, it is taken as the old line reappearing and missed. Live polling with the cast bar will make this rarer; measure it in a live session.
+
+Next: read the chat region and cast bar live (FFI or managed adapter over the existing OCR worker), a Fishing card in Overview with catches by fish, catches per hour and time since the last catch, and a live session with mob loot mixed in.

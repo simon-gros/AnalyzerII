@@ -1,6 +1,6 @@
 # Fishing (P13)
 
-Status 2026-12-23: calibrated from one authorized recording (60 frames, one per 3 s, 3840 x 2036, 100% UI scale) and a pure Rust catch recognizer (`analyzer_core::fishing`) tested offline against it. Not yet connected to live capture or the dashboard.
+Status 2026-12-23: calibrated from one authorized recording (60 frames, one per 3 s, 3840 x 2036, 100% UI scale), a pure Rust catch recognizer and a live watch in Overview, tested offline. Not yet run against the game from the app.
 
 ## What is on screen
 
@@ -45,8 +45,23 @@ Known limit: if every line has faded and the next new line repeats the newest fa
 
 `analyzer_fishing_step` ([ABI](ABI.md)) exposes the tracker as a pure call: state, one frame's lines and whether a cast bar was seen go in; new state and events come out. `FishingTracker` (managed) keeps the state between frames.
 
-`FishingWatch` requests two analysis crops, because each field is limited to 1920 px wide: the chat rectangle (two polls of three) and the cast bar (one). On chat frames it finds text lines by their calibrated colours, reads each line with the shared local OCR worker (lines under 0.9 confidence become `<unread>`, which never matches a real line), and steps the tracker. A cast bar is an unbroken yellow-green run from the bar's left end, at least a tenth of its length, so scattered scenery green does not count. It tracks catches, units by fish, other loot, the Fishing skill level, unread lines and the last catch time for this watch.
+`FishingWatch` requests two analysis crops, because each field is limited to 1920 px wide: the cast bar first, then the chat rectangle twice, repeating. Starting with the cast bar matters: a catch in the first seconds of a watch otherwise arrives before any fishing evidence and is counted as plain loot. On chat frames it finds text lines by their calibrated colours, reads each line with the shared local OCR worker (lines under 0.9 confidence become `<unread>`, which never matches a real line), and steps the tracker. A cast bar is an unbroken yellow-green run from the bar's left end, at least a tenth of its length, so scattered scenery green does not count. It tracks catches, units by fish, other loot, the Fishing skill level, unread lines and the last catch time for this watch.
 
 Replaying all 60 recorded frames through `FishingWatch` with the real Medium OCR, cut to the two crops as live capture would deliver them: 6 catches (Raw Longjaw Mud Snapper x4, Raw Brilliant Smallfish x2), skill 7, 0 unread lines, no other loot, and the cast bar detected on 38 frames, all while the bar read `Fishing`. Managed checks cover the ABI replay of the fixture, line geometry and noise, cast-bar positives and scenery negatives, and the watch end to end with a colour-keyed fake OCR worker. A cast bar for another channelled spell would also count as evidence; reading the `Fishing` label would remove that.
 
-Next: a **Review fishing** control and Fishing cards in Overview (catches, catches per hour, time since the last catch, by fish), then a live session with mob loot mixed in.
+## Fishing in Overview (2026-12-23)
+
+Connect the game window in Live window status, set UI scale to 100 and choose **Review fishing**. The client must be exactly 3840 x 2036. Review lists the chat and cast-bar fields without capturing; **Watch without preview** starts the local OCR worker and the two fields. **Stop watching** or collapsing the live controls revokes both fields and clears the cards.
+
+| Card | Meaning |
+| --- | --- |
+| Catches | Catches this watch; detail lists units by fish |
+| Catches per hour | Catches over watch time including gaps; shown after 1 minute of watch time |
+| Since last catch | Watch time since the newest catch |
+| Fishing skill | Last Fishing skill-up seen this watch (the badge in the profession window is not read) |
+| Other loot | Loot without fishing evidence, not counted as catches |
+| Unread chat lines | Lines below 0.9 OCR confidence; detail shows frames and cast-bar frames |
+
+Activity lists the eight newest catches, skill-ups and other loot with watch time. Nothing is saved to disk and no notification is sent. A managed shell test drives review, approval, both fields, the cards, Activity and the stop through the real view model with a fake OCR worker.
+
+Next: a live session from the app, with mob loot mixed in; then catch notifications (P13.04) and optional history.

@@ -72,7 +72,7 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 | P09 | PARTIAL — XP rise and low health/mana rules. General rule evaluation and separate authorization boundary remain open. |
 | P11 | PARTIAL — Windows alerts for XP and low resources, registration, mute, cooldown and silent test. Live delivery and tray remain open. |
 | P12 | TODO — connectivity and relog recovery |
-| P13 | PARTIAL — [calibration and offline catch recognizer](FISHING.md) against one recorded session (6 of 6 catches). Live reading, dashboard and notifications remain open. |
+| P13 | PARTIAL — [calibration and offline catch recognizer](FISHING.md) against one recorded session (6 of 6 catches). Overview watch tested offline; live run from the app and notifications remain open. |
 | P14 | TODO — dynamic interface discovery |
 | P15 | TODO — inventory, resources and supplies |
 | P16 | PARTIAL — level pace, Time to Level, rolling 60-second bar pace and reference conversion. Measured XP/hour and goals remain open; the bar-relative 15-minute chart is tested offline. |
@@ -103,6 +103,8 @@ The [December 22 audit](AUDIT_2026-12-22.md) covers [cb1370e](https://github.com
 | P10 | TODO — release after all feature gates |
 
 ## Current handoff
+
+**December 23 · Fishing in Overview (P13.04).** **Review fishing** proposes the chat and cast-bar fields; an approved watch shows Catches, Catches per hour, Since last catch, Fishing skill, Other loot and Unread chat lines, with catches in Activity ([details](FISHING.md#fishing-in-overview-2026-12-23)). The watch polls the cast bar first, found when a catch right after approval was counted as plain loot. Shell test with a fake OCR worker; not yet run against the game from the app.
 
 **December 23 · Fishing live watch (P13.02-.03).** `analyzer_fishing_step` and a managed `FishingWatch` (chat and cast-bar crops, colour line finder, shared OCR worker) replay all 60 recorded frames with real OCR to the same 6 catches and skill 7, with the cast bar seen on 38 fishing frames. Corrected the cast-bar calibration, which had been measured on a scaled preview. Not yet in the shell UI.
 

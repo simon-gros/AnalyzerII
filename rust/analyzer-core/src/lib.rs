@@ -3,6 +3,7 @@
 pub mod award;
 pub mod cooldown;
 pub mod events;
+pub mod fishing;
 pub mod frame;
 pub mod health;
 pub mod ledger;

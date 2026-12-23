@@ -54,6 +54,24 @@ A probe drove `HudWatch` against the running game with the monitor at a 200 ms p
 - **Fixed from live evidence:** the target reaction flickered to unknown, because band brightness varies by target and the target's combat glow recolours the band. It is now read on the band's lowest rows with combat variants, and was checked against every recorded frame. Floating text gets two polls of three during fights, a finished fight waits 8 s for its kill XP, and the player level is retried every 2 s until first read.
 - **Open:** kill XP was attributed to one of three fights in session 1 and read for none in session 2 (seen once, unreadable). The probe now saves the floating-text crops after each kill to diagnose this in the next session.
 
+## Live session 3 (2026-12-23, after the audit fixes)
+
+A probe drove `HudWatch` for 10 minutes against the running game (200 ms poll, 3840 x 2036, player level 8), recording each award stage separately as the [audit](AUDIT_2026-12-22.md) asked. No input was sent to the game.
+
+| Stage | Result |
+| --- | --- |
+| Floating XP text | 85 text frames with lines, 77 complete, 76 read |
+| Awards | 9 confirmed, 0 unread |
+| Session ledger | 9 gains, 1,386 XP, no duplicates or rejections |
+| Fight assignment | 7 awards (261 XP) to fights, one per kill; 2 awards (350 and 775 XP) first seen with no fight open were kept session-only, as designed (likely quest rewards; not verified) |
+| Fights | 7 fights, 7 kills, none partial; targets Prideclaw (5, 6), Vuldren (6), Galestrider (5) and a level 8 boss |
+| Level | Level 8 confirmed as a baseline, no milestone |
+| Timing | unit frames p95 73 ms, floating text p95 196 ms; 2,779 frames, none dropped |
+
+Kill XP reached its fight in **7 of 7** kills, against 1 of 4 in the December 22 probes. Fixed from this run: the boss name was read as "/ulgara the Insatiable", and because a fight keeps its first name, the bad read stuck. A name read must now start with a letter or digit and contain only letters, digits, single spaces, hyphens and apostrophes; anything else is unknown.
+
+Still weak: damage coverage. Per fight, 4-24 floating numbers were seen but never read, against 5-13 read (17 s Prideclaw fight: 12 read, 24 unread), with no OCR budget skips. Not exercised in this run: low health or mana (lowest health 72.9%), a level-up, a double pull, a target swap after a kill, and an observation gap.
+
 ## Live operation
 
 `HudWatch` alternates unit frames and floating text. Two of every three polls during combat request floating text. At a 200 ms poll delay, processing time also affects the achieved rate. Damage detection runs around fights. The [damage reader](../desktop/AnalyzerII.Core/Shell/LiveHud.cs) allows six OCR calls **per colour**. White and yellow together can request up to 12 damage reads on a primary floating-text frame, plus separate XP reads. Portrait damage, names and levels use unit frames.
